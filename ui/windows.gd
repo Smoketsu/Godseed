@@ -130,7 +130,7 @@ func _fill_work(inside: VBoxContainer) -> void:
 		for job in Data.jobs:
 			var cell := Button.new() # one priority
 			cell.custom_minimum_size = Vector2(60, 34)
-			cell.tooltip_text = "%s: %s" % [p.name, Data.jobs[job].desc]
+			cell.tooltip_text = "%s: %s" % [p.name, Data.jobs[job].desc] + (". Skill %d" % int(Skills.level(p, Data.more.skills.own.jobs[job])) if Data.more.skills.own.jobs.has(job) else "")
 			cell.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT
 			_show_level(cell, p.priorities[job])
 			cell.gui_input.connect(func(event: InputEvent) -> void:

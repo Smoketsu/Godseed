@@ -22,6 +22,7 @@ const TREE_WOOD := 12
 ## Moves `p`'s task in `sim` forward one tick.
 func run(sim: Sim, p: Person) -> void:
 	var step: Array = p.task.steps[p.task.at] # what to do now
+	Skills.practise(sim, p, Skills.in_use(p), TICK)
 	var result: int = _walk(sim, p, step) if step[0] in ["go", "near"] else (call("_do_" + step[0], sim, p, step) if has_method("_do_" + step[0]) else Systems.step(sim, p, step)) # how it went
 	if result == DONE:
 		p.task.at += 1

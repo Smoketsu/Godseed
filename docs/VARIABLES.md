@@ -47,6 +47,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `tree_reseed` | Chance each day that a tree seeds a new one on open ground beside it. | chance per day | 0.0 to 1.0 | 0.01 |
 | `deer` | How many deer the woods hold. Those lost come back a few at a time, each season. | animals | 0.0 to 30.0 | 6.0 |
 | `wear_rate` | How fast spears and coats wear out. | multiplier | 0.0 to 5.0 | 1.0 |
+| `skill_rate` | How fast a beginner's skill rises with use. It slows as they get better. | levels per minute | 0.0 to 5.0 | 0.5 |
+| `skill_fade` | How much a skill fades each day once it hasn't been used for five days. | levels per day | 0.0 to 1.0 | 0.05 |
 
 ## sim/brain.gd
 
@@ -238,6 +240,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `illness` | The illness they have: kind, sick (how far it has gone), fight (how far they have fought it off) and care (how well they were looked after). | share | one, or empty; 0 to 1 each | catching it, Body, treatment. |
 | `immune_until` | Day until which they can't catch flu again. | days | 0 upward | getting over it. |
 | `more` | What the systems in Data.SYSTEMS keep about this person, system -> plain data. | see each system | any | those systems. |
+| `skills` | What they are good at, key -> "level" and the day it was last "used". | levels, days | level 0 to 20; empty for creatures | Skills.give(), work, time. |
+| `passions` | Skills they learn twice as fast. | skill keys | 1 or 2 of them | Skills.give(). |
 | `gear` | What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear. | wear is a share | wear 0 (new) to 1 (worn out) | picking things up, blows, cold days. |
 | `strike_at` | Tick before which they can't strike again. | ticks | 0 upward | striking. |
 | `fallen` | True while they have collapsed: they can't move, eat or refuse anything. | none | true or false | condition passing Body.COLLAPSE and Body.GET_UP. |
@@ -431,6 +435,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `CLOTS` | How much of the bleeding stops by itself in a day. | share of a fully open wound | share of a fully open wound | Fixed |
 | `BAD_HARM` | Health lost in a day to a wound as large as its part that has gone bad. | share | share | Fixed |
 | `PLAIN_CARE` | How well a wound can be treated with bare hands and clean water. | share | share | Fixed |
+| `SKILL_CARE` | How much better each level of medicine makes it. | share | share | Fixed |
 | `BANDAGE_CARE` | How well a wound is treated with a bandage. | share | share | Fixed |
 | `ALONE` | How well people treat themselves, beside being treated by someone else. | multiplier | multiplier | Fixed |
 | `SCARS` | Size a wound must have reached to leave a scar. | share | share | Fixed |
@@ -447,13 +452,26 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `COAT_KEEPS` | How much of the cold a coat keeps out. | share | share | Fixed |
 | `SHABBY` | Wear at which gear is swapped for new if there is any in store. | share | share | Fixed |
 | `HUNT_REACH` | How far hunters look for deer. | tiles | tiles | Fixed |
+| `PLAIN_WORK` | How much of its life new gear has when a beginner made it; for gear, a stack's `fresh` is the life left. | share | share | Fixed |
+| `SKILL_WORK` | How much each level of crafting adds. | share | share | Fixed |
 | `STARTLED` | Distance at which deer notice someone and run. | tiles | tiles | Fixed |
+
+## sim/systems/skills.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TOP` | Highest level. |  |  | Fixed |
+| `PLAIN` | Level at which work goes at its plain pace, and what someone nobody knows anything about is taken to have. |  |  | Fixed |
+| `PACE` | Extra pace for each level above PLAIN, and less for each below. | share | share | Fixed |
+| `KEPT` | Days without use before a skill starts to fade. | days | days | Fixed |
+| `MASTERIES` | Levels that get a line in the chronicle. |  |  | Fixed |
 
 ## sim/systems/squads.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `FISTS` | What someone fights with when they have no weapon. |  |  | Fixed |
+| `PRACTICE` | What one blow teaches, as if it were this much work. | seconds | seconds | Fixed |
 | `SHOCK` | Health lost at once to a blow, beside what bleeding costs later. | share of the wound's size | share of the wound's size | Fixed |
 
 ## sim/systems/woods.gd
@@ -638,6 +656,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/craft.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/skills.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

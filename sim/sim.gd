@@ -205,6 +205,7 @@ func residents() -> Array:
 
 ## Person `p`, new to the village, joins it near tile `c`. Founding.newcomer() makes one.
 func add_person(p: Person, c: Vector3i) -> void:
+	Skills.give(p)
 	people[p.id] = p
 	for q in residents():
 		if q != p:
