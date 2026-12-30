@@ -1,1 +1,41 @@
-{}
+{
+ "own": {
+  "levels": [
+   {"from": 0, "name": "Free", "note": "makes faith and learns fast"},
+   {"from": 25, "name": "Touched", "note": "heals faster and shakes off illness, but makes no faith and learns more slowly"},
+   {"from": 50, "name": "Changed", "note": "hardly feels pain or fear, but every bond fades"},
+   {"from": 75, "name": "Bound", "note": "very tough and never breaks down, but forms no new bonds"}
+  ],
+  "miracles": {
+   "mend": {"name": "Mend", "at": "person", "tab": "health", "faith": 30, "ichor": 5, "mark": 15, "belief": "healer", "does": "Heals every wound at once."},
+   "cleanse": {"name": "Cleanse", "at": "person", "tab": "health", "faith": 20, "ichor": 3, "mark": 10, "does": "Cures an illness."},
+   "calm": {"name": "Calm", "at": "person", "tab": "thoughts", "faith": 15, "ichor": 2, "mark": 5, "belief": "judge", "does": "Ends a breakdown, or keeps one away."},
+   "dream": {"name": "Dream", "at": "person", "tab": "thoughts", "faith": 20, "ichor": 2, "mark": 5, "does": "Sends one person an idea. They may misread it."},
+   "rain": {"name": "Rain", "at": "place", "faith": 15, "ichor": 0, "reach": 6, "days": 1.0, "does": "Fields and bushes within 6 tiles grow three times as fast for a day."},
+   "quicken": {"name": "Quicken", "at": "place", "faith": 25, "ichor": 5, "reach": 3, "does": "Ripens everything planted within 3 tiles at once. Whoever eats it takes on a little of the god: 1 Mark each day it lasts."},
+   "fire": {"name": "Fire", "at": "place", "faith": 35, "ichor": 3, "reach": 2, "belief": "devourer", "does": "Burns trees, crops, animals and people within 2 tiles, yours too. Anyone who sees it may fear the god for good."},
+   "shield": {"name": "Shield", "at": "place", "faith": 40, "ichor": 5, "reach": 4, "days": 0.4, "belief": "guardian", "does": "Nothing can strike anyone within 4 tiles for almost half a day."}
+  },
+  "refuse": ["No. Not me. Keep it off me.", "I'd sooner hurt.", "It takes things. I've seen it. No."],
+  "thanks": ["It doesn't hurt. Why doesn't it hurt?", "I was going. Something said no.", "I feel wonderful. I don't trust it."],
+  "misread": ["It wants something. I'm nearly sure of it.", "It was all teeth and singing. What does that mean?", "I think I'm meant to dig. Or not to dig."]
+ },
+ "events": {
+  "miracle_mend": {"text": "Gold light ran over {who}, and every wound closed.", "notable": true, "recall": "{dead} was mended by {egg} once. Never talked about it."},
+  "miracle_cleanse": {"text": "{who}'s fever broke between one breath and the next.", "notable": true},
+  "miracle_calm": {"text": "{who} stopped shaking and smiled, as if somebody had told them to.", "notable": true},
+  "miracle_dream": {"text": "{who} dreamed of {egg}, and {what}.", "notable": true},
+  "miracle_rain": {"text": "Rain fell on one patch of ground, out of a clear sky.", "notable": true},
+  "miracle_quicken": {"text": "Everything in the ground ripened at once. It shines a little.", "notable": true},
+  "miracle_fire": {"text": "Fire came down out of nowhere.", "notable": true},
+  "miracle_shield": {"text": "The air went thick and golden, like honey.", "notable": true},
+  "refused": {"text": "{who} would not let {egg} touch them.", "notable": false},
+  "forced": {"text": "{who} said no, and it was done to them anyway.", "notable": true, "recall": "{dead} said no. We all heard them say no."},
+  "mark_level": {"text": "{who} isn't quite who they were. {what}", "notable": true},
+  "god_fear": {"text": "{who} saw what {egg} can do, and is afraid of it now.", "notable": true}
+ },
+ "tuning": {
+  "miracle_cost": {"group": "Miracles", "value": 1.0, "min": 0.0, "max": 4.0, "step": 0.1, "unit": "multiplier", "meaning": "How much every miracle costs in faith and ichor, beside its normal price.", "changed_by": "Tuning panel only"},
+  "miracle_mark": {"group": "Miracles", "value": 1.0, "min": 0.0, "max": 4.0, "step": 0.1, "unit": "multiplier", "meaning": "How much Mark each miracle leaves, beside its normal amount.", "changed_by": "Tuning panel only"}
+ }
+}
