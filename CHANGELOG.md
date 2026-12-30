@@ -47,6 +47,9 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Change | Why | Variables affected |
 |---|---|---|
 | Newcomers: one to three people ask to stay, most seasons from the second spring but never in winter. The Village window shows their traits and past, and the player answers the whole group within two days. Fewer come as the village nears 20 | To replace the dead and fill the walls, from the design document | `state.migrants` (`due`, `group`, `until`, `why`), `newcomer_rate`, `FULL`, `ROOMY`, `WAIT`, `MOST`, `FAMILY`, `EDGE` (new) |
+| Research: a desk, a Study job and eight ideas, one at a time, chosen in the Village window. Irrigation, smoked food and brick walls work now; the other five open things in crafting, fighting and treatment | From the design document | `state.research` (`idea`, `done`, `known`), `study_work`, `SITTING`, `WATERED`, `SMOKED` (new) |
+| Government: the adults choose a leader each spring, and the player can appoint another at a cost. Three laws cover food, hours and wrongdoing. Approval follows mood, laws, hunger and the leader's speech; below 25, someone leaves each season | From the design document | `state.government` (`leader`, `favourite`, `laws`, `approval`, `short`, `accused`), `confined`, `struck` (new) |
+| People who can't stand each other sometimes come to blows | So that the law on wrongdoing has something to judge | `HATES`, `BLOW` (new) |
 
 ### The basic structure: the god
 
@@ -75,6 +78,8 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | The god gets older, and its body grows once enough people live here: horse-sized at 6 with 20 people, house-sized at 10 with 35. It is drawn larger, eats more, makes more ichor and learns more slowly. A belief that shows when it grows becomes permanent | From the design document | `state.growing` (size, lived), `SCALES`, `APPETITES`, `PORTION_A_YEAR`, `GREED`, `god_age_rate` (new); food given to the god is divided by its appetite |
 | From age 6 the god heals someone near it now and then, by itself. It never does so against their will or into a new level of the Mark | The same | `mend_at`, `MENDS_AT`, `MENDS_MARK`, `MENDS_REST`, `MENDS_COST` (new) |
 | Hearth can become Village when you choose, with 20 people, a shrine and a god aged 6. Everyone then puts the work they love first, and takes direct orders only in an emergency. The Village window has a Growth page | The second of the four stages | `stage`, `village_people`, `FESTIVAL` (new); `priorities` also change |
+| Trust no longer drains away. The first kind touch of a day adds 5 points of 100, one missed day costs nothing, and longer neglect costs 2 a day and stops at 35. Asking to play costs trust only if nobody touched it that day | A playtest game lost 4 points for every day without the hand and gained 1 for a stroke, so 72 strokes in 38 days still ended at 23 | `FIRST_TOUCH`, `FIRST`, `NEGLECT`, `God.alone` (new); `God.trust` |
+| The hatchling's panel gives its trust as a number, what changed it today and yesterday, and what would raise it now | Nothing in the game said why trust changed | `God.trust_why`, `God.trust_before` (new) |
 
 ### Before the basic structure
 

@@ -49,7 +49,7 @@ The egg breaks at the first dawn after a winter it was kept warm through, or at 
 - **It decides for itself.** Each action scores need + 0.8 × habit + temperament + a little chance, and the best score wins. Its thought bubble shows the main reason.
 - **It learns from your hand.** A stroke or slap teaches it about one thing: what it did in the last few seconds, else what it is about to do, else its last deed of the day. Its panel says which. A late lesson counts for less, and each lesson makes a habit harder to move.
 - **It copies people**, its caretaker most of all, and slowly takes after them. People's thanks and complaints teach it a little too.
-- **Trust** makes it obey sooner and own up when it has done wrong. It can't starve because of what it has learned, and it can't die in this version.
+- **Trust** makes it obey sooner and own up when it has done wrong. Touch it once a day: the first stroke, meal or thrown stick adds 5 points out of 100. More strokes (+1 each), a stick it brings back (+1.5) and a meal from you when it is hungry (+2) add up to 8 in a day. Slaps, orders it hates and two days or more without you lower it. Its panel lists what changed its trust today and yesterday. It can't starve because of what it has learned, and it can't die in this version.
 
 `data/god.json` lists its 24 actions with their words. `sim/god_mind.gd` chooses and learns, `sim/god_doer.gd` carries it out and `sim/god.gd` is what it remembers. A report counts how many of your commands went to the hatchling and how many to the colony.
 

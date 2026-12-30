@@ -82,7 +82,7 @@ static func update(sim: Sim) -> void:
 		_return(sim, trip)
 	var wish := find(sim, "sea") # what the god wants to see
 	if not wish.is_empty() and sim.god and _at_edge(sim.god.cell):
-		GodMind.trusts(sim.god, SHOWN)
+		GodMind.trusts(sim.god, SHOWN, "you took it where it wanted to go")
 		GodMind.shift(sim.god, "curious", 0.1)
 		sim.god.play = 1.0
 		close(sim, wish, true, "%s stood at the edge and looked for a long time. Then it went looking for its supper." % sim.god.name)
@@ -168,7 +168,7 @@ static func _miss(sim: Sim, one: Dictionary) -> void:
 		"sea":
 			if sim.god:
 				sim.god.safety = 0.2
-				GodMind.trusts(sim.god, -SHOWN)
+				GodMind.trusts(sim.god, -SHOWN, "you never took it where it wanted to go")
 			close(sim, one, false, "%s went to see for itself, in the dark. It came back wet, shaking, and pleased with itself." % sim.god.name if sim.god else "Nobody went.")
 		_:
 			sim.state.missions.cold = sim.day + Sim.DAYS_PER_SEASON

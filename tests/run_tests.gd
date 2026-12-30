@@ -1007,6 +1007,36 @@ func test_one_lesson_for_each_deed() -> void:
 	check(g.trust <= trust - 0.03 + GodMind.TRUST_A_DAY, "trust was bought in an afternoon")
 
 
+func test_a_touch_a_day_wins_its_trust() -> void:
+	var sim := hatched() # the world
+	var g := sim.god # shorthand
+	g.trust = 0.23
+	GodMind.morning(sim)
+	for day in 12:
+		if day % 2 == 0:
+			sim.command({"do": "hand", "act": "stroke"})
+		GodMind.morning(sim)
+	check(g.trust > 0.5, "a stroke every second day only got it to %.2f" % g.trust)
+	for day in 60:
+		GodMind.morning(sim)
+	check(is_equal_approx(g.trust, GodMind.LOW), "neglect alone took it to %.2f" % g.trust)
+
+
+func test_its_panel_says_why_trust_changed() -> void:
+	var sim := hatched() # the world
+	var g := sim.god # shorthand
+	GodMind.morning(sim)
+	var text := func() -> String: return str(GodMind.trust_lines(g)) # the panel's lines
+	check("adds +5" in text.call(), "it doesn't say how to raise trust")
+	sim.command({"do": "hand", "act": "stroke"})
+	check("Today: your first kind touch +5, strokes +1" in text.call() and "+2 more today" in text.call(), "after a stroke it says %s" % text.call())
+	GodMind.morning(sim)
+	check("Yesterday: your first kind touch +5, strokes +1" in text.call(), "it forgot yesterday")
+	for day in 2:
+		GodMind.morning(sim)
+	check("two days or more without you -2" in text.call(), "it hides neglect: %s" % text.call())
+
+
 func test_no_lesson_starves_the_hatchling() -> void:
 	var sim := hatched() # the world
 	var g := sim.god # shorthand

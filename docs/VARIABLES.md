@@ -51,6 +51,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `skill_fade` | How much a skill fades each day once it hasn't been used for five days. | levels per day | 0.0 to 1.0 | 0.05 |
 | `wolves` | How many wolves come in autumn and winter. 0 for none. | multiplier | 0.0 to 5.0 | 1.0 |
 | `newcomer_rate` | Chance that people come and ask to stay in a season, outside winter and from the second year. It falls to nothing between 12 and 20 people. | chance per season | 0.0 to 1.0 | 0.85 |
+| `study_work` | How much work every idea takes at the desk. | multiplier | 0.1 to 5.0 | 1.0 |
 | `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
 | `faith_cap` | Most faith the shrine holds. | faith | 30.0 to 1000.0 | 120.0 |
 | `ichor_per_day` | Ichor a well-fed, dog-sized god makes in a day once there is a shrine. | ichor per day | 0.0 to 10.0 | 0.5 |
@@ -172,6 +173,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `habits` | What it has learned, situation -> value (-1 to 1), count (lessons so far) and by (who taught it last: "you" or a name). A situation is four tags joined by "\|": action, object, who for, who from. | see each field | one for each situation met | GodMind.lesson(). |
 | `trust` | Its trust in the player. | share | 0 to 1 | care, play, neglect, unfair slaps, orders it hates. |
 | `trust_today` | Trust gained since the last morning, which is limited so it can't be bought in an afternoon. | share | 0 to GodMind.TRUST_A_DAY | care, each morning. |
+| `trust_why` | What changed its trust since the last morning, reason in words -> amount. | share | any number of reasons | GodMind.trusts(), each morning. |
+| `trust_before` | The same for the day before, so its panel can still explain a drop at dawn. | share | any number of reasons | each morning. |
+| `alone` | Mornings in a row on which the player's hand had not touched it the day before. | days | 0 upward | each morning. |
 | `cared` | Whether the player's hand has touched, fed or played with it since the last morning. | none | true or false | the hand, each morning. |
 | `raised` | The last ten lessons the player gave, oldest first: 1 for praise, -1 for scolding. Raising style is their average. | none | up to ten | stroking, slapping. |
 | `deeds` | Things it did lately that can be praised or scolded, newest last. Each has act, key (situation), text, tick, who (person ID or 0) and judged. | see each field | up to GodMind.DEEDS | GodMind.did(), lessons. |
@@ -197,6 +201,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `STARVING` | Food in its belly below which it eats whatever it has learned, so no lesson can starve it. | need points | need points | Fixed |
 | `DEEDS` | Deeds it remembers for praise and scolding. | deeds | deeds | Fixed |
 | `TRUST_A_DAY` | Most trust it can gain in a day. | share | share | Fixed |
+| `FIRST_TOUCH` | Extra trust from the first kind touch of a day: a stroke, a meal or a thrown stick. | share | share | Fixed |
+| `FIRST` | Why the first kind touch of the day counts, as its panel says it. It is also how the first one is told from the rest. |  |  | Fixed |
+| `NEGLECT` | Trust lost each morning once it has gone two days or more without the hand. | share | share | Fixed |
 | `HIGH` | Trust above which it owns up, and below which it hides things and won't ask to play. | share | share | Fixed |
 | `LOW` | See HIGH. | share | share | Fixed |
 | `JUST_NOW` | Time in which a deed is still the obvious thing to judge. | ticks | ticks | Fixed |
@@ -523,6 +530,26 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `PRIDE` | What that does to their mood. | mood points | mood points | Fixed |
 | `KEPT` | Most entries kept in "why". | entries | entries | Fixed |
 
+## sim/systems/government.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `ADULT` | Age from which people vote, lead and may leave by themselves. | years | years | Fixed |
+| `OLD` | Age from which people no longer count as workers under the food law. | years | years | Fixed |
+| `UNREST` | Approval below which people leave. | points | points | Fixed |
+| `IMPOSED` | Approval lost by putting someone in charge whom people didn't choose. | points | points | Fixed |
+| `HUNGER_COST` | Approval lost each time someone goes without food. | points | points | Fixed |
+| `SETTLES` | How much of the way approval moves in a day toward what mood, laws and leader give. | share | share | Fixed |
+| `SPEECH` | Approval for each level of the leader's speech above or below a middling 5. | points | points | Fixed |
+| `TALKS` | Practice in speaking that leading gives each day. | seconds | seconds | Fixed |
+| `SHORT_DAYS` | Food below which the food law applies. | days for everyone | days for everyone | Fixed |
+| `WAITS` | How much hungrier those who eat last must be before they eat. | multiplier | multiplier | Fixed |
+| `EARLY` | Time of day when work stops under short hours. | share of a day | share of a day | Fixed |
+| `LATE` | Time of day when work stops under long hours. | share of a day | share of a day | Fixed |
+| `CONFINED` | How long someone is confined. | days | days | Fixed |
+| `HATES` | Opinion below which an argument may end in a blow, and below which a hot temper needs less. | opinion points | opinion points | Fixed |
+| `BLOW` | Chance that such an argument does. | share | share | Fixed |
+
 ## sim/systems/growing.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -585,6 +612,14 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `EDGE` | How near the edge of the map the god must get to see over it. | tiles | tiles | Fixed |
 | `SHOWN` | Trust won by showing the god what it wants to see. | share | share | Fixed |
 | `ADULT` | Age from which someone can be sent away alone. | years | years | Fixed |
+
+## sim/systems/research.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `SITTING` | Work in one sitting at the desk. | seconds | seconds | Fixed |
+| `WATERED` | How fast crops grow with irrigation. | multiplier | multiplier | Fixed |
+| `SMOKED` | How fast food spoils once people smoke it. | multiplier | multiplier | Fixed |
 
 ## sim/systems/skills.gd
 
@@ -827,6 +862,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
+## ui/pages/government.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
 ## ui/pages/growing.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -846,6 +887,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/missions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/research.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

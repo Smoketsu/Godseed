@@ -163,11 +163,12 @@ func _do_snarl(sim: Sim, p: Person, step: Array) -> int:
 	return DONE if _spend(p, 2.5) else RUNNING
 
 
-## Step ["ask", seconds]: bows to the player and waits. Being ignored costs a little trust.
+## Step ["ask", seconds]: bows to the player and waits. Being ignored by a hand that hasn't touched it that day costs a little trust.
 func _do_ask(_sim: Sim, p: Person, step: Array) -> int:
 	if not _spend(p, step[1]):
 		return RUNNING
-	GodMind.trusts(p, -0.01)
+	if not (p as God).cared:
+		GodMind.trusts(p, -0.01, "you ignored it when it asked to play")
 	return DONE
 
 
@@ -192,5 +193,5 @@ func _do_grab(_sim: Sim, p: Person, _step: Array) -> int:
 	var g := p as God # shorthand
 	g.stick = Vector3i.MAX
 	g.play = minf(1.0, g.play + 0.4)
-	GodMind.trusts(g, 0.015)
+	GodMind.trusts(g, 0.015, "fetching your stick")
 	return DONE
