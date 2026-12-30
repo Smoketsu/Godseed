@@ -70,6 +70,8 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Colonists carry the acts out. Whoever is most willing does it, and if nobody is, nobody does | The same | `OBEYS`, `open` (new) |
 | Dread keeps witnesses quiet. One grievance comes out each season even so, and all of them when it runs out. Within ten days one named person stops worshipping or leaves | The bill comes later, through people you know | `dread`, `grudges`, `turns`, `quiet_until`, `dread_fades`, `DREAD_EACH`, `TURNS` (new) |
 | The god learns from each act. One that has been fed a person may bite someone when it is starving, and one that has been cut can never trust you quite as much again | From the design document | `taste`, `bite_at`, `trust_cap`, `BLOOD_CAP` (new); `habits`, `temper` and `trust` also change |
+| Trust no longer drains away. The first kind touch of a day adds 5 points of 100, one missed day costs nothing, and longer neglect costs 2 a day and stops at 35. Asking to play costs trust only if nobody touched it that day | A playtest game lost 4 points for every day without the hand and gained 1 for a stroke, so 72 strokes in 38 days still ended at 23 | `FIRST_TOUCH`, `FIRST`, `NEGLECT`, `God.alone` (new); `God.trust` |
+| The hatchling's panel gives its trust as a number, what changed it today and yesterday, and what would raise it now | Nothing in the game said why trust changed | `God.trust_why`, `God.trust_before` (new) |
 
 ### Before the basic structure
 

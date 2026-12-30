@@ -170,6 +170,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `habits` | What it has learned, situation -> value (-1 to 1), count (lessons so far) and by (who taught it last: "you" or a name). A situation is four tags joined by "\|": action, object, who for, who from. | see each field | one for each situation met | GodMind.lesson(). |
 | `trust` | Its trust in the player. | share | 0 to 1 | care, play, neglect, unfair slaps, orders it hates. |
 | `trust_today` | Trust gained since the last morning, which is limited so it can't be bought in an afternoon. | share | 0 to GodMind.TRUST_A_DAY | care, each morning. |
+| `trust_why` | What changed its trust since the last morning, reason in words -> amount. | share | any number of reasons | GodMind.trusts(), each morning. |
+| `trust_before` | The same for the day before, so its panel can still explain a drop at dawn. | share | any number of reasons | each morning. |
+| `alone` | Mornings in a row on which the player's hand had not touched it the day before. | days | 0 upward | each morning. |
 | `cared` | Whether the player's hand has touched, fed or played with it since the last morning. | none | true or false | the hand, each morning. |
 | `raised` | The last ten lessons the player gave, oldest first: 1 for praise, -1 for scolding. Raising style is their average. | none | up to ten | stroking, slapping. |
 | `deeds` | Things it did lately that can be praised or scolded, newest last. Each has act, key (situation), text, tick, who (person ID or 0) and judged. | see each field | up to GodMind.DEEDS | GodMind.did(), lessons. |
@@ -195,6 +198,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `STARVING` | Food in its belly below which it eats whatever it has learned, so no lesson can starve it. | need points | need points | Fixed |
 | `DEEDS` | Deeds it remembers for praise and scolding. | deeds | deeds | Fixed |
 | `TRUST_A_DAY` | Most trust it can gain in a day. | share | share | Fixed |
+| `FIRST_TOUCH` | Extra trust from the first kind touch of a day: a stroke, a meal or a thrown stick. | share | share | Fixed |
+| `FIRST` | Why the first kind touch of the day counts, as its panel says it. It is also how the first one is told from the rest. |  |  | Fixed |
+| `NEGLECT` | Trust lost each morning once it has gone two days or more without the hand. | share | share | Fixed |
 | `HIGH` | Trust above which it owns up, and below which it hides things and won't ask to play. | share | share | Fixed |
 | `LOW` | See HIGH. | share | share | Fixed |
 | `JUST_NOW` | Time in which a deed is still the obvious thing to judge. | ticks | ticks | Fixed |
