@@ -54,6 +54,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `raid_strength` | How many raiders come. | multiplier | 0.0 to 4.0 | 1.0 |
 | `newcomer_rate` | Chance that people come and ask to stay in a season, outside winter and from the second year. It falls to nothing between 12 and 20 people. | chance per season | 0.0 to 1.0 | 0.85 |
 | `study_work` | How much work every idea takes at the desk. | multiplier | 0.1 to 5.0 | 1.0 |
+| `event_rate` | Chance that something out of the ordinary happens in a season, good or bad. | chance per season | 0.0 to 1.0 | 0.85 |
+| `trader_rate` | Chance that a trader visits in a season, if any faction is friendly enough to send one. | chance per season | 0.0 to 1.0 | 0.9 |
 | `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
 | `faith_cap` | Most faith the shrine holds. | faith | 30.0 to 1000.0 | 120.0 |
 | `ichor_per_day` | Ichor a well-fed, dog-sized god makes in a day once there is a shrine. | ichor per day | 0.0 to 10.0 | 0.5 |
@@ -70,6 +72,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `allow_blood` | Whether the game offers this act at all: draw the god's blood. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `allow_tithe` | Whether the game offers this act at all: blood tithe. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `allow_eat` | Whether the game offers this act at all: eat the dead. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
+| `mission_gap` | Days between one new mission and the next. Prayers over life and death come whenever they are needed. | days | 1.0 to 40.0 | 4.0 |
 
 ## sim/brain.gd
 
@@ -530,6 +533,28 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `PRIDE` | What that does to their mood. | mood points | mood points | Fixed |
 | `KEPT` | Most entries kept in "why". | entries | entries | Fixed |
 
+## sim/systems/expeditions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `PARTY` | Fewest and most people in a party. | people | people | Fixed |
+| `HOME` | Fewest people who must stay at home. | people | people | Fixed |
+| `FOOD` | Worth of the food each person takes for each day. | value points | value points | Fixed |
+| `SKILL` | How much each level of skill above or below a middling 5 changes the chance that a choice goes well. | share | share | Fixed |
+
+## sim/systems/factions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `HOSTILE` | Relation below which a faction raids. | points | points | Fixed |
+| `NO_TRADE` | Relation below which a faction sends no traders. | points | points | Fixed |
+| `STAY` | Days a trader stays. | days | days | Fixed |
+| `DEALS` | Deals a trader brings. | deals | deals | Fixed |
+| `DEAL_THANKS` | Relation gained by each deal. | points | points | Fixed |
+| `GIFT_THANKS` | Relation gained by a gift. | points | points | Fixed |
+| `FORGETS` | How much of the way each relation slips back toward where it started, each season. | share | share | Fixed |
+| `GIFT_WORTH` | Worth of the food in one gift. | value points | value points | Fixed |
+
 ## sim/systems/government.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -549,6 +574,20 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `CONFINED` | How long someone is confined. | days | days | Fixed |
 | `HATES` | Opinion below which an argument may end in a blow, and below which a hot temper needs less. | opinion points | opinion points | Fixed |
 | `BLOW` | Chance that such an argument does. | share | share | Fixed |
+
+## sim/systems/happenings.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `REST` | Events that must pass before one can come again. | events | events | Fixed |
+| `MERCY` | Days after a death in which nothing bad comes. | days | days | Fixed |
+| `DRY` | How fast crops far from water grow in a dry summer. | multiplier | multiplier | Fixed |
+| `NEAR_WATER` | How near water must be to keep a field from drying out. | tiles | tiles | Fixed |
+| `SPREADS` | Chance each day that blight passes from a rotting tile to a crop close by. | share | share | Fixed |
+| `BLIGHT_REACH` | How far blight can pass. | tiles | tiles | Fixed |
+| `RAT_DAYS` | Food above which rats come and which they leave alone. | days for everyone | days for everyone | Fixed |
+| `RATS_EAT` | Share of the food above RAT_DAYS that rats eat each day, half as much on a shelf or below ground. | share | share | Fixed |
+| `LONG_WINTER` | How much colder a long winter is. | degrees C | degrees C | Fixed |
 
 ## sim/systems/migrants.gd
 
@@ -583,6 +622,20 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `BOUND_MOOD` | Mood below which someone Bound can't fall, so they never break down. | mood points | mood points | Fixed |
 | `DEAR` | Opinion above which a relationship can be taken by the Mark. | opinion points | opinion points | Fixed |
 | `FEAR_REACH` | How near the god someone who fears it is uneasy. | tiles | tiles | Fixed |
+
+## sim/systems/missions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `MOST` | The most missions open at once. | missions | missions | Fixed |
+| `PLEAD` | Health below which someone who loves them prays for a life. | share | share | Fixed |
+| `SAVED` | Health at which that prayer is answered. | share | share | Fixed |
+| `LOVES` | Opinion from which someone prays for another. | opinion points | opinion points | Fixed |
+| `VIAL` | Ichor in a vial. | ichor | ichor | Fixed |
+| `HURT` | Chance that someone sent away comes back hurt. | share | share | Fixed |
+| `EDGE` | How near the edge of the map the god must get to see over it. | tiles | tiles | Fixed |
+| `SHOWN` | Trust won by showing the god what it wants to see. | share | share | Fixed |
+| `ADULT` | Age from which someone can be sent away alone. | years | years | Fixed |
 
 ## sim/systems/raids.gd
 
@@ -846,7 +899,27 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
+## ui/pages/expeditions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+| `_place` | Place chosen for the next party. | none | a key of "places" in data/more/expeditions.json | the player. |
+| `_people` | IDs of the people chosen for it. | person ID | any number; two to four can go | the player. |
+
+## ui/pages/factions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
 ## ui/pages/government.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/happenings.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
@@ -859,6 +932,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/miracles.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/missions.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
