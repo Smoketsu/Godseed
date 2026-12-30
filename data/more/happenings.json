@@ -1,1 +1,212 @@
-{}
+{
+ "own": {
+  "events": {
+   "cart": {
+    "text": "A cart with no driver rolled to a stop at the crater's rim, still loaded.",
+    "good": true,
+    "seasons": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "effects": {
+     "drop": {
+      "scrap": 12,
+      "wood": 24
+     }
+    }
+   },
+   "glut": {
+    "text": "Every berry bush came ripe on the same morning.",
+    "good": true,
+    "seasons": [
+     1,
+     2
+    ],
+    "effects": {
+     "ripen": true
+    }
+   },
+   "warm_spell": {
+    "text": "A warm wind came up out of the south, and stayed.",
+    "good": true,
+    "seasons": [
+     0,
+     2,
+     3
+    ],
+    "effects": {
+     "weather": [
+      7,
+      2.0
+     ],
+     "mood": [
+      "The warm wind",
+      4,
+      2.0
+     ]
+    }
+   },
+   "lights": {
+    "text": "Green lights crossed the sky all night, and nobody went to bed.",
+    "good": true,
+    "seasons": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "effects": {
+     "mood": [
+      "The lights in the sky",
+      9,
+      2.0
+     ]
+    }
+   },
+   "notebook": {
+    "text": "Rain washed a tin out of the ash. The notebook inside was dry.",
+    "good": true,
+    "seasons": [
+     0,
+     1,
+     2
+    ],
+    "effects": {
+     "study": 60
+    }
+   },
+   "cold_snap": {
+    "text": "The wind turned in the night, and the water froze in the cups.",
+    "good": false,
+    "seasons": [
+     0,
+     2,
+     3
+    ],
+    "effects": {
+     "weather": [
+      -9,
+      1.5
+     ]
+    }
+   },
+   "mould": {
+    "text": "Mould got into the stores, and half the raw food had to be thrown out.",
+    "good": false,
+    "seasons": [
+     0,
+     1,
+     2
+    ],
+    "effects": {
+     "mould": 0.5
+    }
+   },
+   "tremor": {
+    "text": "The ground shook. Something very large, a long way down, had turned over.",
+    "good": false,
+    "seasons": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "effects": {
+     "fall": 2,
+     "mood": [
+      "The ground shook",
+      -5,
+      1.5
+     ]
+    }
+   },
+   "lightning": {
+    "text": "Lightning set the trees alight, and nobody could get near enough to help.",
+    "good": false,
+    "seasons": [
+     0,
+     1,
+     2
+    ],
+    "effects": {
+     "burn": 14
+    }
+   },
+   "crows": {
+    "text": "Crows came down on the fields in their hundreds.",
+    "good": false,
+    "seasons": [
+     0,
+     1,
+     2
+    ],
+    "effects": {
+     "crows": 0.6
+    }
+   }
+  },
+  "troubles": {
+   "long_winter": {
+    "name": "A long winter",
+    "season": 3,
+    "omen": "The birds left a month early. It will be a long winter",
+    "comes": "The long winter began",
+    "text": "It will be colder than usual, with two storms instead of one.",
+    "helps": "more wood than last year, food in store, and a closed room for everyone."
+   },
+   "dry_summer": {
+    "name": "A dry summer",
+    "season": 1,
+    "omen": "The streams are low, and it is only spring. It will be a dry summer",
+    "comes": "The dry summer began",
+    "text": "Crops more than six tiles from water will grow at less than half their speed.",
+    "helps": "fields close to water, irrigation, or more fields."
+   },
+   "blight": {
+    "name": "A blight",
+    "season": 1,
+    "omen": "There are black spots on last year's leaves. A blight is coming",
+    "comes": "The blight reached the fields",
+    "text": "It starts on one crop and spreads each night to those within two tiles.",
+    "helps": "several small fields with bare ground between them, and berries as well as turnips."
+   },
+   "rats": {
+    "name": "Rats",
+    "season": 2,
+    "omen": "Something has been at the sacks. By autumn there will be rats",
+    "comes": "The rats came",
+    "text": "They eat from whatever is stored beyond twenty days of food.",
+    "helps": "shelves and cellars, where they get half as much, or a leaner store."
+   }
+  }
+ },
+ "events": {
+  "happening": {
+   "text": "{what}",
+   "notable": true,
+   "recall_both": "{dead} and I saw some strange days here."
+  },
+  "omen": {
+   "text": "{what}.",
+   "notable": true
+  },
+  "trouble": {
+   "text": "{what}.",
+   "notable": true
+  }
+ },
+ "tuning": {
+  "event_rate": {
+   "group": "The village",
+   "value": 0.85,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "unit": "chance per season",
+   "meaning": "Chance that something out of the ordinary happens in a season, good or bad.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}
