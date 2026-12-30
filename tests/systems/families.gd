@@ -25,6 +25,7 @@ func test_a_couple_has_a_child_who_grows_up(t: SceneTree) -> void:
 	sim.tune.birth_rate = 1.0
 	Families.new_day(sim)
 	t.check(Families.partner(sim, p) == q and Families.partner(sim, q) == p, "they aren't a couple")
+	Miracles.touched(p).mark = 40.0
 	Families.new_season(sim)
 	t.check(Families.mine(p).due == sim.day + Families.CARRIED, "no child is coming")
 	sim._die(q, "cold")
@@ -32,6 +33,7 @@ func test_a_couple_has_a_child_who_grows_up(t: SceneTree) -> void:
 	Families.new_day(sim)
 	var child: Person = sim.living()[-1] # the newborn
 	t.check(sim.living().size() == 4 and child.age_years == 0 and child.kin.get(p.id, "") == "child" and p.kin.get(child.id, "") == "parent", "no child was born")
+	t.check(is_equal_approx(Miracles.mark(child), 5.0), "it inherited a Mark of %.1f" % Miracles.mark(child))
 	t.check(child.look.skin in [p.look.skin, q.look.skin] and child.traits.size() in [1, 2], "the child takes after nobody")
 	t.check(not Families.can_work(sim, child, "haul") and Families.mine(child).size < 0.5, "a baby works")
 	var loaded := Sim.restore(bytes_to_var(var_to_bytes(sim.snapshot()))) # saved with a baby

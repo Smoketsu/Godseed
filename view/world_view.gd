@@ -326,14 +326,15 @@ func _draw_god() -> void:
 	var at: Vector2 = shown[g.id] + Vector2(0, 7) # where its feet are
 	var pose := GodMind.pose(sim) # how it feels
 	var left: bool = facing.get(g.id, 2) == 3 # which way it looks
-	_actors.draw_circle(at + Vector2(0, -1), 7.0, Color(0.08, 0.07, 0.11, 0.35))
+	var size := Growing.scale(sim) # how large it is drawn
+	_actors.draw_circle(at + Vector2(0, -1), 7.0 * size, Color(0.08, 0.07, 0.11, 0.35))
 	if not g.path.is_empty() and sim.tick >= g.held_until and pose in ["calm", "hungry", "playful", "proud"]:
 		pose = "walk_%d" % (1 + int(_clock * 7.0 * maxf(1.0, sqrt(speed))) % 2)
 	elif pose in ["playful", "howl"]:
 		at.y -= absf(sin(_clock * 6.0)) * 1.5
 	elif pose == "afraid":
 		at.x += roundf(sin(_clock * 24.0)) * 0.6
-	Art.draw_god(_actors, at, pose, left)
+	Art.draw_god(_actors, at, pose, left, size)
 	if g.carry_count > 0:
 		_actors.draw_texture_rect_region(Art.ATLAS, Rect2(at + Vector2(-13 if left else 3, -13), Vector2(10, 10)), Art.region(Art.item_place(g.carry_kind)))
 
@@ -438,6 +439,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_tool({})
 		elif sim.god and selected == sim.god.id:
 			commanded.emit({"do": "hand", "act": "point", "cell": mouse_tile()})
+		elif selected in sim.people and sim.people[selected].here() and Growing.no_orders(sim):
+			told.emit(Growing.no_orders(sim))
 		elif selected in sim.people and sim.people[selected].here():
 			commanded.emit({"do": "order", "person": selected, "cell": mouse_tile()})
 	elif event.button_index == MOUSE_BUTTON_LEFT:

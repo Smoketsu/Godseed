@@ -73,7 +73,7 @@ static func add(sim: Sim, faith: float, ichor: float) -> void:
 
 ## Ichor the god makes in a day now.
 static func ichor_a_day(sim: Sim) -> float:
-	return sim.tune.ichor_per_day if sim.god and sim.god.hunger > FED and not shrines(sim).is_empty() else 0.0
+	return sim.tune.ichor_per_day * Growing.now(sim).ichor if sim.god and sim.god.hunger > FED and not shrines(sim).is_empty() else 0.0
 
 
 ## Opens the first shrine with enough for one Mend, and gathers ichor.
