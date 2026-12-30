@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## The menus around the world: date and stores, people, tools, the inspector and the lessons.
+## The menus around the world: time and stores along the top, commands at the bottom left, colonists at the bottom right with a pop-out about whoever is clicked, and the lessons on the left.
 ## Bigger windows, such as tuning and reports, are in windows.gd.
 
 ## The player gave a command to the simulation.
@@ -12,6 +12,12 @@ signal window_asked(name: String)
 
 ## Seconds between refreshes of the numbers. Unit: seconds.
 const REFRESH := 0.2
+## Height of the row of colonists. Unit: pixels.
+const STRIP := 78
+## Width of one colonist in that row. Unit: pixels.
+const CARD := 58
+## Width of the open group of tools. Unit: pixels.
+const TOOLS_WIDTH := 440
 ## Zone tools: name, zone number and explanation.
 const ZONES := [["Storage", WorldMap.Zone.STORE, "Anything can be stored here."], ["Food store", WorldMap.Zone.LARDER, "Only food is stored here. Put it somewhere cold, such as a cellar."], ["Field", WorldMap.Zone.FIELD, "Turnips are sown here. Brown soil grows them fastest."], ["Keep clean", WorldMap.Zone.CLEAN, "Sweepers look after these tiles. With no such zone they sweep every room."]]
 ## Mark tools: name, mark number, explanation and atlas place.
@@ -28,16 +34,18 @@ var picked: Dictionary = {}
 var _wait: float = 0.0
 ## Date, time and temperature. Unit: none. Range: any text. Changed by: refresh().
 var _date: Label
-## Store counts, item kind -> label. Unit: pieces. Range: one for each kind. Changed by: refresh().
+## Store counts, item kind or "food" -> label. Unit: pieces. Range: one for each kind, and all food together. Changed by: refresh().
 var _stores: Dictionary = {}
+## Panel listing the stores that the bar leaves out. Unit: none. Range: one, hidden until asked for. Changed by: the More button.
+var _more := PanelContainer.new()
 ## Speed buttons, speed -> button. Unit: none. Range: 0, 1, 3 and 6. Changed by: show_speed().
 var _speeds: Dictionary = {}
 ## Layer buttons, layer -> button. Unit: none. Range: -1 to 1. Changed by: _show_tool().
 var _layers: Dictionary = {}
-## Rows of the people list, person ID -> its "mood" bar and "doing" label. Unit: none. Range: the living. Changed by: show_people().
+## Cards in the row of colonists, person ID -> its "button", "state" label and coloured "light". Unit: none. Range: the living. Changed by: show_people().
 var _people: Dictionary = {}
-## Holds the people list. Unit: none. Range: one. Changed by: show_people().
-var _people_box := VBoxContainer.new()
+## Holds the row of colonists. Unit: none. Range: one. Changed by: show_people().
+var _people_box := HBoxContainer.new()
 ## Holds the inspector's contents. Unit: none. Range: one. Changed by: _inspect().
 var _inspector := VBoxContainer.new()
 ## Frame of the inspector, hidden when nothing is picked. Unit: none. Range: one. Changed by: _inspect().
@@ -111,81 +119,110 @@ func _place(panel: Control, preset: int, gap: int) -> void:
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN if panel.anchor_top == 1.0 else Control.GROW_DIRECTION_END
 
 
-## Builds the bar along the top: date, stores, layers, speeds and menu.
+## Builds the bar along the top: date, speeds and layers on the left, windows and stores on the right.
 func _build_top() -> void:
 	var bar := Look.row(_panel(Control.PRESET_TOP_WIDE, 0)) # the bar
 	_date = Look.label(bar, "", Art.GOLD)
-	_date.custom_minimum_size.x = 310
-	for kind in Data.items:
-		var picture := TextureRect.new() # the item's icon
-		picture.texture = Art.icon(Art.item_place(kind))
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		picture.tooltip_text = "%s: %s" % [Data.items[kind].name.capitalize(), Data.items[kind].meaning]
-		bar.add_child(picture)
-		_stores[kind] = Look.label(bar, "0")
-		_stores[kind].custom_minimum_size.x = 34
-	var space := Control.new() # pushes the rest to the right
-	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(space)
-	for z in [-1, 0, 1]:
-		_layers[z] = Look.button(bar, ["Below", "Ground", "Above"][z + 1], func() -> void: world.set_layer(z), "Tab moves to the next layer")
-		_layers[z].toggle_mode = true
-	bar.add_child(VSeparator.new())
+	_date.custom_minimum_size.x = 300
 	for value in [0, 1, 3, 6]:
 		_speeds[value] = Look.button(bar, "Pause" if value == 0 else "%d×" % value, func() -> void: speed_chosen.emit(value), {0: "Space", 1: "Key 1", 3: "Key 2", 6: "Key 3"}[value])
 		_speeds[value].toggle_mode = true
 	bar.add_child(VSeparator.new())
-	Look.button(bar, "Menu", func() -> void: window_asked.emit("menu"), "Esc: save, load and new game")
-
-
-## Builds the people list on the left, and lessons and the inspector on the right.
-func _build_sides() -> void:
-	var left := _panel(Control.PRESET_TOP_LEFT, 0) # people list
-	left.offset_top = 52
-	left.offset_left = 8
-	left.add_child(_people_box)
-	var right := VBoxContainer.new() # right-hand column
-	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(right)
-	_place(right, Control.PRESET_TOP_RIGHT, 8)
-	right.offset_top = 52
-	_lessons_frame.add_child(_lessons)
-	right.add_child(_lessons_frame)
-	_inspector_frame.add_child(_inspector)
-	_inspector_frame.visible = false
-	right.add_child(_inspector_frame)
-
-
-## Builds the tools along the bottom, with room for messages above them.
-func _build_bottom() -> void:
-	var column := VBoxContainer.new() # everything at the bottom
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(column)
-	_place(column, Control.PRESET_CENTER_BOTTOM, 8)
-	_message = Look.label(column, "", Art.GOLD, 16)
-	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_message.add_theme_constant_override("outline_size", 6)
-	_message.add_theme_color_override("font_outline_color", Art.INK)
-	_tools_frame.visible = false
-	_tools.custom_minimum_size.x = 700
-	var inside := VBoxContainer.new() # tools, then their explanation
-	inside.add_child(_tools)
-	_hint = Look.label(inside, "", Art.SLATE, 13, 700)
-	_tools_frame.add_child(inside)
-	column.add_child(_tools_frame)
-	var frame := PanelContainer.new() # frame of the main row
-	column.add_child(frame)
-	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var bar := Look.row(frame) # the main row
-	for group in ["Build", "Zones", "Marks"]:
-		Look.button(bar, group, _open_tools.bind(group), {"Build": "B: walls, furniture and stairs", "Zones": "Z: storage, fields and cleaning", "Marks": "M: chop, dig and pick"}[group])
-	Look.button(bar, "Remove", func() -> void: world.set_tool({"do": "remove", "drag": "fill"}), "X: cancel plans and take down buildings")
-	Look.button(bar, "Clear", func() -> void: world.set_tool({"do": "cancel", "drag": "fill"}), "C: cancel plans, zones and marks, and leave buildings alone")
-	bar.add_child(VSeparator.new())
-	Look.button(bar, "Work", func() -> void: window_asked.emit("work"), "P: who does which job")
+	for z in [-1, 0, 1]:
+		_layers[z] = Look.button(bar, ["Below", "Ground", "Above"][z + 1], func() -> void: world.set_layer(z), "Tab moves to the next layer")
+		_layers[z].toggle_mode = true
+	var space := Control.new() # pushes the rest to the right
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(space)
 	Look.button(bar, "Chronicle", func() -> void: window_asked.emit("chronicle"), "H: what has happened here")
 	Look.button(bar, "Tuning", func() -> void: window_asked.emit("tuning"), "F1: change the rules while you play")
 	Look.button(bar, "Report", func() -> void: window_asked.emit("report"), "F2: save this moment with a note")
+	Look.button(bar, "Menu", func() -> void: window_asked.emit("menu"), "Esc: save, load and new game")
+	bar.add_child(VSeparator.new())
+	_stores.food = _store_count(bar, "Food", "meal")
+	for kind in ["wood", "stone"]:
+		_stores[kind] = _store_count(bar, Data.items[kind].name.capitalize(), kind)
+	var more := Look.button(bar, "More", func() -> void: _more.visible = not _more.visible, "Everything else in store") # opens the rest
+	more.toggle_mode = true
+
+
+## Adds the picture of item `kind` and its count to `parent`, called `text`. Returns the count's label.
+func _store_count(parent: Node, text: String, kind: String) -> Label:
+	var picture := TextureRect.new() # the item's icon
+	picture.texture = Art.icon(Art.item_place(kind))
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	picture.tooltip_text = "Everything people can eat: meals, turnips and berries" if text == "Food" else "%s: %s" % [text, Data.items[kind].meaning]
+	parent.add_child(picture)
+	var out := Look.label(parent, "0") # the count
+	out.custom_minimum_size.x = 30
+	return out
+
+
+## Builds the lessons on the left, the pop-out about whoever was clicked on the right, and the list of other stores under the bar.
+func _build_sides() -> void:
+	root.add_child(_lessons_frame)
+	_place(_lessons_frame, Control.PRESET_TOP_LEFT, 8)
+	_lessons_frame.offset_top = 52
+	_lessons_frame.add_child(_lessons)
+	root.add_child(_inspector_frame)
+	_place(_inspector_frame, Control.PRESET_BOTTOM_RIGHT, 8)
+	_inspector_frame.offset_bottom = -STRIP - 14
+	_inspector_frame.offset_top = _inspector_frame.offset_bottom
+	_inspector_frame.add_child(_inspector)
+	var close := Look.button(_inspector_frame, "×", _close_inspector, "Close") # sits over the top right corner
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_inspector_frame.visible = false
+	root.add_child(_more)
+	_place(_more, Control.PRESET_TOP_RIGHT, 8)
+	_more.offset_top = 52
+	_more.visible = false
+	var rows := VBoxContainer.new() # one row for each other kind
+	_more.add_child(rows)
+	for kind in Data.items:
+		if kind in ["wood", "stone"]:
+			continue
+		var line := Look.row(rows) # one kind
+		_stores[kind] = _store_count(line, Data.items[kind].name.capitalize(), kind)
+		Look.label(line, Data.items[kind].name.capitalize(), Art.SLATE, 13)
+
+
+## Builds the commands at the bottom left, the colonists at the bottom right, and messages above them in the middle.
+func _build_bottom() -> void:
+	var column := VBoxContainer.new() # commands, with the open group of tools above them
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(column)
+	_place(column, Control.PRESET_BOTTOM_LEFT, 8)
+	_tools_frame.visible = false
+	_tools.custom_minimum_size.x = TOOLS_WIDTH
+	var inside := VBoxContainer.new() # tools, then their explanation
+	inside.add_child(_tools)
+	_hint = Look.label(inside, "", Art.SLATE, 13, TOOLS_WIDTH)
+	_tools_frame.add_child(inside)
+	column.add_child(_tools_frame)
+	var frame := PanelContainer.new() # frame of the commands
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(frame)
+	var grid := GridContainer.new() # the commands, two to a row
+	grid.columns = 2
+	frame.add_child(grid)
+	for group in ["Build", "Zones", "Marks"]:
+		Look.button(grid, group, _open_tools.bind(group), {"Build": "B: walls, furniture and stairs", "Zones": "Z: storage, fields and cleaning", "Marks": "M: chop, dig and pick"}[group])
+	Look.button(grid, "Remove", func() -> void: world.set_tool({"do": "remove", "drag": "fill"}), "X: cancel plans and take down buildings")
+	Look.button(grid, "Clear", func() -> void: world.set_tool({"do": "cancel", "drag": "fill"}), "C: cancel plans, zones and marks, and leave buildings alone")
+	Look.button(grid, "Work", func() -> void: window_asked.emit("work"), "P: who does which job")
+	for button in grid.get_children():
+		button.custom_minimum_size = Vector2(84, 40)
+	var strip := _panel(Control.PRESET_BOTTOM_RIGHT) # the colonists
+	strip.custom_minimum_size.y = STRIP
+	strip.add_theme_stylebox_override("panel", Look.box(Color(Art.NIGHT, 0.94), Art.INK, 5))
+	_people_box.add_theme_constant_override("separation", 3)
+	strip.add_child(_people_box)
+	_message = Look.label(root, "", Art.GOLD, 16)
+	_place(_message, Control.PRESET_CENTER_BOTTOM, STRIP + 14)
+	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message.add_theme_constant_override("outline_size", 6)
+	_message.add_theme_color_override("font_outline_color", Art.INK)
 
 
 ## Opens tool group `group`, or closes it if it is open.
@@ -270,14 +307,17 @@ func refresh() -> void:
 	var sim := world.sim # shorthand
 	_date.text = "%s   %02d:%02d   %d°C%s" % [Sim.date(sim.day), int(sim.day_time * 24), int(sim.day_time * 1440) % 60, roundi(sim.outdoor), "  Storm" if sim.storm else ""]
 	for kind in _stores:
-		_stores[kind].text = str(sim.stock(kind))
+		_stores[kind].text = str(sim.stock("meal") + sim.stock("turnip") + sim.stock("berries") if kind == "food" else sim.stock(kind))
 	var living := sim.living() # everyone here
 	if _list_key() != _people_key:
 		show_people()
 	for p in living:
-		_people[p.id].mood.value = p.mood / 100.0
-		_people[p.id].mood.get_theme_stylebox("fill").bg_color = Look.health_colour(p.mood / 100.0)
-		_people[p.id].doing.text = p.task.get("label", "Thinking")
+		var state := _state(p) # how they are, as word and colour
+		_people[p.id].state.text = state[0]
+		_people[p.id].state.add_theme_color_override("font_color", state[1])
+		_people[p.id].light.color = state[1]
+		_people[p.id].button.button_pressed = picked.get("person", 0) == p.id
+		_people[p.id].button.tooltip_text = "%s, %d. %s\n%s" % [p.name, p.age_years, " and ".join(p.traits.map(func(key: String) -> String: return Data.traits[key].name)) if p.traits else p.bio, p.task.get("label", "Thinking")]
 	_announce()
 	_show_lessons()
 	_inspect()
@@ -367,60 +407,81 @@ func _list_key() -> String:
 	return str(_listed().map(func(p: Person) -> Array: return [p.id, p.pinned]))
 
 
-## Builds the people list again, for a new game, a pin or a death. More than ten people show only the first ten.
+## Builds the row of colonists again, for a new game, a pin or a death. More than ten people show only the first ten.
 func show_people() -> void:
 	Look.clear(_people_box)
 	_people = {}
 	_people_key = _list_key()
 	for p in _listed():
-		var button := Button.new() # one person's row
-		button.custom_minimum_size = Vector2(196, 38)
-		button.tooltip_text = "%s, %d. %s\nClick to find them; right-click the ground to give an order." % [p.name, p.age_years, " and ".join(p.traits.map(func(key: String) -> String: return Data.traits[key].name)) if p.traits else p.bio]
-		button.pressed.connect(func() -> void: world.look_at_person(p.id))
+		var button := Button.new() # one colonist
+		button.custom_minimum_size = Vector2(CARD, STRIP - 10)
+		button.focus_mode = Control.FOCUS_NONE # Space pauses the game, not the last button
+		button.toggle_mode = true
+		button.pressed.connect(func() -> void: _open_person(p.id))
 		_people_box.add_child(button)
 		button.visible = _people.size() < 10
-		var inside := Look.row(button) # its contents
-		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+		var inside := VBoxContainer.new() # picture, name and state
+		inside.add_theme_constant_override("separation", 0)
 		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		inside.add_child(Portrait.new(p))
-		var words := VBoxContainer.new() # name over what they are doing
-		words.add_theme_constant_override("separation", -3)
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		inside.add_child(words)
-		Look.label(words, p.name, Art.GOLD if p.pinned else Art.BONE)
-		var doing := Look.label(words, "", Art.SLATE, 11) # what they are doing
-		doing.clip_text = true
-		_people[p.id] = {"mood": Look.bar(inside, 0.5, Art.LEAF, 36), "doing": doing}
+		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
+		button.add_child(inside)
+		var picture := Portrait.new(p, 1.5) # their face
+		picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		inside.add_child(picture)
+		var name := Look.label(inside, p.name, Art.GOLD if p.pinned else Art.BONE, 12) # who it is
+		var state := Look.label(inside, "", Art.LEAF, 11) # how they are, in a word
+		for line in [name, state]:
+			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			line.clip_text = true
+		var light := ColorRect.new() # the same in colour
+		light.custom_minimum_size.y = 4
+		light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inside.add_child(light)
+		_people[p.id] = {"button": button, "state": state, "light": light}
+
+
+## Opens the pop-out about person `id` and finds them on the map, or closes it if it already shows them.
+func _open_person(id: int) -> void:
+	if picked.get("person", 0) == id:
+		_close_inspector()
+	else:
+		world.look_at_person(id)
+
+
+## Closes the pop-out.
+func _close_inspector() -> void:
+	world.selected = 0
+	world.following = false
+	world.picked.emit({})
+
+
+## How person `p` is, as [one word, colour]: red for danger, yellow for trouble, green for well. The worst trouble comes first.
+func _state(p: Person) -> Array:
+	for trouble in [[p.hunger < 0.05, "Starving", Art.EMBER], [p.warmth < 0.1, "Freezing", Art.EMBER], [p.condition < 0.6, "Weak", Art.EMBER], [world.sim.tick < p.break_until, "Upset", Art.EMBER], [p.hunger < 0.2, "Hungry", Art.GOLD], [p.warmth < 0.3, "Cold", Art.GOLD], [p.mood < 35.0, "Unhappy", Art.GOLD], [p.task.get("job", "") == "sleep", "Asleep", Art.LEAF], [p.rest < 0.15, "Tired", Art.GOLD]]:
+		if trouble[0]:
+			return [trouble[1], trouble[2]]
+	return ["Well", Art.LEAF]
 
 
 ## Shows warnings, then the egg's lessons with the next one explained.
 func _show_lessons() -> void:
 	var sim := world.sim # shorthand
 	var alerts := sim.alerts() # warnings now
-	var brief := not picked.is_empty() # leave room for the inspector
-	var key := str(alerts) + str(sim.egg.lessons.keys()) + str(brief) # what the panel depends on
+	var key := str(alerts) + str(sim.egg.lessons.keys()) # what the panel depends on
 	if key == _lessons_key:
 		return
 	_lessons_key = key
 	Look.clear(_lessons)
 	for line in alerts:
 		Look.label(_lessons, line, Art.EMBER, 14, 250)
-	if brief and sim.egg.lessons.size() == Data.lessons.size():
-		_lessons_frame.visible = not alerts.is_empty()
-		return
 	_lessons_frame.visible = true
 	Look.label(_lessons, "The egg's first year", Art.GOLD, 15)
 	var next_shown := false # true once the next lesson is explained
 	for lesson in Data.lessons:
 		var done := sim.egg.lessons.has(lesson.id) # whether it is finished
-		if brief:
-			if not done:
-				Look.label(_lessons, "%s: %s" % [lesson.title, lesson.goal.to_lower()], Art.BONE, 13, 250)
-				return
-		elif done:
+		if done:
 			Look.label(_lessons, "✓ " + lesson.title, Art.LEAF)
-		if done or brief:
+		if done:
 			continue
 		Look.label(_lessons, lesson.title, Art.SLATE if next_shown else Art.BONE)
 		if not next_shown:
@@ -464,12 +525,14 @@ func _inspect_person(p: Person) -> void:
 		_show_story(p)
 		return
 	Look.label(_inspector, p.task.get("label", "Thinking") + (" (your order)" if p.task.get("ordered", false) else ""))
+	var needs := GridContainer.new() # two needs to a line, so the pop-out fits above the colonists
+	needs.columns = 4
+	_inspector.add_child(needs)
 	for need in [["Mood", p.mood / 100.0], ["Food", p.hunger], ["Rest", p.rest], ["Warmth", p.warmth], ["Company", p.company], ["Health", p.condition]]:
-		var line := Look.row(_inspector) # one need
-		Look.label(line, need[0]).custom_minimum_size.x = 76
-		Look.bar(line, need[1], Look.health_colour(need[1]), 170)
+		Look.label(needs, need[0], Art.BONE, 13).custom_minimum_size.x = 62
+		Look.bar(needs, need[1], Look.health_colour(need[1]), 66)
 	for line in Ties.strongest(world.sim, p, 3):
-		Look.label(_inspector, "%s %+d: %s" % [line[0].name, line[1], line[2].to_lower()], Art.LEAF if line[1] > 0 else Art.EMBER, 13, 270)
+		Look.label(_inspector, "%s %+d: %s" % [line[0].name, line[1], line[2].left(1).to_lower() + line[2].substr(1)], Art.LEAF if line[1] > 0 else Art.EMBER, 13, 270)
 	Look.label(_inspector, "Why they feel this way", Art.GOLD, 13)
 	var parts := world.sim.mood_parts(p) # reasons for their mood
 	parts.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1]) > absf(b[1]))
@@ -482,7 +545,7 @@ func _inspect_person(p: Person) -> void:
 ## Lists the last things that happened to person `p`, newest first.
 func _show_story(p: Person) -> void:
 	Look.label(_inspector, "Their story", Art.GOLD, 13)
-	for event in world.sim.story(p):
+	for event in world.sim.story(p, 5 if p.alive else 4): # as many as fit above the colonists
 		Look.label(_inspector, "%s: %s" % [Sim.date(event.day), event.text], Art.BONE, 12, 270)
 
 
@@ -503,12 +566,11 @@ func _inspect_tile(c: Vector3i) -> void:
 	var sim := world.sim # shorthand
 	var map := sim.map # shorthand
 	var i := WorldMap.index(c) # the tile
-	Look.label(_inspector, ["Grass", "Soil", "Rock", "Water", "Earth", "Dug ground", "Open air", "Crater ash", "Old stone"][map.terrain[i]] if map.floor_at[i] == 0 else "Wooden floor", Art.GOLD, 16)
 	var b: Building = sim.buildings.get(map.building_at[i], sim.buildings.get(map.floor_plan_at[i])) # building or plan there
 	if b and b.kind == "grave":
-		Look.clear(_inspector)
 		_inspect_person(sim.people[b.owner])
 		return
+	Look.label(_inspector, ["Grass", "Soil", "Rock", "Water", "Earth", "Dug ground", "Open air", "Crater ash", "Old stone"][map.terrain[i]] if map.floor_at[i] == 0 else "Wooden floor", Art.GOLD, 16)
 	if b:
 		_inspect_building(b)
 	var item: Item = sim.items.get(map.item_at[i]) # stack there
