@@ -1199,6 +1199,7 @@ func test_winter_without_walls_is_dangerous() -> void:
 		var sim := Sim.start(seed_value) # a year with food and fires but no walls
 		var bot := Bot.new() # the player
 		bot.shelter = false
+		bot.extras = false # coats keep the cold off too, and this is about walls
 		bot.play(sim, Sim.DAYS_PER_YEAR)
 		check(sim.tally.get("storm_near", 0) == 1, "nobody was warned of the storm")
 		lost += 8 - sim.living().size()

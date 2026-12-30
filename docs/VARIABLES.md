@@ -50,6 +50,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `skill_rate` | How fast a beginner's skill rises with use. It slows as they get better. | levels per minute | 0.0 to 5.0 | 0.5 |
 | `skill_fade` | How much a skill fades each day once it hasn't been used for five days. | levels per day | 0.0 to 1.0 | 0.05 |
 | `wolves` | How many wolves come in autumn and winter. 0 for none. | multiplier | 0.0 to 5.0 | 1.0 |
+| `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
+| `faith_cap` | Most faith the shrine holds. | faith | 30.0 to 1000.0 | 120.0 |
+| `ichor_per_day` | Ichor a well-fed, dog-sized god makes in a day once there is a shrine. | ichor per day | 0.0 to 10.0 | 0.5 |
+| `ichor_cap` | Most ichor the shrine holds. | ichor | 5.0 to 500.0 | 40.0 |
+| `first_faith` | Faith in the first shrine when it is finished: enough for one Mend. | faith | 0.0 to 200.0 | 30.0 |
+| `first_ichor` | Ichor in the first shrine when it is finished: enough for one Mend. | ichor | 0.0 to 50.0 | 5.0 |
 
 ## sim/brain.gd
 
@@ -476,6 +482,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `COUNT` | Squads there can be. |  |  | Fixed |
+| `ADULT` | Age from which people may fight. | years | years | Fixed |
 | `NOTICE` | How near an enemy must be before people act on it. | tiles | tiles | Fixed |
 | `WAKES` | How near it must be to wake sleepers. | tiles | tiles | Fixed |
 | `SHAKEN` | Health below which people who weren't called up run instead of fighting. | share | share | Fixed |
@@ -497,6 +504,16 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `FULL` | Most trees on the ground, as a share of how many there were at the start. | share | share | Fixed |
 | `CLEAR` | Tiles kept clear around anything built or painted. | tiles | tiles | Fixed |
+
+## sim/systems/worship.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `FREE` | Mark at which someone stops making faith. | Mark points | Mark points | Fixed |
+| `VISIT` | Seconds one visit to the shrine takes. | seconds | seconds | Fixed |
+| `FED` | Food in the god's belly above which it makes ichor. | need points | need points | Fixed |
+| `DRIFT` | Share of the way devotion moves each morning toward what their life here gives them reason for. | share | share | Fixed |
+| `GRANTED` | Devotion a granted prayer adds. | share | share | Fixed |
 
 ## view/art.gd
 
@@ -685,6 +702,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/squads.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/worship.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
