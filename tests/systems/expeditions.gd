@@ -1,0 +1,77 @@
+extends RefCounted
+## Tests of expeditions. `t` is the test runner, tests/run_tests.gd.
+
+
+## The scripted player sends two people out in the middle of spring, summer and autumn when there is food to spare, and takes the likelier risks. `sim` is the game and `_bot` the player.
+func play(sim: Sim, _bot: Bot) -> void:
+	var trip: Dictionary = sim.state.expeditions.trip # the party away
+	if trip.get("meet", "") and trip.chosen < 0:
+		var best := 0 # the option to take
+		for k in Expeditions.meeting(trip).options.size():
+			var option: Dictionary = Expeditions.meeting(trip).options[k] # one of them
+			if Expeditions.chooser(sim, option) and Expeditions.chance(sim, option) >= 0.6:
+				best = k
+		sim.command({"do": "choose", "option": best})
+	if trip.is_empty() and sim.day > Sim.DAYS_PER_SEASON and sim.season() != 3 and sim.day % Sim.DAYS_PER_SEASON == 1 and Government.food_days(sim) > 5.0:
+		var able := sim.living().filter(func(p: Person) -> bool: return Expeditions.fit(sim, p)) # who could go
+		var places := Expeditions.places().keys() # where to
+		if able.size() >= 5:
+			sim.command({"do": "expedition", "place": places[floori(sim.day / float(Sim.DAYS_PER_SEASON)) % places.size()], "people": able.slice(-2).map(func(p: Person) -> int: return p.id)})
+
+
+## A mild village of five with food. `t` is the test runner.
+func fed(t: SceneTree) -> Sim:
+	var sim: Sim = t.flat(5) # the game
+	sim.tune.spoil_days = 500.0
+	sim.drop("meal", 200, t.at(3, 3))
+	return sim
+
+
+func test_a_party_leaves_and_comes_back(t: SceneTree) -> void:
+	for place in Expeditions.places():
+		var sim := fed(t) # a fresh village
+		var ids: Array = sim.living().slice(0, 2).map(func(p: Person) -> int: return p.id) # who goes
+		sim.command({"do": "expedition", "place": place, "people": ids})
+		t.check(sim.living().size() == 3 and sim.stock("meal") < 200, "%s: nobody left, or without food" % place)
+		sim.command({"do": "expedition", "place": place, "people": ids})
+		t.check(t.until(sim, int(sim.day_ticks() * 1.5), func() -> bool: return sim.state.expeditions.trip.meet != ""), "%s: they met nothing" % place)
+		sim.command({"do": "choose", "option": 7})
+		sim.command({"do": "choose", "option": 1})
+		t.check(sim.state.expeditions.trip.chosen == 1, "%s: the choice wasn't taken" % place)
+		var loaded := Sim.restore(bytes_to_var(var_to_bytes(sim.snapshot()))) # saved while they are out
+		for game in [sim, loaded]:
+			t.until(game, int(sim.day_ticks() * 6), func() -> bool: return game.state.expeditions.trip.is_empty())
+		t.check(sim.fingerprint() == loaded.fingerprint(), "%s: the loaded game goes differently" % place)
+		t.check(sim.living().size() + sim.tally.get("death", 0) >= 5 and sim.state.expeditions.visited == {place: 1}, "%s: %d people after" % [place, sim.living().size()])
+
+
+func test_every_option_works_out(t: SceneTree) -> void:
+	for key in Data.more.expeditions.own.meets:
+		for k in Data.more.expeditions.own.meets[key].options.size():
+			for good in [true, false]:
+				var sim := fed(t) # a fresh village
+				t.first(sim).traits = ["generous"]
+				for p in sim.living():
+					p.skills = {} # everyone middling, so the first of them is chosen and nothing is certain
+				sim.command({"do": "expedition", "place": "town", "people": sim.living().slice(0, 2).map(func(p: Person) -> int: return p.id)})
+				var trip: Dictionary = sim.state.expeditions.trip # the party away
+				trip.meet = key
+				while trip.chosen < 0 or (not good and k > 0 and trip.said != Data.more.expeditions.own.meets[key].options[k].bad.said.format({"who": t.first(sim).name})):
+					trip.chosen = -1
+					trip.said = ""
+					trip.hurt = []
+					trip.recruits = 0
+					Expeditions._choose(sim, k)
+				Expeditions._return(sim)
+				t.check(sim.living().size() + sim.tally.get("death", 0) >= 5 and "{" not in sim.events[-1].text, "%s, option %d went wrong" % [key, k])
+				for step in 100:
+					sim.step()
+
+
+func test_silence_takes_the_safe_choice(t: SceneTree) -> void:
+	var sim := fed(t) # a village
+	t.check(Expeditions.refusal(sim, "town", [t.first(sim).id]) != "", "one person went alone")
+	t.check(Expeditions.refusal(sim, "town", sim.living().slice(0, 4).map(func(p: Person) -> int: return p.id)) != "", "nearly everyone left")
+	sim.command({"do": "expedition", "place": "field", "people": sim.living().slice(0, 2).map(func(p: Person) -> int: return p.id)})
+	t.check(t.until(sim, int(sim.day_ticks() * 6), func() -> bool: return sim.state.expeditions.trip.is_empty()), "they never came back")
+	t.check(sim.living().all(func(p: Person) -> bool: return p.wounds.is_empty()), "the safe choice hurt someone")
