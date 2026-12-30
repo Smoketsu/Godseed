@@ -145,8 +145,7 @@ func _fill_chronicle(inside: VBoxContainer) -> void:
 			continue
 		if event.day != day:
 			day = event.day
-			@warning_ignore("integer_division")
-			Look.label(list, "Year %d, %s, day %d" % [day / Sim.DAYS_PER_YEAR + 1, Sim.SEASONS[day % Sim.DAYS_PER_YEAR / 2].to_lower(), day % 2 + 1], Art.GOLD, 13)
+			Look.label(list, Sim.date(day), Art.GOLD, 13)
 		var knows: Array = event.heard.filter(func(id: int) -> bool: return sim.people.has(id)).map(func(id: int) -> String: return sim.people[id].name) # who heard of it later
 		Look.label(list, event.text + ("" if knows.is_empty() else "  (%s heard about it later.)" % ", ".join(knows)), Art.BONE, 14, 570)
 

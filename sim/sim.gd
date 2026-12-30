@@ -4,11 +4,13 @@ extends SimRecord
 ## step() moves everything one equal tick. The same seed and commands always give the same result.
 
 ## Save format. Raise it when saved data changes shape, and add a step to _upgrade().
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 ## Ticks in one real second at normal speed. Unit: ticks per second.
 const TICKS_PER_SECOND := 10
-## Days in a year, two for each season. Unit: days.
-const DAYS_PER_YEAR := 8
+## Days in a year. Unit: days.
+const DAYS_PER_YEAR := DAYS_PER_SEASON * 4
+## Days in one season. Unit: days.
+const DAYS_PER_SEASON := 5
 ## Season names in order.
 const SEASONS: Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
 ## Ticks between slow updates: plants, rooms, spoiling and the egg. Unit: ticks.
@@ -54,10 +56,10 @@ var commands: Array = []
 var meal_target: int = 16
 ## Outdoor temperature. Unit: degrees C. Range: -60 to 60. Changed by: season, time of day, storms.
 var outdoor: float = 12.0
-## Day on which this winter's storm starts. Unit: days. Range: 6 to 7 in the first year. Changed by: the weather stream each winter.
-var storm_start: float = 6.4
+## Day on which this winter's storm starts. Unit: days. Range: 16.5 to 18 in the first year. Changed by: the weather stream each winter.
+var storm_start: float = 16.5
 ## Day on which the storm ends. Unit: days. Range: storm_start plus 0.5 to 0.8. Changed by: the weather stream each winter.
-var storm_end: float = 7.0
+var storm_end: float = 17.0
 ## True during a storm. Unit: none. Range: true or false. Changed by: the calendar.
 var storm: bool = false
 ## True once people have been warned of the coming storm. Unit: none. Range: true or false. Changed by: the hours before a storm, planning the next one.
@@ -97,7 +99,7 @@ static func start(seed_value: int, count: int = 8) -> Sim:
 	sim._settle_founders(count)
 	for load in [["wood", 60], ["wood", 40], ["meal", 16], ["berries", 40], ["scrap", 12]]:
 		sim.drop(load[0], load[1], sim.egg.cell + Vector3i(-3, 3, 0))
-	sim._plan_storm(6)
+	sim._plan_storm(DAYS_PER_YEAR - DAYS_PER_SEASON)
 	sim._update_weather()
 	sim.map.refresh()
 	sim.note("arrive")
@@ -151,7 +153,13 @@ func ticks(days: float) -> int:
 ## Season number now, 0 for spring to 3 for winter.
 func season() -> int:
 	@warning_ignore("integer_division")
-	return day % DAYS_PER_YEAR / 2
+	return day % DAYS_PER_YEAR / DAYS_PER_SEASON
+
+
+## Day number `on_day` in words, such as "Year 1, spring, day 3".
+static func date(on_day: int) -> String:
+	@warning_ignore("integer_division")
+	return "Year %d, %s, day %d" % [on_day / DAYS_PER_YEAR + 1, SEASONS[on_day % DAYS_PER_YEAR / DAYS_PER_SEASON].to_lower(), on_day % DAYS_PER_SEASON + 1]
 
 
 ## True from nine at night to six in the morning.
@@ -195,7 +203,7 @@ func step() -> void:
 func _new_day() -> void:
 	if day % DAYS_PER_YEAR == 0:
 		_end_year()
-	if day % 2 == 0:
+	if day % DAYS_PER_SEASON == 0:
 		note("season", null, null, SEASONS[season()])
 		if season() == 3:
 			egg.winter_warmth = 0.0
@@ -207,14 +215,14 @@ func _new_day() -> void:
 ## Picks when the storm comes in the winter that starts on `winter_day`.
 func _plan_storm(winter_day: int) -> void:
 	storm_warned = false
-	storm_start = winter_day + rng("weather").randf_range(0.5, 0.9)
+	storm_start = winter_day + rng("weather").randf_range(1.5, 3.0)
 	storm_end = storm_start + rng("weather").randf_range(0.5, 0.8)
 
 
 ## Works out the outdoor temperature and starts or ends the storm.
 func _update_weather() -> void:
 	var temps: Array[float] = [tune.spring_temp, tune.summer_temp, tune.autumn_temp, tune.winter_temp] # season averages
-	var at := fposmod((day % DAYS_PER_YEAR + day_time) / 2.0 - 0.5, 4.0) # seasons since mid spring
+	var at := fposmod((day % DAYS_PER_YEAR + day_time) / DAYS_PER_SEASON - 0.5, 4.0) # seasons since mid spring
 	var blend := smoothstep(0.25, 0.75, at - floorf(at)) # share of the next season
 	outdoor = lerpf(temps[int(at)], temps[(int(at) + 1) % 4], blend) - 4.0 * cos((day_time - 0.08) * TAU)
 	var now := day + day_time # days since the start
@@ -351,7 +359,7 @@ func _end_year() -> void:
 	if living().is_empty():
 		return
 	if day == DAYS_PER_YEAR:
-		if egg.winter_warmth > 0.7 and egg.warmth > 0.2:
+		if egg.winter_warmth > 0.35 * DAYS_PER_SEASON and egg.warmth > 0.2:
 			_learn("winter")
 		else:
 			note("egg_still")
@@ -943,7 +951,18 @@ static func restore(data: Dictionary) -> Sim:
 
 ## Brings `data` from an older version up to SAVE_VERSION, one version at a time.
 static func _upgrade(data: Dictionary) -> Dictionary:
-	# When SAVE_VERSION becomes 2, add: if data.version == 1: change what moved, then data.version = 2.
+	if data.version == 1: # seasons were two days long
+		var moved := func(old: float) -> float: # the same season and day of the season in the longer year
+			var whole := floori(old) # its day number
+			@warning_ignore("integer_division")
+			return whole / 2 * DAYS_PER_SEASON + whole % 2 + old - whole if old > 0.0 else old
+		data.day = int(moved.call(data.day))
+		for key in ["storm_start", "storm_end"]:
+			data[key] = moved.call(data[key])
+		for event in data.events:
+			event.day = int(moved.call(event.day))
+		data.tune.year_minutes *= DAYS_PER_SEASON / 2.0 # each day stays as long as it was
+		data.version = 2
 	return data
 
 

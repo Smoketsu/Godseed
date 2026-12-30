@@ -254,8 +254,7 @@ func _process(delta: float) -> void:
 ## Brings every number and bar up to date.
 func refresh() -> void:
 	var sim := world.sim # shorthand
-	@warning_ignore("integer_division")
-	_date.text = "Year %d, %s, day %d   %02d:%02d   %d°C%s" % [sim.day / Sim.DAYS_PER_YEAR + 1, Sim.SEASONS[sim.season()].to_lower(), sim.day % 2 + 1, int(sim.day_time * 24), int(sim.day_time * 1440) % 60, roundi(sim.outdoor), "  Storm" if sim.storm else ""]
+	_date.text = "%s   %02d:%02d   %d°C%s" % [Sim.date(sim.day), int(sim.day_time * 24), int(sim.day_time * 1440) % 60, roundi(sim.outdoor), "  Storm" if sim.storm else ""]
 	for kind in _stores:
 		_stores[kind].text = str(sim.stock(kind))
 	var living := sim.living() # everyone here

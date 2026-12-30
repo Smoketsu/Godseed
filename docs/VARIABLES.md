@@ -8,7 +8,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 
 | Variable | Meaning | Unit | Range | Start |
 |---|---|---|---|---|
-| `year_minutes` | How long one year of eight days lasts. A longer year gives people more waking time each day. | real minutes at normal speed | 5.0 to 60.0 | 20.0 |
+| `year_minutes` | How long one year of twenty days lasts. A longer year gives people more waking time each day. | real minutes at normal speed | 12.5 to 150.0 | 50.0 |
 | `walk_speed` | How fast people walk at normal speed. | tiles per second | 1.0 to 12.0 | 4.5 |
 | `work_speed` | How fast every job is done. | multiplier | 0.25 to 4.0 | 1.0 |
 | `hunger_per_day` | How much hunger falls in a day. | need points per day | 0.2 to 3.0 | 1.0 |
@@ -95,7 +95,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `feeling_until` | Tick at which the feeling passes. | ticks | 0 upward | feel(). |
 | `lessons` | Lessons finished, lesson key -> tick. | ticks | keys of data/lessons.json | finishing a lesson. |
 | `cold` | True while it is too cold. | none | true or false | warmth falling below 0.2 or rising past 0.5. |
-| `winter_warmth` | Warmth added up over the winter, to judge whether it stirs. | share of a day | 0 to 2 | winter days. |
+| `winter_warmth` | Warmth added up over the winter, to judge whether it stirs. | share of a day | 0 to 5 | winter days. |
 
 ## sim/item.gd
 
@@ -169,7 +169,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `SAVE_VERSION` | Save format. Raise it when saved data changes shape, and add a step to _upgrade(). |  |  | Fixed |
 | `TICKS_PER_SECOND` | Ticks in one real second at normal speed. | ticks per second | ticks per second | Fixed |
-| `DAYS_PER_YEAR` | Days in a year, two for each season. | days | days | Fixed |
+| `DAYS_PER_YEAR` | Days in a year. | days | days | Fixed |
+| `DAYS_PER_SEASON` | Days in one season. | days | days | Fixed |
 | `SEASONS` | Season names in order. |  |  | Fixed |
 | `SLOW` | Ticks between slow updates: plants, rooms, spoiling and the egg. | ticks | ticks | Fixed |
 | `STREAMS` | Independent random streams. A new system gets its own, so it can't disturb the others. |  |  | Fixed |
@@ -192,7 +193,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `commands` | Player commands with the tick each was given at, since the last checkpoint. | none | any number | command(), checkpoints. |
 | `meal_target` | Meals the cooks try to keep in store. | meals | 0 to 200 | the Work panel. |
 | `outdoor` | Outdoor temperature. | degrees C | -60 to 60 | season, time of day, storms. |
-| `storm_start` | Day on which this winter's storm starts. | days | 6 to 7 in the first year | the weather stream each winter. |
+| `storm_start` | Day on which this winter's storm starts. | days | 16.5 to 18 in the first year | the weather stream each winter. |
 | `storm_end` | Day on which the storm ends. | days | storm_start plus 0.5 to 0.8 | the weather stream each winter. |
 | `storm` | True during a storm. | none | true or false | the calendar. |
 | `storm_warned` | True once people have been warned of the coming storm. | none | true or false | the hours before a storm, planning the next one. |

@@ -106,7 +106,7 @@ func _nearest_cell(sim: Sim, p: Person, cells: Dictionary, beside: bool, test: C
 	for i in cells:
 		var c := WorldMap.cell_of(i) # the tile
 		var d := WorldMap.distance(p.cell, c) # how far it is
-		if d >= best_distance or sim.held.has("c%d" % i) or not test.call(i):
+		if d > best_distance or (d == best_distance and i > best) or sim.held.has("c%d" % i) or not test.call(i): # ties go to the lower index, as lists change order when a save is loaded
 			continue
 		if sim.map.can_reach(p.cell, c) if not beside else sim.map.spot_beside(p.cell, c, true) != Vector3i.MAX:
 			best = i
@@ -436,7 +436,7 @@ func _store_for(sim: Sim, p: Person, kind: String, near: Vector3i, rank: int) ->
 	for i in tiles:
 		var c := WorldMap.cell_of(i) # the tile
 		var d := WorldMap.distance(near, c) # how far it is
-		if d < best_distance and not sim.held.has("c%d" % i) and store_rank(sim, kind, c) >= rank and sim.space_for(kind, c) > 0 and sim.map.can_reach(p.cell, c):
+		if (d < best_distance or (d == best_distance and i < WorldMap.index(best))) and not sim.held.has("c%d" % i) and store_rank(sim, kind, c) >= rank and sim.space_for(kind, c) > 0 and sim.map.can_reach(p.cell, c):
 			best = c
 			best_distance = d
 	return best

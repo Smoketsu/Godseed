@@ -9,6 +9,10 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Browser version, tested, built, played in Chrome and published by GitHub on every change to `main` | To play without installing Godot | none |
 | In a browser, reports also download as a zip, and the menu has no Quit button | A web page can't open folders or close itself | none |
 | Fixed: the build highlight, names, stack counts, speech and walking lines were drawn in the wrong place unless the window was exactly 1280 by 720 | Nate's first playtest: the highlighted square was not where things got built. The window's stretch was applied twice | none |
+| Seasons last five days instead of two, so a year is 20 days. A day is as long as before | Nate's playtest: after three years, no names had stuck, and the year felt short | `DAYS_PER_SEASON` (new, 5), `DAYS_PER_YEAR` 8 to 20, `year_minutes` start 20 to 50, limits 12.5 to 150 |
+| The winter storm comes between a day and a half and three days into winter, and the egg needs warmth over the same share of the longer winter | To fit the longer winter | `storm_start`, `winter_warmth` |
+| Saves from the shorter year still open, at the same season and day of the season | To keep games already started | `SAVE_VERSION` 1 to 2 |
+| Fixed: a loaded game could go differently from the one that was saved, because a tie between two equally near tiles depended on the order they were marked in | Found by the save test. It could also make a report replay differently | none |
 
 ## 0.1.0: Milestone 1, the first colony (2026-12-30)
 
