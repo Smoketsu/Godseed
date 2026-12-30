@@ -849,6 +849,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `window_asked` | The player opened window `name`. |  |  | Fixed |
 | `REFRESH` | Seconds between refreshes of the numbers. | seconds | seconds | Fixed |
 | `STRIP` | Height of the row of colonists. | pixels | pixels | Fixed |
+| `GROUND_GAP` | Space between the row of colonists and what is written about the ground. | pixels | pixels | Fixed |
 | `TABS` | Tabs of a colonist's card, key -> name on the button. Systems add lines to them by key. |  |  | Fixed |
 | `TONES` | Colours for lines from systems, tone -> colour. |  |  | Fixed |
 | `CARD_BODY` | Width and height of the open tab. | pixels | pixels | Fixed |
@@ -875,7 +876,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_orders` | What the Orders group offers now. | none | as Systems tools() | _fill_tools(). |
 | `_inspector` | Holds the inspector's contents. | none | one | _inspect(). |
 | `_inspector_frame` | Frame of the inspector, hidden when nothing is picked. | none | one | _inspect(). |
-| `_close` | Its close button. | none | one, hidden while the panel only tells about the ground | _show_plain(). |
+| `_close` | Its close button. | none | one | _build_sides(). |
+| `_ground` | What is on the tile under the mouse, as see-through text with no panel, which clicks go through. Nate asked for it so. | none | one, hidden while the pop-out is open | _show_ground(). |
+| `_ground_tile` | The tile it tells about. | tiles | any tile, or Vector3i.MAX for none | _process(). |
 | `_lessons` | Lessons and warnings. | none | one | _show_lessons(). |
 | `_lessons_frame` | Frame of the lessons and warnings. | none | one | _show_lessons(). |
 | `_tools` | Second row of tools. | none | one | _open_tools(). |
