@@ -56,6 +56,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `study_work` | How much work every idea takes at the desk. | multiplier | 0.1 to 5.0 | 1.0 |
 | `event_rate` | Chance that something out of the ordinary happens in a season, good or bad. | chance per season | 0.0 to 1.0 | 0.85 |
 | `trader_rate` | Chance that a trader visits in a season, if any faction is friendly enough to send one. | chance per season | 0.0 to 1.0 | 0.9 |
+| `courtship_rate` | Chance each day that two single adults who are fond of each other become a couple. | chance per day | 0.0 to 1.0 | 0.12 |
+| `birth_rate` | Chance each season that a couple under 46 expects a child, while there is food and the village has fewer than 24 people. | chance per season | 0.0 to 1.0 | 0.3 |
+| `ageing` | How many years older people grow in one year of the calendar. | years per year | 0.0 to 10.0 | 1.0 |
 | `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
 | `faith_cap` | Most faith the shrine holds. | faith | 30.0 to 1000.0 | 120.0 |
 | `ichor_per_day` | Ichor a well-fed, dog-sized god makes in a day once there is a shrine. | ichor per day | 0.0 to 10.0 | 0.5 |
@@ -555,6 +558,21 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `FORGETS` | How much of the way each relation slips back toward where it started, each season. | share | share | Fixed |
 | `GIFT_WORTH` | Worth of the food in one gift. | value points | value points | Fixed |
 
+## sim/systems/families.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `HELPS` | Age from which children help with light work. | years | years | Fixed |
+| `LIGHT` | What children do. Keys of data/jobs.json. |  |  | Fixed |
+| `FOND` | Opinion two people need of each other to become a couple. | opinion points | opinion points | Fixed |
+| `GAP` | Most years between partners. | years | years | Fixed |
+| `FERTILE` | Age after which nobody has children. | years | years | Fixed |
+| `CARRIED` | Days from expecting a child to its birth. | days | days | Fixed |
+| `CROWDED` | Village size above which nobody plans a child. | people | people | Fixed |
+| `ENOUGH` | Food needed before a couple plans a child. | days for everyone | days for everyone | Fixed |
+| `OLD` | Age from which old age may kill. | years | years | Fixed |
+| `OLD_AGE` | Chance of dying in one season at 75, rising with the square of the years past OLD. | share | share | Fixed |
+
 ## sim/systems/government.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -908,6 +926,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_people` | IDs of the people chosen for it. | person ID | any number; two to four can go | the player. |
 
 ## ui/pages/factions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/families.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

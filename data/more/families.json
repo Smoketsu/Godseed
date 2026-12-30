@@ -1,1 +1,88 @@
-{}
+{
+ "own": {
+  "lines": [
+   "Why?",
+   "I found a beetle. It's mine.",
+   "I'm not tired. I'm NOT.",
+   "When I'm big I'll build a taller one.",
+   "Are we there yet? Oh. We live here.",
+   "I can count to forty."
+  ],
+  "urgent": {
+   "cold": "My nose hurts.",
+   "hungry": "I'm hungry. I'm hungry. I'm hungry.",
+   "tired": "Carry me."
+  }
+ },
+ "ties": {
+  "partner": {
+   "points": 25,
+   "text": "Chose me",
+   "thank": "I'd choose you again.",
+   "tell": "Me and {who}. Yes. Since the spring, if you must know."
+  },
+  "parted": {
+   "points": -15,
+   "text": "Left me",
+   "accuse": "You said you'd stay.",
+   "deny": "I said I'd try.",
+   "tell": "{who} and I are done. Don't ask."
+  }
+ },
+ "events": {
+  "couple": {
+   "text": "{who} and {whom} moved their blankets together.",
+   "notable": true,
+   "recall": "{dead} was happiest that first week with {whom}. Unbearable, really."
+  },
+  "parted": {
+   "text": "{who} and {whom} parted.",
+   "notable": true
+  },
+  "expecting": {
+   "text": "{who} and {whom} are expecting a child.",
+   "notable": true
+  },
+  "born": {
+   "text": "{who} was born to {what}.",
+   "notable": true,
+   "recall": "I was there the night {dead} was born."
+  },
+  "of_age": {
+   "text": "{who} is sixteen, and nobody may call them a child again.",
+   "notable": true
+  }
+ },
+ "tuning": {
+  "courtship_rate": {
+   "group": "The village",
+   "value": 0.12,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "unit": "chance per day",
+   "meaning": "Chance each day that two single adults who are fond of each other become a couple.",
+   "changed_by": "Tuning panel only"
+  },
+  "birth_rate": {
+   "group": "The village",
+   "value": 0.3,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "unit": "chance per season",
+   "meaning": "Chance each season that a couple under 46 expects a child, while there is food and the village has fewer than 24 people.",
+   "changed_by": "Tuning panel only"
+  },
+  "ageing": {
+   "group": "The village",
+   "value": 1,
+   "min": 0,
+   "max": 10,
+   "step": 0.5,
+   "unit": "years per year",
+   "meaning": "How many years older people grow in one year of the calendar.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}
