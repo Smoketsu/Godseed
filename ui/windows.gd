@@ -20,8 +20,12 @@ var replaying: bool = false
 var _root := Control.new()
 ## Frame of the open window. Unit: none. Range: one, or null when closed. Changed by: open(), close().
 var _frame: PanelContainer
+## Draws the open page of the Village window again. Unit: none. Range: a function, or nothing before one was open. Changed by: _fill_village().
+var _again := Callable()
 ## Page of the Village window that is open. Unit: none. Range: a system with a script in ui/pages. Changed by: choosing one.
 var _page: String = "body"
+## What the Chronicle shows: "events" and "talk". Unit: none. Range: true or false each. Changed by: the buttons at its top.
+var _chronicle: Dictionary = {"events": true, "talk": true}
 ## Words typed in the report window, kept if it is closed by mistake. Unit: none. Range: any text. Changed by: typing, sending.
 var _note: String = ""
 
@@ -96,12 +100,19 @@ func _fill_village(inside: VBoxContainer) -> void:
 	var body := _scroll(inside, 660, 420) # the open page
 	var show := func() -> void: # draws the open page again
 		Look.clear(body)
-		load("res://ui/pages/%s.gd" % _page).fill(body, world.sim, func(order: Dictionary) -> void: commanded.emit(order))
+		load("res://ui/pages/%s.gd" % _page).fill(body, world.sim, func(order: Dictionary) -> void:
+			commanded.emit(order)
+			_again.call_deferred()) # a choice shows at once, and not only when the mouse leaves the page
+		for tab in tabs.get_children():
+			tab.set_pressed_no_signal(tab.get_meta("page") == _page)
+	_again = func() -> void: # the same, if the window is still open
+		if is_instance_valid(body):
+			show.call()
 	for name in Data.SYSTEMS:
 		if ResourceLoader.exists("res://ui/pages/%s.gd" % name):
-			Look.button(tabs, load("res://ui/pages/%s.gd" % name).TITLE, func() -> void:
+			Look.choice(tabs, load("res://ui/pages/%s.gd" % name).TITLE, name == _page, func() -> void:
 				_page = name
-				show.call())
+				show.call()).set_meta("page", name)
 	show.call()
 	var timer := Timer.new() # keeps it up to date, except while something on it is in use
 	timer.wait_time = 1.0
@@ -161,20 +172,42 @@ func _show_level(cell: Button, level: int) -> void:
 	cell.add_theme_color_override("font_color", [Art.SLATE, Art.LEAF, Art.GOLD, Art.BONE, Art.SLATE][level])
 
 
-## Fills `inside` with everything notable that has happened, newest first.
+## Fills `inside` with everything notable that has happened and what people said, newest first. Buttons hide either.
 func _fill_chronicle(inside: VBoxContainer) -> void:
+	var top := Look.row(inside) # what to show
 	var list := _scroll(inside, 600, 440) # the entries
+	var show := func() -> void: # draws the entries again
+		Look.clear(list)
+		_list_chronicle(list)
+	for key in _chronicle:
+		Look.choice(top, {"events": "What happened", "talk": "What people said"}[key], _chronicle[key], func() -> void:
+			_chronicle[key] = not _chronicle[key]
+			show.call(), "Click to show or hide")
+	show.call()
+
+
+## Fills `list` with the entries of the Chronicle that are shown.
+func _list_chronicle(list: VBoxContainer) -> void:
 	var sim := world.sim # shorthand
 	var day := -1 # day of the entry above
-	for k in range(sim.events.size() - 1, -1, -1):
-		var event: Dictionary = sim.events[k] # one event
-		if not event.notable:
+	var k := sim.events.size() - 1 if _chronicle.events else -1 # next event, going back
+	var t := sim.talk.size() - 1 if _chronicle.talk else -1 # next spoken line, going back
+	while k >= 0 or t >= 0:
+		if k >= 0 and not sim.events[k].notable:
+			k -= 1
 			continue
-		if event.day != day:
-			day = event.day
+		var spoken: bool = t >= 0 and (k < 0 or sim.talk[t].tick >= sim.events[k].tick) # whether the next entry is something said
+		var entry: Dictionary = sim.talk[t] if spoken else sim.events[k] # the next entry
+		if entry.day != day:
+			day = entry.day
 			Look.label(list, Sim.date(day), Art.GOLD, 13)
-		var knows: Array = event.heard.filter(func(id: int) -> bool: return sim.people.has(id)).map(func(id: int) -> String: return sim.people[id].name) # who heard of it later
-		Look.label(list, event.text + ("" if knows.is_empty() else "  (%s heard about it later.)" % ", ".join(knows)), Art.BONE, 14, 570)
+		if spoken:
+			t -= 1
+			Look.label(list, "%s%s: “%s”" % [sim.being(entry.who).name, " to %s" % sim.being(entry.to).name if sim.being(entry.to) else "", entry.text], Art.FROST, 13, 570)
+			continue
+		k -= 1
+		var knows: Array = entry.heard.filter(func(id: int) -> bool: return sim.people.has(id)).map(func(id: int) -> String: return sim.people[id].name) # who heard of it later
+		Look.label(list, entry.text + ("" if knows.is_empty() else "  (%s heard about it later.)" % ", ".join(knows)), Art.BONE, 14, 570)
 
 
 ## Fills `inside` with a slider for every tuning variable.

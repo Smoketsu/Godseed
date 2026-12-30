@@ -50,6 +50,7 @@ func _ready() -> void:
 	hud.speed_chosen.connect(set_speed)
 	hud.window_asked.connect(windows.open)
 	windows.asked.connect(_do)
+	windows.toggled.connect(func(_open: bool) -> void: hud.show_window(windows.current))
 	var saved := Reports.load_game(AUTOSAVE) # game to continue
 	play(saved if saved else Sim.start(randi() % 1000000))
 	hud.tell("Welcome back. The game is paused." if saved else "Eight people, one egg. Press Space to begin.")
@@ -85,6 +86,8 @@ func give(order: Dictionary) -> void:
 		hud.tell("This is a replay. It becomes yours when it ends.")
 		return
 	sim.command(order)
+	if order.do == "order" and sim.people[order.person].say_new:
+		hud.tell("%s: %s" % [sim.people[order.person].name, sim.people[order.person].say]) # why they won't
 
 
 ## Runs as many ticks as `delta` seconds call for at the current speed.

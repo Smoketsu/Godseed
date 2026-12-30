@@ -15,8 +15,8 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 		var line := Look.row(box) # button beside words
 		var share: float = 1.0 if key in mine.known else mine.done.get(key, 0.0) / Research.needs(sim, key) # how much is done
 		var chosen: bool = mine.idea == key # whether it is being studied
-		var button := Look.button(line, "Known" if key in mine.known else ("Stop" if chosen else "Study"), func() -> void: send.call({"do": "study", "idea": "" if chosen else key})) # the choice
-		button.custom_minimum_size.x = 80
+		var button := Look.choice(line, "Known" if key in mine.known else ("Studying" if chosen else "Study"), chosen, func() -> void: send.call({"do": "study", "idea": "" if chosen else key}), "Click to stop" if chosen else "") # the choice
+		button.custom_minimum_size.x = 90
 		button.disabled = key in mine.known
 		var words := VBoxContainer.new() # what it is
 		line.add_child(words)

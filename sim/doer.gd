@@ -464,8 +464,8 @@ func _do_fetch(sim: Sim, p: Person, step: Array) -> int:
 	q.remember("fetched", "%s fetched me out of the cold" % p.name, 5, sim.tick + sim.ticks(0.8))
 	Ties.feel(sim, q, p, "fetched")
 	var lines: Dictionary = Data.people.fetch_lines # what each says
-	p.speak(lines.say[sim.rng("traits").randi() % lines.say.size()], sim.tick + 45)
-	q.speak(lines.thanks[sim.rng("traits").randi() % lines.thanks.size()], sim.tick + 45)
+	p.speak(lines.say[sim.rng("traits").randi() % lines.say.size()], sim.tick + 45, q.id)
+	q.speak(lines.thanks[sim.rng("traits").randi() % lines.thanks.size()], sim.tick + 46, p.id)
 	sim.note_first("fetched", p, str(p.id), q)
 	return DONE
 
