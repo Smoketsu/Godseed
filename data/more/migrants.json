@@ -1,1 +1,45 @@
-{}
+{
+ "own": {
+  "why": [
+   "are running from a village that stopped sharing its food",
+   "heard there was something alive in this crater",
+   "buried the last of their neighbours and started walking",
+   "followed your smoke for three days",
+   "were turned out when the soldiers came back",
+   "have been walking since the river flooded, and are tired of it",
+   "left a town where nobody was allowed to sing",
+   "sold everything for a cart, and then lost the cart"
+  ]
+ },
+ "events": {
+  "newcomers_ask": {
+   "text": "{what} came out of the ash and asked to stay.",
+   "notable": true
+  },
+  "newcomers_refused": {
+   "text": "{what} asked to stay. The answer was no.",
+   "notable": true
+  },
+  "newcomers_gone": {
+   "text": "{what} waited for an answer, then walked on.",
+   "notable": true
+  },
+  "joined": {
+   "text": "{who} was taken in.",
+   "notable": true,
+   "recall": "I was there when {dead} walked in. All they had was what they stood in."
+  }
+ },
+ "tuning": {
+  "newcomer_rate": {
+   "group": "The village",
+   "value": 0.85,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "unit": "chance per season",
+   "meaning": "Chance that people come and ask to stay in a season, outside winter and from the second year. It falls to nothing between 12 and 20 people.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}
