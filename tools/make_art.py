@@ -1,4 +1,4 @@
-"""Draws Godseed's pixel art into art/atlas.png, art/people.png, art/egg.png, art/icon.png and docs/art_reference.png.
+"""Draws Godseed's pixel art into art/atlas.png, art/people.png, art/egg.png, art/god.png, art/icon.png and docs/art_reference.png.
 
 Run it from the project folder:  python3 tools/make_art.py   (needs the Pillow package)
 Everything uses the one palette below at one scale: 16 pixels to a tile.
@@ -360,6 +360,100 @@ def egg_sheet():
     return sheet
 
 
+# The hatchling's sheet, left to right. view/art.gd names the same order. Each pose gives, in pixels of a 30 by 24 picture:
+# body (rump x, rump y, chest x, chest y: centres of its two halves), head (centre), ears ("up", "back" or "down"),
+# tail (points from the rump), legs (each a pair of points, back legs first), face ("open", "shut", "teeth", "lick" or "aside").
+GOD = {
+    "calm": dict(body=(9, 13, 16, 13), head=(21, 9), ears="up", tail=[(5, 12), (2, 10), (1, 7)], legs=[(7, 16, 7, 21), (10, 16, 10, 21), (15, 16, 15, 21), (18, 16, 18, 21)], face="open"),
+    "walk_1": dict(body=(9, 13, 16, 13), head=(21, 9), ears="up", tail=[(5, 12), (2, 11), (0, 9)], legs=[(7, 16, 4, 21), (10, 16, 12, 21), (15, 16, 13, 21), (18, 16, 21, 21)], face="open"),
+    "walk_2": dict(body=(9, 12, 16, 12), head=(21, 8), ears="up", tail=[(5, 11), (2, 9), (1, 6)], legs=[(7, 15, 8, 21), (10, 15, 9, 20), (15, 15, 16, 21), (18, 15, 17, 20)], face="open"),
+    "wary": dict(body=(8, 14, 15, 13), head=(20, 12), ears="back", tail=[(4, 15), (2, 17), (2, 19)], legs=[(6, 17, 5, 21), (9, 17, 9, 21), (14, 16, 14, 21), (17, 15, 21, 18)], face="open"),
+    "hungry": dict(body=(9, 13, 15, 14), head=(22, 18), ears="up", tail=[(5, 12), (2, 12), (0, 13)], legs=[(7, 16, 7, 21), (10, 16, 10, 21), (14, 17, 14, 21), (17, 17, 17, 21)], face="lick"),
+    "playful": dict(body=(8, 10, 15, 16), head=(22, 14), ears="up", tail=[(5, 8), (4, 4), (6, 1)], legs=[(6, 13, 6, 21), (9, 13, 9, 21), (16, 19, 22, 21), (18, 19, 24, 21)], face="open"),
+    "guilty": dict(body=(9, 17, 14, 14), head=(19, 14), ears="down", tail=[(6, 20), (10, 21), (14, 21)], legs=[(9, 20, 12, 21), (15, 17, 15, 21), (17, 17, 17, 21)], face="aside"),
+    "afraid": dict(body=(9, 18, 14, 18), head=(19, 19), ears="back", tail=[(6, 20), (10, 21), (13, 21)], legs=[(8, 21, 11, 21), (16, 21, 21, 21)], face="open"),
+    "angry": dict(body=(9, 13, 16, 13), head=(22, 13), ears="back", tail=[(5, 11), (3, 7), (3, 3)], legs=[(7, 16, 5, 21), (10, 16, 9, 21), (15, 16, 16, 21), (18, 16, 20, 21)], face="teeth"),
+    "proud": dict(body=(9, 17, 14, 13), head=(17, 8), ears="up", tail=[(5, 19), (2, 17), (2, 13)], legs=[(9, 20, 12, 21), (14, 16, 14, 21), (17, 16, 17, 21)], face="shut"),
+    "howl": dict(body=(9, 17, 14, 13), head=(17, 7), ears="back", tail=[(5, 20), (2, 21), (0, 20)], legs=[(9, 20, 12, 21), (14, 16, 14, 21), (17, 16, 17, 21)], face="howl"),
+    "asleep": dict(body=(10, 18, 15, 17), head=(18, 19), ears="down", tail=[(7, 21), (12, 22), (17, 22)], legs=[], face="shut"),
+}
+
+
+def god_pose(body, head, ears, tail, legs, face):
+    """Returns the hatchling, 30 by 24 pixels and looking right, in one pose. The parts are explained above GOD."""
+    im = tile(30, 24)
+    draw = ImageDraw.Draw(im)
+    fur, light, dark, line = (PAL[name] + (255,) for name in ("bone", "white", "pale", "slate"))  # coat colours
+    rx, ry, cx, cy = body
+    hx, hy = head
+    for k, leg in enumerate(legs):
+        draw.line(leg, fill=dark if k % 2 else fur, width=2)
+        draw.rectangle((leg[2], leg[3], leg[2] + 2, leg[3]), fill=line)
+    draw.line([(rx - 3, ry)] + tail, fill=fur, width=3)
+    draw.rectangle((tail[-1][0], tail[-1][1], tail[-1][0] + 1, tail[-1][1] + 1), fill=PAL["gold"] + (255,))
+    draw.ellipse((rx - 5, ry - 4, rx + 4, ry + 4), fill=fur)
+    draw.ellipse((cx - 5, cy - 4, cx + 4, cy + 4), fill=fur)
+    draw.polygon([(rx, ry - 4), (cx, cy - 4), (cx, cy + 3), (rx, ry + 3)], fill=fur)
+    draw.line((rx - 2, ry + 3, cx + 2, cy + 3), fill=dark)
+    draw.line((cx + 1, cy - 1, hx, hy + 1), fill=fur, width=6)
+    for dx, dy in ((0, -2), (2, 0), (1, 2)):  # golden lines, as on the egg
+        im.putpixel((rx + dx, ry + dy), PAL["gold"] + (255,))
+        im.putpixel((cx + dx - 2, cy + dy), PAL["gold"] + (255,))
+    for shift, colour in ((-3, line), (0, dark)):  # far ear, then near ear
+        x = hx + shift + 1
+        points = {"up": [(x - 2, hy - 2), (x - 1, hy - 7), (x + 2, hy - 2)], "back": [(x - 1, hy - 3), (x - 7, hy - 4), (x - 1, hy)], "down": [(x - 2, hy - 2), (x - 5, hy + 3), (x + 1, hy)]}[ears]
+        if shift == 0:
+            near = (points, colour)
+        else:
+            draw.polygon(points, fill=colour)
+    draw.ellipse((hx - 4, hy - 4, hx + 3, hy + 3), fill=fur)
+    draw.line((hx - 2, hy - 4, hx + 1, hy - 4), fill=light)
+    if face == "howl":
+        draw.polygon([(hx, hy - 3), (hx + 5, hy - 5), (hx + 6, hy - 3), (hx + 3, hy + 1)], fill=fur)
+        draw.line((hx + 3, hy, hx + 6, hy - 2), fill=PAL["blood"] + (255,))
+    else:
+        draw.rectangle((hx + 2, hy, hx + 6, hy + 2), fill=light)
+        rect(im, hx + 6, hy, hx + 6, hy, "ink")
+        draw.line((hx + 2, hy + 3, hx + 5, hy + 3), fill=dark)
+    draw.polygon(near[0], fill=near[1])
+    if face in ("shut", "howl"):
+        rect(im, hx, hy - 1, hx + 1, hy - 1, "slate")
+    else:
+        rect(im, hx, hy - 2, hx + 1, hy - 1, "gold")
+        im.putpixel((hx + (0 if face == "aside" else 1), hy - 1), PAL["ink"] + (255,))
+    if face == "lick":
+        rect(im, hx + 4, hy + 3, hx + 5, hy + 3, "berry")
+    if face == "teeth":
+        rect(im, hx + 2, hy + 2, hx + 6, hy + 3, "blood")
+        for x in (hx + 3, hx + 5):
+            rect(im, x, hy + 2, x, hy + 2, "white")
+        rect(im, hx - 1, hy - 3, hx + 1, hy - 3, "ink")
+        for x in range(rx - 3, cx + 2, 3):  # raised hackles
+            draw.polygon([(x, ry - 4), (x + 1, ry - 7), (x + 2, ry - 4)], fill=line)
+    # A dark edge, so it reads on snow as well as grass.
+    edged = tile(30, 24)
+    for y in range(24):
+        for x in range(30):
+            if im.getpixel((x, y))[3]:
+                edged.putpixel((x, y), im.getpixel((x, y)))
+            elif any(0 <= x + dx < 30 and 0 <= y + dy < 24 and im.getpixel((x + dx, y + dy))[3] for dx, dy in ((0, 1), (1, 0), (0, -1), (-1, 0))):
+                edged.putpixel((x, y), PAL["night"] + (255,))
+    return edged
+
+
+def god_sheet():
+    """Returns every pose of the hatchling side by side, then its broken shell (32 by 24) at the end."""
+    sheet = Image.new("RGBA", (30 * len(GOD) + 32, 24), (0, 0, 0, 0))
+    for k, parts in enumerate(GOD.values()):
+        sheet.paste(god_pose(**parts), (k * 30, 0))
+    shell = egg_sheet().crop((3 * 32, 0, 4 * 32, 40)).crop((0, 16, 32, 40))  # the lower part of the egg
+    for x in range(32):
+        for y in range([3, 5, 7, 5, 2, 4, 8, 6][x // 2 % 8]):  # jagged edge
+            shell.putpixel((x, y), (0, 0, 0, 0))
+    sheet.paste(shell, (30 * len(GOD), 0))
+    return sheet
+
+
 def main():
     """Draws every sheet and the reference picture."""
     art = [
@@ -400,19 +494,22 @@ def main():
     sheet.save(ROOT / "art/people.png")
     eggs = egg_sheet()
     eggs.save(ROOT / "art/egg.png")
+    gods = god_sheet()
+    gods.save(ROOT / "art/god.png")
     icon = tile(40, 40, "night")
     icon.alpha_composite(eggs.crop((96, 0, 128, 40)), (4, 0))
     icon.resize((160, 160), Image.NEAREST).save(ROOT / "art/icon.png")
 
-    # Reference sheet: palette, atlas, people and egg together at four times size.
-    ref = Image.new("RGBA", (300, 230), PAL["ink"] + (255,))
+    # Reference sheet: palette, atlas, people, egg and hatchling together at four times size.
+    ref = Image.new("RGBA", (400, 258), PAL["ink"] + (255,))
     draw = ImageDraw.Draw(ref)
     for k, colour in enumerate(PAL.values()):
         draw.rectangle((4 + k % 16 * 18, 4 + k // 16 * 18, 19 + k % 16 * 18, 19 + k // 16 * 18), fill=colour)
     ref.alpha_composite(atlas, (4, 46))
     ref.alpha_composite(sheet, (146, 46))
     ref.alpha_composite(eggs, (146, 176))
-    ref.resize((1200, 920), Image.NEAREST).save(ROOT / "docs/art_reference.png")
+    ref.alpha_composite(gods, (4, 230))
+    ref.resize((1600, 1032), Image.NEAREST).save(ROOT / "docs/art_reference.png")
 
 
 main()

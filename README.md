@@ -1,6 +1,6 @@
 # Godseed
 
-Half colony sim, half creature-raising sim. This is **Milestone 1, the first colony**: eight refugees settle beside an egg, and you keep them alive through one year.
+Half colony sim, half creature-raising sim. Eight refugees settle beside an egg, and you keep them alive through one year. Then it hatches, and you raise what comes out. This is **Milestone 2, the hatchling**; small prayers are still to come.
 
 ## Play it
 
@@ -25,6 +25,8 @@ You start paused with 100 wood and about a day of food. A good first morning: a 
 | Right click with someone selected | Order them to do whatever suits that tile, now |
 | B, Z, M | Build, zones, marks. Drag for walls, floors, zones and marks |
 | X, C | Take down buildings; clear plans, zones and marks |
+| E, Q, F, R | The hand, once the egg has hatched: stroke, slap, feed, hold still |
+| G, T | Point somewhere for the hatchling to go, or throw it a stick, then click. With it selected, right click points too |
 | P, H | Work priorities; the Chronicle |
 | **F1** | **Tuning panel**: change the rules while you play |
 | **F2** | **Report**: save this moment with a note |
@@ -39,6 +41,17 @@ A report is a folder holding `report.txt` (your note, everyone's state, tuning c
 ## People
 
 Every new game makes eight people from its seed, using the names, pasts and looks in `data/people.json` and the traits in `data/traits.json`. `sim/founding.gd` makes them and `sim/traits.gd` holds what each trait does. A new past, name or line needs no code. What people do to each other changes their opinions; `sim/ties.gd` holds those rules and `data/ties.json` the reasons and words. A new trait needs its words in the data file and its rule in `sim/traits.gd`.
+
+## The hatchling
+
+The egg breaks at the first dawn after a winter it was kept warm through, or at the first later dawn when it is warm. **Menu, New game, already hatched** skips the wait. Older saves in their second year or later hatch at the next dawn if the egg is warm or learned winter.
+
+- **It decides for itself.** Each action scores need + 0.8 × habit + temperament + a little chance, and the best score wins. Its thought bubble shows the main reason.
+- **It learns from your hand.** A stroke or slap teaches it about one thing: what it did in the last few seconds, else what it is about to do, else its last deed of the day. Its panel says which. A late lesson counts for less, and each lesson makes a habit harder to move.
+- **It copies people**, its caretaker most of all, and slowly takes after them. People's thanks and complaints teach it a little too.
+- **Trust** makes it obey sooner and own up when it has done wrong. It can't starve because of what it has learned, and it can't die in this version.
+
+`data/god.json` lists its 24 actions with their words. `sim/god_mind.gd` chooses and learns, `sim/god_doer.gd` carries it out and `sim/god.gd` is what it remembers. A report counts how many of your commands went to the hatchling and how many to the colony.
 
 ## How the code is laid out
 
@@ -60,7 +73,7 @@ Everything the player does goes through `Sim.command()`. That is what makes save
 Open the project in Godot once first, so it can import the art. Then, from this folder:
 
 ```
-godot --headless --script tests/run_tests.gd            # every rule, about 40 seconds
+godot --headless --script tests/run_tests.gd            # every rule, about a minute
 godot --headless --script tests/run_tests.gd -- egg     # only tests with "egg" in the name
 godot --headless --script tests/bench.gd -- 50          # speed with 50 people
 godot --headless --script tests/write_docs.gd           # rewrite docs/VARIABLES.md
@@ -71,7 +84,8 @@ One test fails if any variable has no explanation.
 ## Where the design document left room
 
 - **Health** is one number, `condition`, until body parts arrive in Milestone 3. People can die of hunger or cold.
-- **The "First injury" lesson** is left out, because injuries and the hand are. The other four lessons are in.
+- **The "First injury" lesson** is left out, because injuries are. The other four lessons are in.
+- **The hatchling** has no vows or self-control yet, can't be ordered to attack, and never dies.
 - **Trees block people** as well as the house-sized god, so forests must be cut to pass.
 - **The house-sized map** checks for five clear tiles around each tile. F1 has a stand-in the size of the grown god to test your roads with. It is only drawn, and changes nothing in the game.
 - **Finished floors** can't be taken up yet.

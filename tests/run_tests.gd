@@ -825,6 +825,27 @@ func test_the_screen_is_laid_out_without_overlaps() -> void:
 		check(hud._inspector_frame.get_global_rect().position.y >= 52, "a long story covers the bar, at %s" % hud._inspector_frame.get_global_rect())
 	hud._open_person(p.id)
 	check(not hud._inspector_frame.visible, "a second click doesn't close the pop-out")
+	GodMind.hatch(sim) # the same again with a hatchling, for the longest pop-outs
+	var g := sim.god # shorthand
+	var long: Person = sim.living()[0] # someone with much to say
+	long.god_reason = "went to sleep in %s's bed while they were still in it" % long.name
+	for q in sim.living().slice(1, 5):
+		for key in ["bed", "walked_off", "shouted"]:
+			Ties.feel(sim, long, q, key)
+		long.kin[q.id] = "sibling"
+	for act in Data.god.acts:
+		g.habits[GodMind.situation(act)] = {"value": 0.5, "count": 3, "by": "Somebody"}
+	hud.skip_news()
+	for page in [[g.id, false], [g.id, true], [long.id, false]]:
+		hud._story_open = page[1]
+		world.look_at_person(page[0])
+		hud.refresh()
+		for k in 4:
+			await process_frame
+		var popped := hud._inspector_frame.get_global_rect() # where the pop-out is
+		check(popped.position.y >= 52 and popped.size.y >= hud._inspector_frame.get_combined_minimum_size().y, "page %s covers the bar, at %s" % [page, popped])
+		check(not popped.intersects(hud._people_box.get_parent().get_global_rect()), "page %s covers the colonists" % [page])
+	check(not hud._people_box.get_parent().get_global_rect().intersects(hud._tools_frame.get_parent().get_global_rect()), "the row with the hatchling covers the commands")
 	screen.free()
 
 
@@ -897,6 +918,199 @@ func test_highlight_matches_the_mouse_at_any_window_size() -> void:
 			check(world.to_screen(on_map).distance_to(point) < 0.1, "in a %s window, %s is drawn at %s" % [window, point, world.to_screen(on_map)])
 	root.size = old_size
 	world.free()
+
+
+## A quiet world with `count` people, food in the open and a hatchling that is well and has no temperament.
+func hatched(count: int = 1) -> Sim:
+	var sim := flat(count) # the world
+	sim.drop("turnip", 60, at(4, 4))
+	GodMind.hatch(sim)
+	for axis in sim.god.temper:
+		sim.god.temper[axis] = 0.0
+	for need in ["hunger", "rest", "warmth", "company", "play"]:
+		sim.god.set(need, 1.0)
+	return sim
+
+
+func test_every_action_of_the_hatchling_is_complete() -> void:
+	var mind: GDScript = GodMind # to look its functions up by name
+	var names := mind.get_script_method_list().map(func(m: Dictionary) -> String: return m.name) # its functions
+	for act in Data.god.acts:
+		var info: Dictionary = Data.god.acts[act] # the action
+		check("_try_" + act in names or act == "come", "%s has no function" % act)
+		check(info.tags.size() == 4 and info.thought != "" and info.rest >= 0.0, "%s lacks a part" % act)
+		check(not info.has("feel") or not info.react.is_empty(), "nobody has words for %s" % act)
+		check(info.get("pose", "") in Art.POSES, "%s has no picture" % act)
+
+
+func test_the_hatchling_learns_like_the_design_example() -> void:
+	var sim := hatched() # the world
+	var g := sim.god # shorthand
+	var key := GodMind.situation("dig") # what it is taught
+	for k in 5:
+		GodMind.lesson(sim, g, key, 1.0, 1.0, "you")
+	check(absf(GodMind.habit(g, key) - 0.62) < 0.05, "five praises made %.2f" % GodMind.habit(g, key))
+	for k in 8:
+		GodMind.lesson(sim, g, key, -1.0, 1.0, "you")
+	check(GodMind.habit(g, key) < 0.0, "eight scoldings left %.2f" % GodMind.habit(g, key))
+	GodMind.lesson(sim, g, "play|p1|self|work", 1.0, 1.0, "you")
+	check(is_equal_approx(GodMind.habit(g, "play|p2|self|work"), 0.15), "a similar person starts at %.2f" % GodMind.habit(g, "play|p2|self|work"))
+	check(GodMind.habit(g, "give|food|person|store") == 0.0, "a lesson spread to something else")
+
+
+func test_one_lesson_for_each_deed() -> void:
+	var sim := hatched() # the world
+	var g := sim.god # shorthand
+	GodMind.did(sim, g, "dig", GodMind.situation("dig"))
+	sim.command({"do": "hand", "act": "slap"})
+	var once := GodMind.habit(g, GodMind.situation("dig")) # after one slap
+	check(once < -0.2, "a slap taught only %.2f" % once)
+	var trust := g.trust # trust before a slap for nothing
+	sim.command({"do": "hand", "act": "slap"})
+	check(GodMind.habit(g, GodMind.situation("dig")) == once, "the same deed was judged twice")
+	check(g.trust < trust - 0.03 and g.safety < 0.5, "a slap for nothing cost nothing")
+	for k in 40:
+		sim.command({"do": "hand", "act": "stroke"})
+	check(g.trust <= trust - 0.03 + GodMind.TRUST_A_DAY, "trust was bought in an afternoon")
+
+
+func test_no_lesson_starves_the_hatchling() -> void:
+	var sim := hatched() # the world
+	var g := sim.god # shorthand
+	for act in ["eat_store", "snatch"]:
+		g.habits[GodMind.situation(act)] = {"value": -1.0, "count": 50.0, "by": "you"}
+	sim.living()[0].priorities.tend = 0 # nobody brings it food
+	var least := [1.0] # hungriest it got
+	until(sim, int(sim.day_ticks() * 4), func() -> bool:
+		least[0] = minf(least[0], g.hunger)
+		return false)
+	check(least[0] > 0.02, "it got down to %.2f" % least[0])
+
+
+func test_the_hatchling_copies_what_it_sees() -> void:
+	var sim := hatched(2) # its caretaker and one more
+	var g := sim.god # shorthand
+	var keeper := sim.being(g.caretaker) # who it copies most
+	var other: Person = sim.living().filter(func(p: Person) -> bool: return p != keeper)[0] # the other one
+	for p in sim.living():
+		p.cell = g.cell + Vector3i(1, 0, 0)
+	sim.note("hoard", other)
+	var little := GodMind.habit(g, GodMind.situation("bury")) # learned from the other
+	sim.note("roam_out", keeper)
+	check(little > 0.0 and GodMind.habit(g, GodMind.situation("roam")) > little * 2.0, "it learned %.2f and %.2f" % [little, GodMind.habit(g, GodMind.situation("roam"))])
+	keeper.cell = g.cell + Vector3i(20, 0, 0)
+	var before := GodMind.habit(g, GodMind.situation("sing")) # before it could see
+	sim.note("song", keeper)
+	check(GodMind.habit(g, GodMind.situation("sing")) == before, "it copied what it could not see")
+
+
+func test_the_egg_hatches_after_the_first_winter() -> void:
+	for winter in [true, false]:
+		var sim := flat(2) # the world
+		sim.egg.sitters = {sim.living()[1].id: 500}
+		if winter:
+			sim.egg.lessons.winter = 1
+		sim.egg.warmth = 0.2
+		sim.day = Sim.DAYS_PER_YEAR - 1
+		sim.day_time = 0.9
+		until(sim, int(sim.day_ticks() * 0.8), func() -> bool:
+			sim.egg.warmth = 0.2
+			return sim.god != null)
+		check((sim.god != null) == winter, "with winter lesson %s, hatched %s" % [winter, sim.god != null])
+		if winter and sim.god:
+			check(sim.god.caretaker == sim.living()[1].id, "it did not follow the one who sat with it")
+		else:
+			sim.day_time = 0.2
+			until(sim, 400, func() -> bool:
+				sim.egg.warmth = 0.8
+				return sim.god != null)
+			check(sim.god != null, "a warmed egg never hatched")
+
+
+func test_older_saves_hatch() -> void:
+	var data := Sim.start(4).snapshot() # a save from before the hatchling
+	data.erase("god")
+	data.egg.erase("sitters")
+	data.egg.lessons = {"warm": 1, "winter": 1}
+	data.day = Sim.DAYS_PER_YEAR * 2
+	var sim := Sim.restore(data) # the game it opens as
+	check(sim != null and sim.god == null, "it did not open")
+	check(until(sim, int(sim.day_ticks()), func() -> bool: return sim.god != null), "it never hatched")
+
+
+func test_saving_keeps_the_hatchling() -> void:
+	var sim := Sim.start(6) # a whole colony
+	sim.command({"do": "hatch"})
+	Bot.new().play(sim, 3)
+	var copy := Sim.restore(sim.snapshot()) # saved and opened again
+	check(copy.god != null and copy.god.name == sim.god.name, "the hatchling was lost")
+	for game in [sim, copy]:
+		for k in 3000:
+			if k == 700:
+				game.command({"do": "hand", "act": "slap"})
+			if k == 1500:
+				game.command({"do": "hand", "act": "point", "cell": game.doorstep()})
+			game.step()
+	check(sim.fingerprint() == copy.fingerprint(), "a loaded game went differently")
+
+
+func test_pointing_sends_it_to_work() -> void:
+	var waits := [] # ticks until it obeyed, trusting then not
+	for trust in [1.0, 0.0]:
+		var sim := hatched() # the world
+		sim.god.trust = trust
+		sim.map.set_zone(WorldMap.index(at(9, 0)), WorldMap.Zone.STORE)
+		first(sim).priorities.haul = 0 # nobody else takes the log
+		sim.drop("wood", 4, at(6, 0))
+		sim.command({"do": "hand", "act": "point", "cell": at(6, 0)})
+		until(sim, 400, func() -> bool: return sim.god.order.is_empty())
+		waits.append(sim.tick)
+		check(sim.god.doing.act == "haul", "it chose to %s" % sim.god.doing.act)
+		check(until(sim, 600, func() -> bool: return sim.god.deeds.any(func(d: Dictionary) -> bool: return d.act == "haul")), "it never carried the log")
+		check(GodMind.habit(sim.god, GodMind.situation("haul")) > 0.0, "it learned nothing from doing it")
+	check(waits[1] > waits[0] * 3, "trust made no difference: %s" % [waits])
+
+
+func test_a_guilty_hatchling_owns_up_or_hides() -> void:
+	for trust in [0.9, 0.1]:
+		var sim := hatched() # the world
+		var g := sim.god # shorthand
+		g.trust = trust
+		g.habits[GodMind.situation("dig")] = {"value": -0.6, "count": 4.0, "by": "you"}
+		GodMind.did(sim, g, "dig", GodMind.situation("dig"))
+		check(GodMind.pose(sim) == "guilty", "it looks %s" % GodMind.pose(sim))
+		var wanted := "own_up" if trust > 0.5 else "slink" # what it should do
+		check(until(sim, 300, func() -> bool: return g.deeds.any(func(d: Dictionary) -> bool: return d.act == wanted)), "with trust %.1f it never did %s" % [trust, wanted])
+
+
+func test_a_stick_is_fetched() -> void:
+	var sim := hatched() # the world
+	sim.god.play = 0.3
+	sim.command({"do": "hand", "act": "throw", "cell": at(8, 5)})
+	check(until(sim, 600, func() -> bool: return sim.god.deeds.any(func(d: Dictionary) -> bool: return d.act == "fetch")), "it never brought the stick back")
+	check(sim.god.play > 0.6 and sim.god.stick == Vector3i.MAX, "it had no fun")
+
+
+func test_the_hatchling_grieves() -> void:
+	var sim := hatched(3) # the world
+	var g := sim.god # shorthand
+	var keeper := sim.being(g.caretaker) # who dies
+	g.opinion[keeper.id] = 60
+	sim._die(keeper, "cold")
+	check(g.mourns.has(keeper.id) and g.safety < 0.3, "it did not care")
+	check(until(sim, 60, func() -> bool: return g.caretaker != keeper.id and g.caretaker != 0), "nobody took it in")
+	check(until(sim, int(sim.day_ticks() * 4), func() -> bool: return g.deeds.any(func(d: Dictionary) -> bool: return d.act == "grave") or sim.events.any(func(e: Dictionary) -> bool: return e.kind == "god_wake")), "it never went to the grave or the wake")
+
+
+func test_walls_never_trap_the_hatchling() -> void:
+	var sim := hatched() # the world
+	sim.god.cell = at(9, 0)
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			if maxi(absi(x), absi(y)) == 2 or (x == 0 and y == 0): # a ring, and one on top of it
+				var wall := sim._add_building("wall", at(9 + x, y)) # one wall
+				sim.finish_building(wall, first(sim))
+	check(until(sim, 60, func() -> bool: return sim.map.can_reach(sim.god.cell, sim.doorstep())), "it is stuck at %s" % sim.god.cell)
 
 
 func test_a_careful_player_survives_the_year() -> void:

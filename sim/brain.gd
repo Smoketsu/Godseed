@@ -213,6 +213,13 @@ func _sleep(sim: Sim, p: Person) -> Dictionary:
 ## `p` finds `other` in their bed, and says so.
 func _find_taken(sim: Sim, p: Person, other: Person) -> void:
 	p.speak(Data.people.bed_lines[sim.rng("traits").randi() % Data.people.bed_lines.size()], sim.tick + 45)
+	if other is God:
+		if sim.tick >= p.trait_at.get("god_bed", 0): # it counts once a night
+			p.trait_at.god_bed = sim.tick + sim.ticks(0.5)
+			GodMind.feels(p, -8, "slept in my bed")
+			p.remember("bed", "%s was in my bed" % other.name, -6, sim.tick + sim.ticks(0.8))
+			GodMind.lesson(sim, sim.god, GodMind.situation("sleep_bed"), -1.0, GodMind.PEOPLE_TEACH, p.name)
+		return
 	if Traits.has(other, "sleeps_anywhere"):
 		Traits.say(sim, other, "sleeps_anywhere")
 	sim.note_first("bed_taken", p, str(other.id), other)
@@ -293,8 +300,10 @@ func _warms_egg(sim: Sim, b: Building) -> bool:
 	return b.cell.z == 0 and WorldMap.distance(b.cell, sim.egg.cell) < 6.0
 
 
-## Job: feed the fires beside the egg, or sit with it when it is cold or lonely.
+## Job: feed the fires beside the egg, or sit with it when it is cold or lonely. Once it has hatched, feed the hatchling and keep it company.
 func _job_tend(sim: Sim, p: Person) -> Dictionary:
+	if sim.god:
+		return _tend_god(sim, p)
 	var plan := _refuel(sim, p, 0.5, func(b: Building) -> bool: return _warms_egg(sim, b)) # feed its fires first
 	if not plan.is_empty():
 		plan.job = "tend"
@@ -307,8 +316,26 @@ func _job_tend(sim: Sim, p: Person) -> Dictionary:
 	return {}
 
 
-## Task: sit with the egg in place number `place`. Empty if the egg can't be reached.
+## Task: bring the hatchling food when it is hungry, or sit with it when it is lonely. Its caretaker comes first, and others only when it needs them badly.
+func _tend_god(sim: Sim, p: Person) -> Dictionary:
+	var g := sim.god # shorthand
+	var slack := 0.0 if p.id == g.caretaker else 0.2 # how much longer others wait
+	if sim.held.has("egg0") or g.task.get("job", "").begins_with("sleep_"):
+		return {}
+	if g.hunger < 0.4 - slack:
+		var food := food_for(sim, p) # what to bring
+		if food:
+			var each: float = Data.items[food.kind].food # hunger restored by one piece
+			var amount := mini(clampi(roundi((1.0 - g.hunger) / each), 1, 5), food.count - food.reserved) # pieces to bring
+			return task("tend", "Feeding %s" % g.name, [["go", food.cell], ["take", food.id, amount], ["meet", g.id], ["feed_god"]], ["egg0"], [[food.id, amount]])
+	return _sit_with_egg(sim, p, 0) if g.company < 0.45 - slack else {}
+
+
+## Task: sit with the egg, or with the hatchling, in place number `place`. Empty if it can't be reached.
 func _sit_with_egg(sim: Sim, p: Person, place: int) -> Dictionary:
+	if sim.god:
+		var beside := sim.map.spot_beside(p.cell, sim.god.cell) # tile next to it
+		return {} if beside == Vector3i.MAX else task("tend", "Sitting with %s" % sim.god.name, [["go", beside], ["tend"]], ["egg%d" % place])
 	var spot := Vector3i.MAX # tile beside the egg
 	for corner in [Vector3i(0, 1, 0), Vector3i(1, 1, 0), Vector3i.ZERO, Vector3i(1, 0, 0)]:
 		if spot == Vector3i.MAX:

@@ -1,7 +1,7 @@
 {
  "tend": {
   "name": "Egg",
-  "desc": "Sits with the egg, and feeds the fires beside it"
+  "desc": "Sits with the egg and feeds the fires beside it. Once it hatches, feeds the hatchling and keeps it company"
  },
  "cook": {
   "name": "Cook",

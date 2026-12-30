@@ -258,5 +258,55 @@
   "unit": "points per day",
   "meaning": "How fast one tender warms the egg and keeps it company.",
   "changed_by": "Tuning panel only"
+ },
+ "god_learn_rate": {
+  "group": "The hatchling",
+  "value": 0.3,
+  "min": 0.05,
+  "max": 1,
+  "step": 0.05,
+  "unit": "share per lesson",
+  "meaning": "How far one lesson moves a new habit toward full praise or full scolding. Repeated lessons move it less.",
+  "changed_by": "Tuning panel only"
+ },
+ "god_copy_rate": {
+  "group": "The hatchling",
+  "value": 0.35,
+  "min": 0,
+  "max": 1,
+  "step": 0.05,
+  "unit": "share of a lesson",
+  "meaning": "How much of a lesson it takes from watching someone. Its caretaker counts in full, others for a third of this.",
+  "changed_by": "Tuning panel only"
+ },
+ "god_play_per_day": {
+  "group": "The hatchling",
+  "value": 1.1,
+  "min": 0,
+  "max": 4,
+  "step": 0.1,
+  "unit": "need points per day",
+  "meaning": "How fast it gets bored.",
+  "changed_by": "Tuning panel only"
+ },
+ "god_company_per_day": {
+  "group": "The hatchling",
+  "value": 1.4,
+  "min": 0,
+  "max": 4,
+  "step": 0.1,
+  "unit": "need points per day",
+  "meaning": "How fast it gets lonely when nobody is near.",
+  "changed_by": "Tuning panel only"
+ },
+ "god_calm_per_day": {
+  "group": "The hatchling",
+  "value": 4,
+  "min": 0.5,
+  "max": 20,
+  "step": 0.5,
+  "unit": "need points per day",
+  "meaning": "How fast it feels safe again after a fright.",
+  "changed_by": "Tuning panel only"
  }
 }

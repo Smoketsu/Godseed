@@ -34,6 +34,11 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `fuel_per_day` | Wood burned by one lit fire or stove in a day. | wood per day | 1.0 to 40.0 | 9.0 |
 | `egg_cool_rate` | How fast the egg warms or cools for each degree above or below 10 degrees C. | warmth points per day per degree | 0.01 to 1.0 | 0.14 |
 | `egg_tend_rate` | How fast one tender warms the egg and keeps it company. | points per day | 0.5 to 12.0 | 3.0 |
+| `god_learn_rate` | How far one lesson moves a new habit toward full praise or full scolding. Repeated lessons move it less. | share per lesson | 0.05 to 1.0 | 0.3 |
+| `god_copy_rate` | How much of a lesson it takes from watching someone. Its caretaker counts in full, others for a third of this. | share of a lesson | 0.0 to 1.0 | 0.35 |
+| `god_play_per_day` | How fast it gets bored. | need points per day | 0.0 to 4.0 | 1.1 |
+| `god_company_per_day` | How fast it gets lonely when nobody is near. | need points per day | 0.0 to 4.0 | 1.4 |
+| `god_calm_per_day` | How fast it feels safe again after a fright. | need points per day | 0.5 to 20.0 | 4.0 |
 
 ## sim/brain.gd
 
@@ -70,6 +75,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `people` | What people are made from: names, pasts, looks, stories and common lines. | none | data/people.json | editing that file. |
 | `traits` | Traits, key -> name, what they do and their words. | none | data/traits.json | editing that file. |
 | `ties` | Reasons people think well or badly of each other, key -> points and words. | none | data/ties.json | editing that file. |
+| `god` | The hatchling: its actions, names, words and what teaches it. | none | data/god.json | editing that file. |
 | `events` | Event templates, key -> text and whether it enters the Chronicle. | none | data/events.json | editing that file. |
 | `lessons` | The egg's lessons in order. | none | data/lessons.json | editing that file. |
 | `tuning` | Tuning variables, key -> start value, limits, unit and meaning. | none | data/tuning.json | editing that file. |
@@ -97,6 +103,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `wake` | How far it has woken. | share | 0 to 1 | a quarter for each lesson. |
 | `feeling` | What it shows just now. | none | "calm", "cold", "glow", "stir", "grief" or "afraid" | what happens around it. |
 | `feeling_until` | Tick at which the feeling passes. | ticks | 0 upward | feel(). |
+| `sitters` | Who has sat with it, person ID -> ticks. The hatchling follows whoever sat longest. | ticks | 0 upward | tending. |
 | `lessons` | Lessons finished, lesson key -> tick. | ticks | keys of data/lessons.json | finishing a lesson. |
 | `cold` | True while it is too cold. | none | true or false | warmth falling below 0.2 or rising past 0.5. |
 | `winter_warmth` | Warmth added up over the winter, to judge whether it stirs. | share of a day | 0 to 5 | winter days. |
@@ -110,6 +117,49 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `CLASHES` | Trait pairs that work against each other, so nobody gets both. |  |  | Fixed |
 | `GRUDGES` | What someone may have done to another on the way here, as keys of data/ties.json. |  |  | Fixed |
 | `TRIES` | Tries at dealing traits before a rule is let go. | tries | tries | Fixed |
+
+## sim/god.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `play` | How much play it has had; 1 is plenty. | need points | 0 to 1 | god_play_per_day, playing. |
+| `safety` | How safe it feels; 1 is perfectly safe. | need points | 0 to 1 | slaps, storms, growling, god_calm_per_day. |
+| `temper` | Temperament: "gentle" (cruel to gentle), "bold" (timid to bold) and "curious" (withdrawn to curious). | score | -1 to 1 each | its caretaker's traits, losing someone. |
+| `habits` | What it has learned, situation -> value (-1 to 1), count (lessons so far) and by (who taught it last: "you" or a name). A situation is four tags joined by "\|": action, object, who for, who from. | see each field | one for each situation met | GodMind.lesson(). |
+| `trust` | Its trust in the player. | share | 0 to 1 | care, play, neglect, unfair slaps, orders it hates. |
+| `trust_today` | Trust gained since the last morning, which is limited so it can't be bought in an afternoon. | share | 0 to GodMind.TRUST_A_DAY | care, each morning. |
+| `cared` | Whether the player's hand has touched, fed or played with it since the last morning. | none | true or false | the hand, each morning. |
+| `raised` | The last ten lessons the player gave, oldest first: 1 for praise, -1 for scolding. Raising style is their average. | none | up to ten | stroking, slapping. |
+| `deeds` | Things it did lately that can be praised or scolded, newest last. Each has act, key (situation), text, tick, who (person ID or 0) and judged. | see each field | up to GodMind.DEEDS | GodMind.did(), lessons. |
+| `caretaker` | Who looks after it, and who it copies most. | person ID | 0 if nobody is left | hatching, the player, a death. |
+| `doing` | What it is doing now: act, key (situation), who (person ID or 0) and why. | none | see GodMind.think | GodMind. |
+| `act_at` | Tick before which it doesn't do an action again, action -> tick. | ticks | 0 upward | doing it. |
+| `order` | The player's order waiting to be obeyed: cell and at (tick it gives in). | see each field | one, or empty | pointing, obeying. |
+| `held_until` | Tick until which the hand holds it still. | ticks | 0 upward | holding it back. |
+| `stick` | Tile where a thrown stick lies. | tiles | inside the map, or Vector3i.MAX for none | throwing, fetching. |
+| `sorry` | What it did wrong and has not faced yet: text and until (tick it forgets). | see each field | one, or empty | doing wrong, owning up, hiding. |
+| `proud_until` | Tick until which it looks proud. | ticks | 0 upward | praise, helping. |
+| `guilty_until` | Tick until which it looks guilty. | ticks | 0 upward | scolding, doing what it knows is wrong. |
+| `born` | Tick it hatched at. | ticks | 0 upward | set once. |
+| `mourns` | The dead it loved, person ID -> tick it stops visiting often. | ticks | people it was fond of | their deaths. |
+
+## sim/god_mind.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `HABIT_WEIGHT` | How much a habit counts beside a need. | multiplier | multiplier | Fixed |
+| `CHANCE` | Most that chance adds to a score. | score | score | Fixed |
+| `LEAST` | Score below which nothing is worth doing. | score | score | Fixed |
+| `STARVING` | Food in its belly below which it eats whatever it has learned, so no lesson can starve it. | need points | need points | Fixed |
+| `DEEDS` | Deeds it remembers for praise and scolding. | deeds | deeds | Fixed |
+| `TRUST_A_DAY` | Most trust it can gain in a day. | share | share | Fixed |
+| `HIGH` | Trust above which it owns up, and below which it hides things and won't ask to play. | share | share | Fixed |
+| `LOW` | See HIGH. | share | share | Fixed |
+| `JUST_NOW` | Time in which a deed is still the obvious thing to judge. | ticks | ticks | Fixed |
+| `SEES` | How far it sees people it can copy. | tiles | tiles | Fixed |
+| `PEOPLE_TEACH` | Share of a full lesson that people's own thanks and complaints teach it. | share | share | Fixed |
+| `FUR` | Degrees colder than a person that it finds comfortable. | degrees C | degrees C | Fixed |
+| `LOVED` | Fondness above which it grieves for someone. | opinion points | opinion points | Fixed |
 
 ## sim/item.gd
 
@@ -163,6 +213,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `memories` | Recent memories that move mood: key, text, value (mood points) and until (tick). | see each field | value -30 to 30 | events; each fades when its time is up. |
 | `opinion` | How they feel about others, person ID -> opinion. | points | -100 to 100 | talking and singing together, and every entry of ties. |
 | `ties` | Why they feel so. Each entry has who (person ID), key (in data/ties.json), count (times), points (opinion moved), until (tick it wears off, 0 for never) and at (tick it last counted). | see each field | one entry for each person and reason | what others do to them, time. |
+| `god_opinion` | What they think of the hatchling. | points | -100 to 100 | what it does to them. |
+| `god_reason` | The last thing it did that changed god_opinion. | none | any text, "" if nothing has | what it does to them. |
 | `help_at` | Tick before which they don't set out to help a friend again. | ticks | 0 upward | setting out. |
 | `priorities` | Work priorities, job key -> level. | none | 1 (first) to 4 (last), 0 for never | the Work panel. |
 | `task` | What they are doing: job, label, steps, at (current step), work (seconds done), held and promised things, ordered. Empty when idle. | see each field | see Brain.task | Brain, Doer, orders. |
@@ -215,6 +267,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `items` | Every stack on the map, ID -> Item. | none | any number | work, eating, spoiling. |
 | `buildings` | Every plan and building, ID -> Building. | none | any number | planning, building, removal. |
 | `egg` | The egg. | none | one | never replaced. |
+| `god` | The hatchling. | none | one, or null while it is still in the egg | hatching. |
 | `map` | The tiles. | none | one map in the first game | never replaced. |
 | `held` | Things promised to one person, key -> person ID. Keys are "c" and a tile index, "b" and a building ID, or "egg0" and "egg1". | person ID | any number | tasks starting and ending. |
 | `events` | Event log. Each entry has id, tick, day, kind, who, whom, what, cell, map_id, notable, saw (IDs) and heard (IDs). | see each field | notable events plus ROUTINE_EVENTS others | note(), gossip. |
@@ -233,6 +286,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_rng` | Live random streams, name -> generator. Rebuilt from rng_state on load. | none | names in STREAMS | every random choice. |
 | `_brain` | Finds people things to do. | none | one | never. |
 | `_doer` | Carries out what people decided. | none | one | never. |
+| `_god_doer` | Carries out what the hatchling decided. | none | one | never. |
 
 ## sim/ties.gd
 
@@ -316,6 +370,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `ATLAS` | Sheet of 16-pixel tiles, eight to a row. |  |  | Fixed |
 | `PEOPLE` | Sheet of people: columns are front, back and side, three frames each; rows are skin, cloth and four hair shapes. |  |  | Fixed |
 | `EGG` | Sheet of the egg at four stages of waking. |  |  | Fixed |
+| `GOD` | Sheet of the hatchling: one picture for each of POSES, then its broken shell. |  |  | Fixed |
+| `GOD_SIZE` | Size of one picture of the hatchling. | pixels | pixels | Fixed |
+| `POSES` | The hatchling's pictures, in the order of its sheet. All but the walking ones are from GodMind.pose(). |  |  | Fixed |
 | `BUILDING` | Atlas place of each building kind in data/buildings.json. |  |  | Fixed |
 | `INK` | Interface colours, from the palette in tools/make_art.py. |  |  | Fixed |
 | `NIGHT` | Panel background. |  |  | Fixed |
@@ -367,7 +424,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
-| `picked` | The player clicked a person, building, tile or the egg. |  |  | Fixed |
+| `picked` | The player clicked a person, the hatchling, a building, a tile or the egg. |  |  | Fixed |
 | `commanded` | The player used a tool, or gave an order to the selected person. |  |  | Fixed |
 | `told` | Something to tell the player, such as why a plan was refused. |  |  | Fixed |
 | `changed` | The current layer or tool changed. |  |  | Fixed |
@@ -391,6 +448,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_dark` | Colours the whole world by hour and weather. | none | one | _update_light(). |
 | `_lights` | Lights in use, for fires and the egg. | none | up to 14 | _update_light(). |
 | `_season` | Season drawn last, to notice when the ground must change. | season number | -1 to 3 | _process(). |
+| `_hand` | The hand on screen: act ("stroke", "slap" ...), at (pixels) and left (seconds). Empty when idle. | see each field | one or none | use_hand(). |
 | `_clock` | Seconds of play shown, for animation. | seconds | 0 upward | every frame. |
 
 ## ui/hud.gd
@@ -406,9 +464,10 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TOOLS_WIDTH` | Width of the open group of tools. | pixels | pixels | Fixed |
 | `ZONES` | Zone tools: name, zone number and explanation. |  |  | Fixed |
 | `MARKS` | Mark tools: name, mark number, explanation and atlas place. |  |  | Fixed |
+| `HAND` | What the hand does: name in GodMind.hand(), button, key and explanation. |  |  | Fixed |
 | `world` | World in view. | none | one | set once by Main. |
 | `root` | Everything in the interface sits in this. | none | one | never. |
-| `picked` | What the inspector shows: "person", "tile" or "egg" with its value. | none | see WorldView.picked | clicking. |
+| `picked` | What the inspector shows: "person" (the hatchling counts as one), "tile" or "egg" with its value. | none | see WorldView.picked | clicking. |
 | `_wait` | Seconds until the next refresh. | seconds | 0 to REFRESH | every frame. |
 | `_date` | Date, time and temperature. | none | any text | refresh(). |
 | `_stores` | Store counts, item kind or "food" -> label. | pieces | one for each kind, and all food together | refresh(). |
@@ -447,7 +506,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `commanded` | The player gave a command to the simulation. |  |  | Fixed |
-| `asked` | The player asked for something Main does: "new" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note) or "quit". |  |  | Fixed |
+| `asked` | The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note) or "quit". |  |  | Fixed |
 | `toggled` | A window opened or closed. |  |  | Fixed |
 | `world` | World in view. | none | one | set once by Main. |
 | `current` | Name of the open window. | none | "" for none, "work", "chronicle", "tuning", "report", "menu" or "year" | open(), close(). |

@@ -23,11 +23,14 @@ const ZONES := [["Storage", WorldMap.Zone.STORE, "Anything can be stored here."]
 ## Mark tools: name, mark number, explanation and atlas place.
 const MARKS := [["Chop trees", WorldMap.Mark.CHOP, "Fell trees for wood.", Art.ITEM], ["Dig and salvage", WorldMap.Mark.MINE, "Dig rock and earth on any layer, and take ruins apart for stone and scrap.", Art.ITEM + 1], ["Pick berries", WorldMap.Mark.PICK, "Berries are picked whenever they ripen.", Art.ITEM + 4]]
 
+## What the hand does: name in GodMind.hand(), button, key and explanation.
+const HAND := [["stroke", "Stroke", "E", "Praise what it just did, or what it is about to do"], ["slap", "Slap", "Q", "Scold what it just did, or stop what it is about to do. With nothing to scold, it only learns to fear you"], ["feed", "Feed", "F", "Give it something from the stores"], ["hold", "Hold", "R", "Hold it still for five seconds"], ["point", "Point", "G", "Send it to a place, or to do something with what is there"], ["throw", "Throw", "T", "Throw a stick for it"]]
+
 ## World in view. Unit: none. Range: one. Changed by: set once by Main.
 var world: WorldView
 ## Everything in the interface sits in this. Unit: none. Range: one. Changed by: never.
 var root := Control.new()
-## What the inspector shows: "person", "tile" or "egg" with its value. Unit: none. Range: see WorldView.picked. Changed by: clicking.
+## What the inspector shows: "person" (the hatchling counts as one), "tile" or "egg" with its value. Unit: none. Range: see WorldView.picked. Changed by: clicking.
 var picked: Dictionary = {}
 
 ## Seconds until the next refresh. Unit: seconds. Range: 0 to REFRESH. Changed by: every frame.
@@ -308,15 +311,17 @@ func refresh() -> void:
 	_date.text = "%s   %02d:%02d   %d°C%s" % [Sim.date(sim.day), int(sim.day_time * 24), int(sim.day_time * 1440) % 60, roundi(sim.outdoor), "  Storm" if sim.storm else ""]
 	for kind in _stores:
 		_stores[kind].text = str(sim.stock("meal") + sim.stock("turnip") + sim.stock("berries") if kind == "food" else sim.stock(kind))
-	var living := sim.living() # everyone here
 	if _list_key() != _people_key:
 		show_people()
-	for p in living:
+	for p in sim.beings():
 		var state := _state(p) # how they are, as word and colour
 		_people[p.id].state.text = state[0]
 		_people[p.id].state.add_theme_color_override("font_color", state[1])
 		_people[p.id].light.color = state[1]
 		_people[p.id].button.button_pressed = picked.get("person", 0) == p.id
+		if p is God:
+			_people[p.id].button.tooltip_text = "%s, the hatchling\n%s" % [p.name, GodMind.thought(sim)]
+			continue
 		_people[p.id].button.tooltip_text = "%s, %d. %s\n%s" % [p.name, p.age_years, " and ".join(p.traits.map(func(key: String) -> String: return Data.traits[key].name)) if p.traits else p.bio, p.task.get("label", "Thinking")]
 	_announce()
 	_show_lessons()
@@ -343,7 +348,11 @@ func _announce() -> void:
 	for event in fresh:
 		if event.kind == "death":
 			_obituaries.append(event.who)
-		elif [event.who, event.whom].any(func(id: int) -> bool: return id != 0 and sim.people[id].pinned):
+		elif event.kind == "hatch":
+			_pinned_news.append(event.text + " It learns from your hand, and from whoever it follows. Click it, or its picture below, to see what it is thinking.")
+			speed_chosen.emit(1)
+			world.look_at_person(event.who)
+		elif [event.who, event.whom].any(func(id: int) -> bool: return sim.people.has(id) and sim.people[id].pinned):
 			_pinned_news.append(event.text)
 	if quiet and not _obituaries.is_empty() and world.speed > 1.0:
 		speed_chosen.emit(1)
@@ -404,22 +413,22 @@ func _listed() -> Array:
 
 ## What the people list depends on, as text.
 func _list_key() -> String:
-	return str(_listed().map(func(p: Person) -> Array: return [p.id, p.pinned]))
+	return str(world.sim.god != null) + str(_listed().map(func(p: Person) -> Array: return [p.id, p.pinned]))
 
 
-## Builds the row of colonists again, for a new game, a pin or a death. More than ten people show only the first ten.
+## Builds the row again, for a new game, a pin, a death or the hatching: the hatchling, then the colonists. More than ten people show only the first ten.
 func show_people() -> void:
 	Look.clear(_people_box)
 	_people = {}
 	_people_key = _list_key()
-	for p in _listed():
+	for p in ([world.sim.god] if world.sim.god else []) + _listed():
 		var button := Button.new() # one colonist
 		button.custom_minimum_size = Vector2(CARD, STRIP - 10)
 		button.focus_mode = Control.FOCUS_NONE # Space pauses the game, not the last button
 		button.toggle_mode = true
 		button.pressed.connect(func() -> void: _open_person(p.id))
 		_people_box.add_child(button)
-		button.visible = _people.size() < 10
+		button.visible = _people.size() < (11 if world.sim.god else 10)
 		var inside := VBoxContainer.new() # picture, name and state
 		inside.add_theme_constant_override("separation", 0)
 		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -428,7 +437,7 @@ func show_people() -> void:
 		var picture := Portrait.new(p, 1.5) # their face
 		picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		inside.add_child(picture)
-		var name := Look.label(inside, p.name, Art.GOLD if p.pinned else Art.BONE, 12) # who it is
+		var name := Look.label(inside, p.name, Art.GOLD if p.pinned or p is God else Art.BONE, 12) # who it is
 		var state := Look.label(inside, "", Art.LEAF, 11) # how they are, in a word
 		for line in [name, state]:
 			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -455,30 +464,39 @@ func _close_inspector() -> void:
 	world.picked.emit({})
 
 
-## How person `p` is, as [one word, colour]: red for danger, yellow for trouble, green for well. The worst trouble comes first.
+## How person `p` is, as [one word, colour]: red for danger, yellow for trouble, green for well. The worst trouble comes first. The hatchling shows its pose.
 func _state(p: Person) -> Array:
+	if p is God:
+		var pose := GodMind.pose(world.sim) # how it feels
+		return [pose.capitalize(), Art.EMBER if pose in ["afraid", "angry", "howl"] else (Art.GOLD if pose in ["hungry", "guilty", "wary"] else Art.LEAF)]
 	for trouble in [[p.hunger < 0.05, "Starving", Art.EMBER], [p.warmth < 0.1, "Freezing", Art.EMBER], [p.condition < 0.6, "Weak", Art.EMBER], [world.sim.tick < p.break_until, "Upset", Art.EMBER], [p.hunger < 0.2, "Hungry", Art.GOLD], [p.warmth < 0.3, "Cold", Art.GOLD], [p.mood < 35.0, "Unhappy", Art.GOLD], [p.task.get("job", "") == "sleep", "Asleep", Art.LEAF], [p.rest < 0.15, "Tired", Art.GOLD]]:
 		if trouble[0]:
 			return [trouble[1], trouble[2]]
 	return ["Well", Art.LEAF]
 
 
-## Shows warnings, then the egg's lessons with the next one explained.
+## Shows warnings, then the egg's lessons with the next one explained. After it hatches, the first steps of raising it take their place.
 func _show_lessons() -> void:
 	var sim := world.sim # shorthand
 	var alerts := sim.alerts() # warnings now
-	var key := str(alerts) + str(sim.egg.lessons.keys()) # what the panel depends on
+	var steps: Array = Data.god.care if sim.god else Data.lessons # what to learn
+	var finished := steps.filter(func(step: Dictionary) -> bool: return sim.tally.has("copied" if step.id == "copied" else "hand_" + step.id) if sim.god else sim.egg.lessons.has(step.id)) # what is done
+	var key := str(alerts) + str(finished.size()) + str(sim.god != null) # what the panel depends on
 	if key == _lessons_key:
 		return
 	_lessons_key = key
 	Look.clear(_lessons)
 	for line in alerts:
 		Look.label(_lessons, line, Art.EMBER, 14, 250)
-	_lessons_frame.visible = true
-	Look.label(_lessons, "The egg's first year", Art.GOLD, 15)
+	var over := sim.god != null and finished.size() == steps.size() # nothing left to explain
+	_lessons_frame.visible = not (over and alerts.is_empty())
+	_lessons_frame.reset_size()
+	if over:
+		return
+	Look.label(_lessons, "Raising %s" % sim.god.name if sim.god else "The egg's first year", Art.GOLD, 15)
 	var next_shown := false # true once the next lesson is explained
-	for lesson in Data.lessons:
-		var done := sim.egg.lessons.has(lesson.id) # whether it is finished
+	for lesson in steps:
+		var done: bool = lesson in finished # whether it is finished
 		if done:
 			Look.label(_lessons, "✓ " + lesson.title, Art.LEAF)
 		if done:
@@ -499,7 +517,9 @@ func _inspect() -> void:
 	if focus is Button and _inspector.is_ancestor_of(focus) and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		return # rebuilding now would swallow the click
 	Look.clear(_inspector)
-	if picked.has("person"):
+	if picked.has("person") and world.sim.being(picked.person) is God:
+		_inspect_god(world.sim.god)
+	elif picked.has("person"):
 		_inspect_person(world.sim.people[picked.person])
 	elif picked.has("egg"):
 		_inspect_egg()
@@ -531,15 +551,96 @@ func _inspect_person(p: Person) -> void:
 	for need in [["Mood", p.mood / 100.0], ["Food", p.hunger], ["Rest", p.rest], ["Warmth", p.warmth], ["Company", p.company], ["Health", p.condition]]:
 		Look.label(needs, need[0], Art.BONE, 13).custom_minimum_size.x = 62
 		Look.bar(needs, need[1], Look.health_colour(need[1]), 66)
-	for line in Ties.strongest(world.sim, p, 3):
+	for line in Ties.strongest(world.sim, p, 2 if world.sim.god else 3):
 		Look.label(_inspector, "%s %+d: %s" % [line[0].name, line[1], line[2].left(1).to_lower() + line[2].substr(1)], Art.LEAF if line[1] > 0 else Art.EMBER, 13, 270)
+	var god := world.sim.god # shorthand
+	if god and god.caretaker == p.id:
+		Look.label(_inspector, "%s follows them" % god.name, Art.GOLD, 13)
+	elif god:
+		Look.button(_inspector, "Have %s follow them" % god.name, func() -> void: commanded.emit({"do": "caretaker", "person": p.id}), "It stays close to its caretaker, copies them most, and slowly takes after them")
+	if god and p.god_reason:
+		Look.label(_inspector, "%s %+d: %s" % [god.name, p.god_opinion, p.god_reason], Art.LEAF if p.god_opinion >= 0 else Art.EMBER, 13, 270)
 	Look.label(_inspector, "Why they feel this way", Art.GOLD, 13)
 	var parts := world.sim.mood_parts(p) # reasons for their mood
 	parts.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1]) > absf(b[1]))
-	for part in parts.slice(0, 4):
+	for part in parts.slice(0, 3 if world.sim.god else 4):
 		if absf(part[1]) >= 1.0:
 			Look.label(_inspector, "%+d  %s" % [roundi(part[1]), part[0]], Art.LEAF if part[1] > 0 else Art.EMBER, 13)
 	Look.label(_inspector, "Right-click anything to order it done now.", Art.SLATE, 12, 250)
+
+
+## Shows the hatchling `g`: what it is thinking, what the hand can do and would teach now, its needs, and what it has learned.
+func _inspect_god(g: God) -> void:
+	var sim := world.sim # shorthand
+	var top := Look.row(_inspector) # picture beside name
+	top.add_child(Portrait.new(g, 2.5))
+	var words := VBoxContainer.new() # name and nature
+	top.add_child(words)
+	var keeper := sim.being(g.caretaker) # who looks after it
+	Look.label(words, "%s, %d days old" % [g.name, int((sim.tick - g.born) / sim.day_ticks())], Art.GOLD, 17)
+	Look.label(words, "Follows %s" % keeper.name if keeper else "Follows nobody", Art.BONE, 13)
+	Look.label(words, GodMind.nature(g), Art.FROST, 12, 190)
+	var buttons := Look.row(_inspector) # looking
+	Look.button(buttons, "Stop following" if world.following else "Follow", func() -> void: world.look_at_person(g.id, not world.following), "Keep the camera on it")
+	Look.button(buttons, "The hand" if _story_open else "What it has learned", func() -> void: _story_open = not _story_open)
+	if _story_open:
+		_show_learned(g)
+		return
+	var thought := GodMind.thought(sim) # its reason
+	Look.label(_inspector, g.task.get("label", "Looking around") + (": \"%s\"" % thought if thought else ""), Art.BONE, 14, 270)
+	var deed := GodMind.lesson_now(sim, g) # what the hand would judge
+	Look.label(_inspector, "Your hand would judge:", Art.GOLD, 13)
+	Look.label(_inspector, "Nothing just now. A stroke is only kind, and a slap only frightens it." if deed.is_empty() else ("What it is doing: %s" if deed.has("plan") else "It %s") % deed.text, Art.BONE, 13, 270)
+	var hand := GridContainer.new() # what the hand can do
+	hand.columns = 3
+	_inspector.add_child(hand)
+	for act in HAND:
+		Look.button(hand, "%s (%s)" % [act[1], act[2]], use_hand.bind(act[0]), act[3]).custom_minimum_size.x = 86
+	var needs := GridContainer.new() # two needs to a line
+	needs.columns = 4
+	_inspector.add_child(needs)
+	for need in [["Trust", g.trust], ["Food", g.hunger], ["Rest", g.rest], ["Warmth", g.warmth], ["Company", g.company], ["Play", g.play], ["Safety", g.safety]]:
+		Look.label(needs, need[0], Art.GOLD if need[0] == "Trust" else Art.BONE, 13).custom_minimum_size.x = 62
+		Look.bar(needs, need[1], Look.health_colour(need[1]), 66)
+	Look.label(_inspector, "Right-click a tile, a log, food or a person to point at it.", Art.SLATE, 12, 270)
+
+
+## Lists the strongest habits of the hatchling `g`, with who taught them, and who it likes and doesn't.
+func _show_learned(g: God) -> void:
+	var sim := world.sim # shorthand
+	var best := GodMind.top_habits(g, 7) # its strongest habits
+	Look.label(_inspector, "What it has learned", Art.GOLD, 13)
+	if best.is_empty():
+		Look.label(_inspector, "Nothing yet. It is watching.", Art.SLATE, 13)
+	for key in best:
+		var habit: Dictionary = g.habits[key] # one habit
+		Look.label(_inspector, "%+d  %s%s" % [roundi(habit.value * 100), GodMind.habit_name(sim, key), "" if habit.by == "" else ", from " + habit.by], Art.LEAF if habit.value > 0 else Art.EMBER, 12, 270)
+	var known := sim.living() # everyone, most liked first
+	known.sort_custom(func(a: Person, b: Person) -> bool: return g.opinion.get(a.id, 0) > g.opinion.get(b.id, 0))
+	Look.label(_inspector, "Who it likes most: %s" % ", ".join(known.slice(0, 3).map(func(p: Person) -> String: return p.name)), Art.BONE, 13, 270)
+	Look.label(_inspector, "Green habits it does more, red ones less. Your hand counts for more than anyone else's word.", Art.SLATE, 12, 270)
+
+
+## The hand does `act`. Pointing and throwing need a tile, so they go in the player's hand as a tool first.
+func use_hand(act: String) -> void:
+	var g := world.sim.god # shorthand
+	if g == null:
+		tell("The egg has not hatched yet")
+		return
+	if act in ["point", "throw"]:
+		world.set_tool({"do": "hand", "act": act})
+		tell("Click where it should go" if act == "point" else "Click where the stick should land")
+		return
+	var deed := GodMind.lesson_now(world.sim, g) # what is being judged
+	match act:
+		"stroke": tell("%s will do more of that: %s" % [g.name, deed.text] if not deed.is_empty() else "%s leans into your hand" % g.name)
+		"slap": tell("%s will do less of that: %s" % [g.name, deed.text] if not deed.is_empty() else "%s doesn't know what that was for" % g.name)
+		"feed": tell("%s isn't hungry" % g.name if g.hunger > 0.9 else ("%s eats from your hand" % g.name if world.sim._brain.food_for(world.sim, g) else "There is no food to give it"))
+		"hold": tell("%s stops, and waits for you to let go" % g.name)
+	if g.cell.z != world.layer or not get_viewport().get_visible_rect().has_point(world.to_screen(world.shown.get(g.id, Vector2.ZERO))):
+		world.look_at_person(g.id) # the player should see what they did
+	world.use_hand(act)
+	commanded.emit({"do": "hand", "act": act})
 
 
 ## Lists the last things that happened to person `p`, newest first.
@@ -577,7 +678,7 @@ func _inspect_tile(c: Vector3i) -> void:
 	if item:
 		Look.label(_inspector, "%d %s" % [item.count, Data.items[item.kind].name] + ("" if not Data.items[item.kind].has("spoils") else ", %d%% fresh" % roundi(item.fresh * 100)))
 		if item.keeper:
-			Look.label(_inspector, "Hidden by %s" % sim.people[item.keeper].name, Art.EMBER, 13)
+			Look.label(_inspector, "Hidden by %s" % sim.being(item.keeper).name, Art.EMBER, 13)
 	match map.feature[i]:
 		WorldMap.Feature.TREE: Look.label(_inspector, "A fir tree, worth %d wood" % Doer.TREE_WOOD)
 		WorldMap.Feature.BUSH: Look.label(_inspector, "Berry bush, %d%% ripe" % roundi(map.growth[i] * 100))
@@ -615,6 +716,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_M: _open_tools("Marks")
 		KEY_X: world.set_tool({"do": "remove", "drag": "fill"})
 		KEY_C: world.set_tool({"do": "cancel", "drag": "fill"})
+		KEY_E: use_hand("stroke")
+		KEY_Q: use_hand("slap")
+		KEY_F: use_hand("feed")
+		KEY_R: use_hand("hold")
+		KEY_G: use_hand("point")
+		KEY_T: use_hand("throw")
 		KEY_P: window_asked.emit("work")
 		KEY_H: window_asked.emit("chronicle")
 		KEY_F1: window_asked.emit("tuning")

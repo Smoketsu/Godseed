@@ -211,12 +211,12 @@
   "notable": false
  },
  "vigil_first": {
-  "text": "{who} slipped out in the night to sit with the egg.",
+  "text": "{who} slipped out in the night to sit with {egg}.",
   "notable": true,
   "recall": "{dead} used to sit up with the egg. I pretended not to know."
  },
  "vigil": {
-  "text": "{who} sat up with the egg.",
+  "text": "{who} sat up with {egg}.",
   "notable": false
  },
  "argument": {
@@ -263,5 +263,38 @@
  "fetched": {
   "text": "{who} fetched {whom} from the cold.",
   "notable": false
+ },
+ "hatch": {
+  "text": "The egg broke open at dawn. {who} climbed out, saw {whom}, and followed.",
+  "notable": true,
+  "recall_both": "{dead} was there the morning it hatched. We both forgot breakfast."
+ },
+ "god_did_first": {
+  "text": "{who} {what}.",
+  "notable": true
+ },
+ "god_did": {
+  "text": "{who} {what}.",
+  "notable": false
+ },
+ "god_copied": {
+  "text": "{who} has learned something by watching {whom}: {what}.",
+  "notable": true
+ },
+ "god_grief": {
+  "text": "{who} lay down where {whom} died, and wouldn't get up.",
+  "notable": true
+ },
+ "god_wake": {
+  "text": "{who} came to the wake for {whom}, and nobody sent it away.",
+  "notable": true
+ },
+ "god_dug_up": {
+  "text": "{who} dug up what it had buried, and dropped it at everyone's feet.",
+  "notable": true
+ },
+ "god_keeper": {
+  "text": "{who} has a new caretaker: {whom}.",
+  "notable": true
  }
 }
