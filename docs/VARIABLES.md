@@ -55,6 +55,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `ichor_cap` | Most ichor the shrine holds. | ichor | 5.0 to 500.0 | 40.0 |
 | `first_faith` | Faith in the first shrine when it is finished: enough for one Mend. | faith | 0.0 to 200.0 | 30.0 |
 | `first_ichor` | Ichor in the first shrine when it is finished: enough for one Mend. | ichor | 0.0 to 50.0 | 5.0 |
+| `belief_days` | How long one belief must lead before it starts to change the god, and how long the change then takes. | days | 2.0 to 100.0 | 20.0 |
 
 ## sim/brain.gd
 
@@ -430,6 +431,19 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `redraw` | Tiles that look different since the view last drew them. | tile index | any number | any grid change; the view clears it. |
 | `live` | Worked-out data; see Cache. | none | one | rebuild(), refresh(). |
 
+## sim/systems/belief.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `HOLDS` | Points a belief needs before someone holds it. | points | points | Fixed |
+| `SWAY` | How far another belief must pass the one they hold to take its place. | multiplier | multiplier | Fixed |
+| `FORGETS` | Share of every score forgotten each day. | share | share | Fixed |
+| `LEADS` | Share of residents who must hold a belief for it to lead. | share | share | Fixed |
+| `TALK` | Points a chat adds toward what the other person believes. | points | points | Fixed |
+| `POWER` | Share a belief takes off the price of its own miracle once the god has fully become it. | share | share | Fixed |
+| `RELEARN` | Years a new belief must lead to change a god that has its largest body. | years | years | Fixed |
+| `SHOWS` | Change at which the god's looks alter. | share | share | Fixed |
+
 ## sim/systems/body.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -664,6 +678,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_frame` | Frame of the open window. | none | one, or null when closed | open(), close(). |
 | `_page` | Page of the Village window that is open. | none | a system with a script in ui/pages | choosing one. |
 | `_note` | Words typed in the report window, kept if it is closed by mistake. | none | any text | typing, sending. |
+
+## ui/pages/belief.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/body.gd
 
