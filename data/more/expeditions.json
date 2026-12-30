@@ -1,1 +1,367 @@
-{}
+{
+ "own": {
+  "places": {
+   "town": {
+    "name": "the drowned town",
+    "text": "Roofs above grey water. Metal and cloth, for anyone who can swim.",
+    "days": 3,
+    "finds": {
+     "scrap": 16,
+     "cloth": 6
+    },
+    "study": 0,
+    "meets": [
+     "roof",
+     "dogs",
+     "stranger"
+    ]
+   },
+   "library": {
+    "name": "the burnt library",
+    "text": "Most of it is ash. The cellar isn't.",
+    "days": 4,
+    "finds": {
+     "scrap": 4
+    },
+    "study": 120,
+    "meets": [
+     "cellar",
+     "stranger",
+     "storm"
+    ]
+   },
+   "field": {
+    "name": "the old battlefield",
+    "text": "Where the gods fought. Nothing grows, and nobody tidied up.",
+    "days": 3,
+    "finds": {
+     "scrap": 24,
+     "stone": 10
+    },
+    "study": 0,
+    "meets": [
+     "shell",
+     "dogs",
+     "storm"
+    ]
+   },
+   "road": {
+    "name": "the pilgrims' road",
+    "text": "People still walk it, looking for a god who will have them.",
+    "days": 4,
+    "finds": {
+     "cloth": 4
+    },
+    "study": 0,
+    "recruit": 0.5,
+    "meets": [
+     "walker",
+     "stranger",
+     "storm"
+    ]
+   },
+   "market": {
+    "name": "the crossroads market",
+    "text": "The last place anyone keeps a stall. They like a visitor.",
+    "days": 3,
+    "finds": {
+     "meal": 14,
+     "turnip": 20
+    },
+    "study": 0,
+    "please": {
+     "sealed": 5,
+     "husbandry": 5
+    },
+    "meets": [
+     "cards",
+     "walker",
+     "dogs"
+    ]
+   }
+  },
+  "meets": {
+   "roof": {
+    "text": "A roof has held above the water, and there are crates on it. The way across is one beam.",
+    "options": [
+     {
+      "text": "Leave the crates and search the shore",
+      "chance": 1.0,
+      "good": {
+       "items": {
+        "scrap": 4
+       },
+       "said": "They searched the shore and kept their feet dry."
+      }
+     },
+     {
+      "text": "Send {who} across the beam",
+      "skill": "building",
+      "chance": 0.6,
+      "good": {
+       "items": {
+        "cloth": 10,
+        "scrap": 10
+       },
+       "said": "{who} went over the beam and handed the crates back one by one."
+      },
+      "bad": {
+       "hurt": 0.35,
+       "part": "legs",
+       "said": "The beam went, and {who} with it."
+      }
+     }
+    ]
+   },
+   "dogs": {
+    "text": "Dogs have been following since morning. Tonight there are more of them, and they are closer.",
+    "options": [
+     {
+      "text": "Throw them the food and walk all night",
+      "chance": 1.0,
+      "good": {
+       "hungry": true,
+       "said": "They threw the dogs their supper, and walked until it was light."
+      }
+     },
+     {
+      "text": "Let {who} face them down",
+      "skill": "fighting",
+      "chance": 0.55,
+      "good": {
+       "items": {
+        "hide": 4,
+        "meat": 6
+       },
+       "said": "{who} stood in front of the others with a burning branch until the dogs lost interest, all but two."
+      },
+      "bad": {
+       "hurt": 0.4,
+       "part": "arms",
+       "said": "{who} kept the dogs off the others, and was bitten for it."
+      }
+     }
+    ]
+   },
+   "stranger": {
+    "text": "Someone is sitting by the road with a broken cart. They say they only need a hand with the wheel.",
+    "options": [
+     {
+      "text": "Walk past",
+      "chance": 1.0,
+      "good": {
+       "said": "They walked past, and didn't talk much that evening."
+      }
+     },
+     {
+      "text": "Have {who} mend the wheel",
+      "skill": "crafting",
+      "chance": 0.75,
+      "good": {
+       "items": {
+        "cloth": 4
+       },
+       "please": {
+        "lambent": 6
+       },
+       "said": "{who} mended the wheel, and was paid in cloth and gossip."
+      },
+      "bad": {
+       "loses": 0.5,
+       "said": "While {who} was under the cart, the stranger went through the packs."
+      }
+     },
+     {
+      "text": "Ask them to come home with you",
+      "trait": "generous",
+      "chance": 0.7,
+      "good": {
+       "recruit": true,
+       "said": "{who} shared a meal with the stranger, who never went back to the cart."
+      },
+      "bad": {
+       "hungry": true,
+       "said": "{who} shared a meal with the stranger, who thanked them, and was gone by morning."
+      }
+     }
+    ]
+   },
+   "storm": {
+    "text": "The sky has gone the colour of a bruise, and there is no cover for a mile.",
+    "options": [
+     {
+      "text": "Dig in and wait",
+      "chance": 1.0,
+      "good": {
+       "late": 1,
+       "said": "They dug in under their packs, and lost a day."
+      }
+     },
+     {
+      "text": "Follow {who}, who says there is a barn",
+      "skill": "gathering",
+      "chance": 0.6,
+      "good": {
+       "items": {
+        "turnip": 16
+       },
+       "said": "There was a barn, and turnips in it. {who} was hard to live with for a day."
+      },
+      "bad": {
+       "hurt": 0.25,
+       "part": "hands",
+       "said": "There was no barn. {who} froze two fingers looking for it."
+      }
+     }
+    ]
+   },
+   "cellar": {
+    "text": "The cellar door is down, and there are books on the other side. The ceiling is making a noise.",
+    "options": [
+     {
+      "text": "Take what can be reached from the door",
+      "chance": 1.0,
+      "good": {
+       "study": 40,
+       "said": "They took what they could reach, and left the rest to the dark."
+      }
+     },
+     {
+      "text": "Send {who} in to choose",
+      "skill": "study",
+      "chance": 0.6,
+      "good": {
+       "study": 160,
+       "said": "{who} came out with the right six books, and the ceiling came down after."
+      },
+      "bad": {
+       "hurt": 0.45,
+       "part": "head",
+       "study": 40,
+       "said": "The ceiling came down while {who} was choosing."
+      }
+     }
+    ]
+   },
+   "shell": {
+    "text": "There is a gun shell as long as a cart, half buried, with brass on it worth a winter's wood.",
+    "options": [
+     {
+      "text": "Leave it alone",
+      "chance": 1.0,
+      "good": {
+       "items": {
+        "scrap": 4
+       },
+       "said": "They left it alone, and walked round it quietly."
+      }
+     },
+     {
+      "text": "Let {who} strip the brass",
+      "skill": "crafting",
+      "chance": 0.65,
+      "good": {
+       "items": {
+        "scrap": 26
+       },
+       "said": "{who} had the brass off by evening, humming the whole time."
+      },
+      "bad": {
+       "hurt": 0.7,
+       "part": "torso",
+       "deadly": 0.35,
+       "said": "It wasn't empty. {who} was closest."
+      }
+     }
+    ]
+   },
+   "walker": {
+    "text": "A walker with sore feet wants to know if it's true, what they say is in your crater.",
+    "options": [
+     {
+      "text": "Say there's nothing there",
+      "chance": 1.0,
+      "good": {
+       "please": {
+        "oath": 4
+       },
+       "said": "They said there was nothing there. The walker looked relieved."
+      }
+     },
+     {
+      "text": "Let {who} tell them all about it",
+      "skill": "speech",
+      "chance": 0.65,
+      "good": {
+       "recruit": true,
+       "please": {
+        "lambent": 4
+       },
+       "said": "{who} told it so well that the walker turned round and came home with them."
+      },
+      "bad": {
+       "please": {
+        "oath": -6
+       },
+       "said": "{who} told the whole story to someone who wrote it all down, and wore a grey badge."
+      }
+     }
+    ]
+   },
+   "cards": {
+    "text": "There is a card game behind the stalls. Everyone at the table looks very friendly.",
+    "options": [
+     {
+      "text": "Keep hold of the packs",
+      "chance": 1.0,
+      "good": {
+       "items": {
+        "meal": 4
+       },
+       "said": "They kept hold of their packs, and bought supper."
+      }
+     },
+     {
+      "text": "Let {who} sit down",
+      "skill": "speech",
+      "chance": 0.5,
+      "good": {
+       "items": {
+        "scrap": 14,
+        "cloth": 6
+       },
+       "said": "{who} sat down with a hatful of turnips and got up with a coatful of scrap."
+      },
+      "bad": {
+       "loses": 0.7,
+       "said": "{who} lost politely, and then badly."
+      }
+     }
+    ]
+   }
+  }
+ },
+ "ties": {
+  "travelled": {
+   "points": 10,
+   "text": "Walked out there and back with me",
+   "thank": "I'd walk with you again. Not soon.",
+   "tell": "{who} and I have seen things out there. Ask them about the dogs."
+  }
+ },
+ "events": {
+  "trip_out": {
+   "text": "{what}.",
+   "notable": true
+  },
+  "trip_meet": {
+   "text": "{what}",
+   "notable": false
+  },
+  "trip_back": {
+   "text": "{what}",
+   "notable": true,
+   "recall_both": "{dead} was there the day the others walked back in."
+  }
+ }
+}
