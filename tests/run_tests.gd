@@ -836,6 +836,8 @@ func test_the_screen_is_laid_out_without_overlaps() -> void:
 	for act in Data.god.acts:
 		g.habits[GodMind.situation(act)] = {"value": 0.5, "count": 3, "by": "Somebody"}
 	hud.skip_news()
+	long.god_wrong = {"key": GodMind.situation("snatch"), "stop": Data.god.acts.snatch.stop, "tick": sim.tick}
+	Prayers.open(sim, long, "manners")
 	for page in [[g.id, false], [g.id, true], [long.id, false]]:
 		hud._story_open = page[1]
 		world.look_at_person(page[0])
@@ -1111,6 +1113,48 @@ func test_walls_never_trap_the_hatchling() -> void:
 				var wall := sim._add_building("wall", at(9 + x, y)) # one wall
 				sim.finish_building(wall, first(sim))
 	check(until(sim, 60, func() -> bool: return sim.map.can_reach(sim.god.cell, sim.doorstep())), "it is stuck at %s" % sim.god.cell)
+
+
+func test_a_small_prayer_is_asked_and_granted() -> void:
+	var sim := hatched(3) # nobody has a bed, a stove or a table
+	until(sim, int(sim.day_ticks() * 1.7), func() -> bool: return not sim.small_prayer.is_empty())
+	check(sim.small_prayer.is_empty(), "somebody prayed before two days were up")
+	check(until(sim, int(sim.day_ticks() * 2), func() -> bool: return not sim.small_prayer.is_empty()), "nobody ever prayed")
+	var p: Person = sim.people[sim.small_prayer.who] # who asked
+	check(p.say == sim.small_prayer.words, "it wasn't said aloud")
+	for q in sim.living():
+		check(q == p or not Prayers.open(sim, q, "bed"), "two prayers were open at once")
+	var kind: String = sim.small_prayer.kind # what they asked for
+	sim.small_prayer = {}
+	sim.next_prayer = 0
+	p.asked = []
+	Prayers.open(sim, p, "bed")
+	var bed := sim._add_building("bed", at(-5, 5)) # what they want
+	bed.built = true
+	bed.owner = p.id
+	sim.day_time = 0.4
+	sim._doer.stop(sim, p)
+	Prayers.update(sim)
+	check(sim.small_prayer.is_empty() and p.memories.any(func(m: Dictionary) -> bool: return m.key == "prayer_bed"), "granting %s after %s left no memory" % ["bed", kind])
+
+
+func test_an_ignored_prayer_costs_nothing_and_is_not_repeated() -> void:
+	var sim := hatched(1) # one person with nothing
+	var p := first(sim) # who asks
+	Prayers.open(sim, p, "table")
+	var before := p.memories.size() # what they remember
+	sim.day += Sim.DAYS_PER_SEASON
+	Prayers.update(sim)
+	check(sim.small_prayer.is_empty() and p.memories.size() == before, "being ignored hurt")
+	sim.next_prayer = 0
+	until(sim, int(sim.day_ticks() * 4), func() -> bool: return not sim.small_prayer.is_empty())
+	check(not sim.small_prayer.is_empty() and sim.small_prayer.kind != "table", "asked for %s" % sim.small_prayer.get("kind", "nothing"))
+
+
+func test_every_prayer_has_its_words() -> void:
+	for kind in Data.prayers:
+		for part in ["want", "ask", "thanks", "memory"]:
+			check(not Data.prayers[kind][part].is_empty(), "%s has no %s" % [kind, part])
 
 
 func test_a_careful_player_survives_the_year() -> void:

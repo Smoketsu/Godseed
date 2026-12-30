@@ -76,6 +76,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `traits` | Traits, key -> name, what they do and their words. | none | data/traits.json | editing that file. |
 | `ties` | Reasons people think well or badly of each other, key -> points and words. | none | data/ties.json | editing that file. |
 | `god` | The hatchling: its actions, names, words and what teaches it. | none | data/god.json | editing that file. |
+| `prayers` | Small prayers: what people ask for and in which words. | none | data/prayers.json | editing that file. |
 | `events` | Event templates, key -> text and whether it enters the Chronicle. | none | data/events.json | editing that file. |
 | `lessons` | The egg's lessons in order. | none | data/lessons.json | editing that file. |
 | `tuning` | Tuning variables, key -> start value, limits, unit and meaning. | none | data/tuning.json | editing that file. |
@@ -215,6 +216,10 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `ties` | Why they feel so. Each entry has who (person ID), key (in data/ties.json), count (times), points (opinion moved), until (tick it wears off, 0 for never) and at (tick it last counted). | see each field | one entry for each person and reason | what others do to them, time. |
 | `god_opinion` | What they think of the hatchling. | points | -100 to 100 | what it does to them. |
 | `god_reason` | The last thing it did that changed god_opinion. | none | any text, "" if nothing has | what it does to them. |
+| `god_wrong` | The last wrong it did them: key (situation), stop (what they want it to do) and tick. | see each field | one, or empty | what it does to them. |
+| `god_came` | Tick when it last came to sit, play or share with them. | ticks | 0 upward | what it does to them. |
+| `asked` | Kinds of small prayer they have already said. | none | keys of data/prayers.json | Prayers.open(). |
+| `asked_season` | Season in which they last prayed, counted from the start of the game. | seasons | -1 for never, upward | Prayers.open(). |
 | `help_at` | Tick before which they don't set out to help a friend again. | ticks | 0 upward | setting out. |
 | `priorities` | Work priorities, job key -> level. | none | 1 (first) to 4 (last), 0 for never | the Work panel. |
 | `task` | What they are doing: job, label, steps, at (current step), work (seconds done), held and promised things, ordered. Empty when idle. | see each field | see Brain.task | Brain, Doer, orders. |
@@ -225,6 +230,17 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `break_until` | Tick until which they refuse work after a breakdown. | ticks | 0 upward | very low mood. |
 | `say` | Words in their speech bubble. | none | any text | talking, singing, urgent needs. |
 | `say_until` | Tick at which the speech bubble closes. | ticks | 0 upward | speaking. |
+
+## sim/prayers.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `PATIENCE` | How long a need must go unmet before someone prays. | days | days | Fixed |
+| `REMEMBERED` | How long the memory of a granted prayer lasts. | days | days | Fixed |
+| `JOY` | Mood points that memory adds. | mood points | mood points | Fixed |
+| `WOOD_EACH` | Wood for each person that counts as enough for winter. | pieces | pieces | Fixed |
+| `FOOD_EACH` | Meals and raw food for each person that count as enough. | pieces | pieces | Fixed |
+| `UNLEARNED` | Habit below which the hatchling counts as having learned to stop. | habit value | habit value | Fixed |
 
 ## sim/reports.gd
 
@@ -268,6 +284,10 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `buildings` | Every plan and building, ID -> Building. | none | any number | planning, building, removal. |
 | `egg` | The egg. | none | one | never replaced. |
 | `god` | The hatchling. | none | one, or null while it is still in the egg | hatching. |
+| `small_prayer` | The one small prayer now open: who (person ID), kind, want, words, tick, season and key (what the hatchling should stop, if that is it). | see each field | one, or empty | Prayers. |
+| `next_prayer` | Tick before which nobody prays again. | ticks | 0 upward | a prayer ending. |
+| `last_prayer` | The last thing anyone prayed for, so the next prayer is about something else. | none | any text | Prayers.open(). |
+| `needs_since` | Since when each person has gone without something, "person ID\|kind" -> tick. | ticks | 0 upward | Prayers.update(). |
 | `map` | The tiles. | none | one map in the first game | never replaced. |
 | `held` | Things promised to one person, key -> person ID. Keys are "c" and a tile index, "b" and a building ID, or "egg0" and "egg1". | person ID | any number | tasks starting and ending. |
 | `events` | Event log. Each entry has id, tick, day, kind, who, whom, what, cell, map_id, notable, saw (IDs) and heard (IDs). | see each field | notable events plus ROUTINE_EVENTS others | note(), gossip. |

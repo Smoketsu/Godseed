@@ -382,6 +382,14 @@ func _sit_with_god(sim: Sim, p: Person, share: float) -> int:
 	return DONE if p.task.work > 10.0 else RUNNING
 
 
+## Step ["pray", kind]: asks the hatchling for something, and stays a moment.
+func _do_pray(sim: Sim, p: Person, step: Array) -> int:
+	if p.task.work == 0.0 and not Prayers.open(sim, p, step[1]):
+		return FAILED
+	p.task.work += TICK
+	return DONE if p.task.work > 5.0 else RUNNING
+
+
 ## Step ["feed_god"]: puts down food for the hatchling.
 func _do_feed_god(sim: Sim, p: Person, _step: Array) -> int:
 	var g := sim.god # shorthand

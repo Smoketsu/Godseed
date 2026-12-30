@@ -1,6 +1,6 @@
 # Godseed
 
-Half colony sim, half creature-raising sim. Eight refugees settle beside an egg, and you keep them alive through one year. Then it hatches, and you raise what comes out. This is **Milestone 2, the hatchling**; small prayers are still to come.
+Half colony sim, half creature-raising sim. Eight refugees settle beside an egg, and you keep them alive through one year. Then it hatches, and you raise what comes out. This is **Milestone 2, the hatchling**, small prayers included.
 
 ## Play it
 
@@ -52,6 +52,10 @@ The egg breaks at the first dawn after a winter it was kept warm through, or at 
 - **Trust** makes it obey sooner and own up when it has done wrong. It can't starve because of what it has learned, and it can't die in this version.
 
 `data/god.json` lists its 24 actions with their words. `sim/god_mind.gd` chooses and learns, `sim/god_doer.gd` carries it out and `sim/god.gd` is what it remembers. A report counts how many of your commands went to the hatchling and how many to the colony.
+
+## Small prayers
+
+When someone has gone without something for two days and only you can arrange it, they walk up to the hatchling and ask: a bed, walls, a stove, a table, food, wood for winter, a visit, or better manners. One prayer is open at a time, each person asks at most once a season and never for the same thing twice. It is said aloud, kept in the Chronicle and written in their pop-out. Granting it cheers them for a year. Ignoring it costs nothing. The rules are in `sim/prayers.gd` and the words in `data/prayers.json`.
 
 ## How the code is laid out
 

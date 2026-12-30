@@ -182,7 +182,8 @@
    "copies": {
     "last_food": "who"
    },
-   "naughty": true
+   "naughty": true,
+   "stop": "to stop stealing people's food"
   },
   "give": {
    "name": "Brings food to hungry people",
@@ -320,7 +321,8 @@
    "jobs": [
     "farm"
    ],
-   "naughty": true
+   "naughty": true,
+   "stop": "to leave the fields alone"
   },
   "comfort": {
    "name": "Sits with sad and cold people",
@@ -442,7 +444,8 @@
    "copies": {
     "bed_taken": "whom"
    },
-   "naughty": true
+   "naughty": true,
+   "stop": "to keep out of their bed"
   },
   "sing": {
    "name": "Howls along with the singing",
@@ -555,7 +558,8 @@
     "quarrel": "who",
     "argument": "who"
    },
-   "naughty": true
+   "naughty": true,
+   "stop": "to stop growling at them"
   },
   "invite": {
    "name": "Asks you to play",
