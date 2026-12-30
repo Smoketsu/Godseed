@@ -684,6 +684,79 @@
    },
    "rest": 0.0,
    "pose": "calm"
+  },
+  "fight": {
+   "name": "Fights what threatens the village",
+   "tags": [
+    "fight",
+    "danger",
+    "village",
+    "none"
+   ],
+   "thought": "Mine! Go away!",
+   "label": "Fighting",
+   "deed": "fought {what}",
+   "fit": {
+    "bold": 0.9,
+    "gentle": -0.2
+   },
+   "rest": 0.0,
+   "pose": "angry",
+   "feel": 12,
+   "react": [
+    "Did you see that? Did you see it?",
+    "Good. Good, now get back here.",
+    "It stood its ground. For us."
+   ],
+   "mood": [
+    "{god} fought for us",
+    6
+   ]
+  },
+  "guard": {
+   "name": "Stands over people it loves",
+   "tags": [
+    "guard",
+    "person",
+    "them",
+    "none"
+   ],
+   "thought": "Stay behind me",
+   "label": "Standing guard over somebody",
+   "deed": "stood over {who} until it was safe",
+   "fit": {
+    "gentle": 0.6,
+    "bold": 0.5
+   },
+   "rest": 0.0,
+   "pose": "angry",
+   "feel": 15,
+   "react": [
+    "It wouldn't let anything near me.",
+    "You stayed. You stayed with me.",
+    "I'll never say a word against it again."
+   ],
+   "mood": [
+    "{god} protected me",
+    10
+   ]
+  },
+  "flee": {
+   "name": "Runs from danger",
+   "tags": [
+    "flee",
+    "danger",
+    "self",
+    "none"
+   ],
+   "thought": "Too many teeth",
+   "label": "Running away",
+   "deed": "",
+   "fit": {
+    "bold": -0.8
+   },
+   "rest": 0.0,
+   "pose": "afraid"
   }
  }
 }

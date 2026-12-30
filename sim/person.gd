@@ -72,6 +72,14 @@ var skills: Dictionary = {}
 var passions: Array = []
 ## What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear. Unit: wear is a share. Range: wear 0 (new) to 1 (worn out). Changed by: picking things up, blows, cold days.
 var gear: Dictionary = {}
+## Squad they fight in. Unit: squad number. Range: 0 for none, 1 to Squads.COUNT. Changed by: the player.
+var squad: int = 0
+## Whether they are called up: they do no work, and go and fight where they are told. Unit: none. Range: true or false. Changed by: the player, their death.
+var drafted: bool = false
+## Tile to hold while called up. Unit: tiles. Range: inside the map; Vector3i.MAX to stay where they are, Vector3i.MIN to attack `foe`. Changed by: the player.
+var post: Vector3i = Vector3i.MAX
+## Who they fight now, or last fought. Unit: ID. Range: 0 for nobody, or someone who may be gone. Changed by: blows, the player.
+var foe: int = 0
 ## Tick before which they can't strike again. Unit: ticks. Range: 0 upward. Changed by: striking.
 var strike_at: int = 0
 ## True while they have collapsed: they can't move, eat or refuse anything. Unit: none. Range: true or false. Changed by: condition passing Body.COLLAPSE and Body.GET_UP.

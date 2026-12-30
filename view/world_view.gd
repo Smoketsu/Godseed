@@ -388,6 +388,8 @@ func _draw_person(p: Person) -> void:
 	_actors.draw_circle(at, 4.5, Color(0.08, 0.07, 0.11, 0.35))
 	Art.draw_person(_actors, at, p.look, facing.get(p.id, 0), frame, size)
 	_draw_wounds(p, at)
+	if p.gear.has("weapon") and (p.drafted or job in ["fight", "hunt"]):
+		_actors.draw_texture_rect_region(Art.ATLAS, Rect2(at + Vector2(2, -16 + (3.0 * sin(_clock * 9.0) if job != "drafted" and not walking else 0.0)), Vector2(12, 12)), Art.region(Art.item_place(p.gear.weapon.kind)))
 	if p.carry_count > 0:
 		_actors.draw_texture_rect_region(Art.ATLAS, Rect2(at + Vector2(-5, -11), Vector2(10, 10)), Art.region(Art.item_place(p.carry_kind)))
 

@@ -8,7 +8,7 @@ extends RefCounted
 ##      An item or building may have "pixels" instead of an icon: see Art.PAINT.
 ##   4. For a page in the Village window, write ui/pages/name.gd: a TITLE constant and  static func fill(box, sim, send).
 ##   5. Write tests/systems/name.gd: functions whose names start with "test_" and take the test runner. A function play(sim, bot) there gives
-##      the scripted player's orders for this system each morning.
+##      the scripted player's orders for this system each morning, and react(sim, bot) those it gives when something happens.
 ##
 ## Functions a system may have, where `sim` is the game, `p` a person and `brain` the planner:
 ##   start(sim) -> Dictionary      what to remember in sim.state.name, for a new game or a save from before the system
@@ -17,6 +17,7 @@ extends RefCounted
 ##   dawn(sim)                     as people wake
 ##   new_day(sim), new_season(sim) at midnight, the season after the day
 ##   command(sim, order) -> bool   a player's order that Sim doesn't know; true if it was this system's
+##   first(sim, p, brain) -> Dictionary    a task that goes before everything, even hunger and cold, or empty
 ##   urgent(sim, p, brain) -> Dictionary   a task that goes before rest and work, or empty
 ##   job(sim, p, brain, key) -> Dictionary a task for job `key` from its own data file, or empty
 ##   order_at(sim, p, brain, c) -> Dictionary  a task for a direct order at tile `c`, or empty
@@ -38,7 +39,7 @@ extends RefCounted
 ##   building_lines(sim, b) -> Array  [text, tone] pairs for the panel of finished building `b`
 ##   counts(sim) -> Array          [text, value, hint] lists for the bar at the top
 ##   tools(sim) -> Array           [text, tool, hint] lists for the Orders group of commands. A tool is an order plus "drag": "fill" or "";
-##                                 the order arrives with "cells", the tiles it was used on
+##                                 the order arrives with "cells", the tiles it was used on. With "now" the order is given as soon as the button is pressed
 ##   why_not(sim, tool, c) -> String  why its tool can't be used on tile `c`, or ""
 ## Shared calls, which work now and are filled in by whoever builds the system:
 ##   Sim: add_person(p, c), leave(p), go_away(p), come_back(p, c), residents() (living() leaves out people who are away). Founding.newcomer(sim).
