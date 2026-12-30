@@ -8,6 +8,8 @@ var cabin := Vector3i.MAX
 var size := Vector2i(9, 7)
 ## False for a player who never builds walls or beds. Unit: none. Range: true or false. Changed by: tests.
 var shelter: bool = true
+## False for a player who gives no orders for the systems in Data.SYSTEMS, such as making coats. Unit: none. Range: true or false. Changed by: tests.
+var extras: bool = true
 
 
 ## Tiles of a filled rectangle at `at`, `w` by `h`.
@@ -96,7 +98,8 @@ func play(sim: Sim, until: int, watch: Callable = Callable()) -> void:
 				open(sim)
 			else:
 				morning(sim)
-			systems(sim)
+			if extras:
+				systems(sim)
 			day = sim.day
 		sim.step()
 		if watch.is_valid() and sim.tick % Sim.SLOW == 0:
