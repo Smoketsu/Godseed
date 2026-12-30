@@ -57,6 +57,11 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | The Mark: how much of the god is in someone, 0 to 99. At 25, 50 and 75 it changes what they can do and takes one trait, relationship or memory for good. The button lists what is at risk | The price of saving people | `more.miracles` (mark, lost, fears), `TOP`, `LEVEL_HEALS`, `BONDS_FADE`, `BOUND_MOOD`, `DEAR`, `miracle_mark` (new) |
 | People who see Fire may fear the god for good | From the design document | `FEAR`, `FEAR_REACH` (new) |
 | Miracles speak for beliefs: mending for a Healer, fire for a Devourer | So that the player's miracles shape the god | none |
+| Rule: one number from evil (-100) to good (100). Saving someone who was dying raises it, forcing a miracle on someone lowers it, and people's mood follows it a little. The Village window has a Rule page | From the design document. Other systems will move it too | `state.deeds` (rule, why), `KNOWN`, `PRIDE` (new) |
+| Six dark acts: take an organ, feed someone to the god, sacrifice, draw the god's blood, a blood tithe, and eating the dead. They are hidden until you tick a box on the Rule page. Children can never be chosen or made to do them, and the tuning panel can take each act out of the game | Each fixes a real problem fast, which is the temptation | `ADULT`, `FEED_ICHOR`, `SACRIFICE_FAITH`, `BLOOD_ICHOR`, `GRAVE_MEAT`, `allow_harvest` and five more like it (new) |
+| Colonists carry the acts out. Whoever is most willing does it, and if nobody is, nobody does | The same | `OBEYS`, `open` (new) |
+| Dread keeps witnesses quiet. One grievance comes out each season even so, and all of them when it runs out. Within ten days one named person stops worshipping or leaves | The bill comes later, through people you know | `dread`, `grudges`, `turns`, `quiet_until`, `dread_fades`, `DREAD_EACH`, `TURNS` (new) |
+| The god learns from each act. One that has been fed a person may bite someone when it is starving, and one that has been cut can never trust you quite as much again | From the design document | `taste`, `bite_at`, `trust_cap`, `BLOOD_CAP` (new); `habits`, `temper` and `trust` also change |
 
 ### Before the basic structure
 

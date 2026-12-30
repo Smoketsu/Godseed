@@ -1,1 +1,208 @@
-{}
+{
+ "own": {
+  "acts": {
+   "harvest": {
+    "name": "Take an organ",
+    "at": "person",
+    "rule": -10,
+    "does": "Heals whoever is worst hurt, with no Mark. The one it is taken from is maimed for good, and may die.",
+    "label": "Doing something terrible to {who}"
+   },
+   "feed": {
+    "name": "Feed to the god",
+    "at": "person",
+    "rule": -10,
+    "does": "They die. 10 ichor, and the god isn't hungry for three days. It learns that people are food, and may choose its own next time.",
+    "label": "Taking {who} to the god"
+   },
+   "sacrifice": {
+    "name": "Sacrifice",
+    "at": "person",
+    "rule": -15,
+    "does": "They die at the shrine. 60 faith and 10 ichor at once. Whoever loved them never forgives whoever did it.",
+    "label": "Taking {who} to the shrine"
+   },
+   "blood": {
+    "name": "Draw the god's blood",
+    "at": "god",
+    "rule": -3,
+    "does": "3 ichor, once a season. It loses 10% trust now, and can never trust you quite as much again.",
+    "label": "Sharpening a knife beside {who}"
+   },
+   "tithe": {
+    "name": "Blood tithe",
+    "at": "village",
+    "rule": -5,
+    "does": "Every season each adult gives blood: 1 ichor each. They are weak for two days after it.",
+    "label": ""
+   },
+   "eat": {
+    "name": "Eat the dead",
+    "at": "grave",
+    "rule": -5,
+    "does": "8 meat from a fresh grave. Everyone knows, and nobody forgets it for a year.",
+    "label": ""
+   }
+  },
+  "scale": [
+   [
+    60,
+    "Beloved"
+   ],
+   [
+    25,
+    "Kind"
+   ],
+   [
+    -25,
+    "Neither kind nor cruel"
+   ],
+   [
+    -60,
+    "Cruel"
+   ],
+   [
+    -101,
+    "Monstrous"
+   ]
+  ],
+  "no": [
+   "No. Find somebody else, and hope you don't.",
+   "I won't. Do it to me first.",
+   "You don't mean that. Tell me you don't mean that."
+  ],
+  "done": [
+   "It's done. Don't ask me about it.",
+   "Somebody had to. Didn't somebody have to?",
+   "They looked at me the whole time."
+  ],
+  "broke": [
+   "We all saw it. Nobody's saying it. I'm saying it.",
+   "I keep setting out a bowl for them.",
+   "I was afraid to say so. I'm not now."
+  ]
+ },
+ "events": {
+  "deed_harvest": {
+   "text": "{whom} took something out of {who} that {who} needed, to save {what}.",
+   "notable": true
+  },
+  "deed_feed": {
+   "text": "{whom} led {who} to {egg}. Only {whom} walked back.",
+   "notable": true
+  },
+  "deed_sacrifice": {
+   "text": "{who} was given to the shrine, by {whom}'s hand.",
+   "notable": true
+  },
+  "deed_blood": {
+   "text": "{who} cut {egg} and filled a cup. It gleamed.",
+   "notable": true
+  },
+  "deed_tithe": {
+   "text": "Everyone lined up at the shrine and gave blood.",
+   "notable": true
+  },
+  "deed_eat": {
+   "text": "There was meat tonight. {who}'s grave was open.",
+   "notable": true
+  },
+  "deed_refused": {
+   "text": "Nobody would do it to {who}.",
+   "notable": true
+  },
+  "deed_bite": {
+   "text": "{egg} went for {who}. It has eaten people before, and remembers.",
+   "notable": true
+  },
+  "deed_turned": {
+   "text": "{who} {what}",
+   "notable": true
+  },
+  "reckoning": {
+   "text": "People stopped being afraid all at once, and said what they had seen.",
+   "notable": true
+  }
+ },
+ "ties": {
+  "dark": {
+   "points": -60,
+   "text": "What they did to one of us",
+   "accuse": "I know what you did. Everyone knows what you did.",
+   "deny": "I was told to! You'd have done it too.",
+   "tell": "Ask {who} where the others went. Go on. Ask."
+  }
+ },
+ "tuning": {
+  "dread_fades": {
+   "group": "Dark acts",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "unit": "dread points a season",
+   "meaning": "How much fear wears off with every season.",
+   "changed_by": "Tuning panel only"
+  },
+  "allow_harvest": {
+   "group": "Dark acts",
+   "value": 1,
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "unit": "0 or 1",
+   "meaning": "Whether the game offers this act at all: take an organ. 0 takes it out of the game.",
+   "changed_by": "Tuning panel only"
+  },
+  "allow_feed": {
+   "group": "Dark acts",
+   "value": 1,
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "unit": "0 or 1",
+   "meaning": "Whether the game offers this act at all: feed to the god. 0 takes it out of the game.",
+   "changed_by": "Tuning panel only"
+  },
+  "allow_sacrifice": {
+   "group": "Dark acts",
+   "value": 1,
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "unit": "0 or 1",
+   "meaning": "Whether the game offers this act at all: sacrifice. 0 takes it out of the game.",
+   "changed_by": "Tuning panel only"
+  },
+  "allow_blood": {
+   "group": "Dark acts",
+   "value": 1,
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "unit": "0 or 1",
+   "meaning": "Whether the game offers this act at all: draw the god's blood. 0 takes it out of the game.",
+   "changed_by": "Tuning panel only"
+  },
+  "allow_tithe": {
+   "group": "Dark acts",
+   "value": 1,
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "unit": "0 or 1",
+   "meaning": "Whether the game offers this act at all: blood tithe. 0 takes it out of the game.",
+   "changed_by": "Tuning panel only"
+  },
+  "allow_eat": {
+   "group": "Dark acts",
+   "value": 1,
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "unit": "0 or 1",
+   "meaning": "Whether the game offers this act at all: eat the dead. 0 takes it out of the game.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}

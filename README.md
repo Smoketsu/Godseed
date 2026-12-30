@@ -71,6 +71,12 @@ Faith and ichor pay for eight miracles. Those for one person (Mend, Cleanse, Cal
 
 A miracle on a person leaves **Mark**, which never falls. At 25, 50 and 75 they reach a new level: they get tougher, stop making faith, and lose one trait, relationship or memory for good. The button's hint lists everything they could lose, but not which it will be. People can refuse. The rules are in `sim/systems/miracles.gd` and the numbers in `data/more/miracles.json`.
 
+## Good, evil and dark acts
+
+The Rule page of the Village window shows how good or evil you have been, and why. Tick its box to see the six dark acts. Three need a victim and are buttons under Work on people's cards; the others are on the page.
+
+Colonists carry them out and may refuse. **Dread** keeps those who saw it quiet for a while, but it wears off each season, and when it is gone everything it held back is said at once. Nobody under 16 can be chosen or made to take part. Each act can be turned off in the tuning panel under "Dark acts". The rules are in `sim/systems/deeds.gd`.
+
 ## How the code is laid out
 
 | Folder | Holds |
