@@ -50,6 +50,12 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Belief: each person decides what the god is (Guardian, Devourer, Healer or Judge) from what they see it do, and talk spreads it. Their card's Thoughts tab quotes them | The mystery from the design document: what people believe, the god becomes. The game never says so | `more.belief` (scores, holds), `HOLDS`, `SWAY`, `FORGETS`, `TALK` (new) |
 | Each season someone carves the shrine's idol again to look like the belief that leads. The Village window has an Idol page | So belief can be seen without being explained | `state.belief` (idol, carver, words, history), `LEADS` (new) |
 | A belief that leads for a year changes the god over the next: its looks now, its body for good once it grows. The change fades if the belief stops leading | From the design document | `state.belief` (lead, days, turning, change, fixed), `belief_days`, `SHOWS`, `RELEARN`, `POWER` (new) |
+| Eight miracles that spend faith and ichor. Mend, Cleanse, Calm and Dream are buttons on a person's card; Rain, Quicken, Fire and Shield are in the Orders menu. The Village window has a Miracles page | What worship is for | `state.miracles` (areas, bright, meals, cast), `REACH`, `MENDED`, `BURN`, `RAIN_GROWS`, `MISREAD`, `miracle_cost` (new) |
+| Prices rise by up to half when the god doesn't trust you, and fall by up to a quarter for the miracle that suits what it has become | From the design document | `DISTRUST` (new); `POWER` now takes effect |
+| People awake with little devotion refuse to be touched. You can do it anyway, and they remember it for a year. Nobody who has passed out can refuse | The same | `WILLING`, `DYING_WILLING`, `FORCED`, `SAVED` (new); `god_opinion` and `devotion` also change |
+| The Mark: how much of the god is in someone, 0 to 99. At 25, 50 and 75 it changes what they can do and takes one trait, relationship or memory for good. The button lists what is at risk | The price of saving people | `more.miracles` (mark, lost, fears), `TOP`, `LEVEL_HEALS`, `BONDS_FADE`, `BOUND_MOOD`, `DEAR`, `miracle_mark` (new) |
+| People who see Fire may fear the god for good | From the design document | `FEAR`, `FEAR_REACH` (new) |
+| Miracles speak for beliefs: mending for a Healer, fire for a Devourer | So that the player's miracles shape the god | none |
 
 ### Before the basic structure
 

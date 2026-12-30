@@ -65,6 +65,12 @@ Build a **shrine** (10 wood, 8 stone). Everyone with the Worship job kneels ther
 
 People make up their own minds about what the god is, from what it does near them and from each other. When four in ten agree, the shrine's idol is carved to match at the turn of the season, and if they still agree after a year, the god starts to look the part. The game drops hints and never explains, so expect "something unknown" in the god's pop-out. The rules are in `sim/systems/belief.gd`, and what each event says about the god is in `data/more/belief.json`.
 
+## Miracles and the Mark
+
+Faith and ichor pay for eight miracles. Those for one person (Mend, Cleanse, Calm, Dream) are buttons on that person's card. Those for a place (Rain, Quicken, Fire, Shield) are in the Orders menu (O). They work within 40 tiles of the god or a shrine, from the egg on.
+
+A miracle on a person leaves **Mark**, which never falls. At 25, 50 and 75 they reach a new level: they get tougher, stop making faith, and lose one trait, relationship or memory for good. The button's hint lists everything they could lose, but not which it will be. People can refuse. The rules are in `sim/systems/miracles.gd` and the numbers in `data/more/miracles.json`.
+
 ## How the code is laid out
 
 | Folder | Holds |

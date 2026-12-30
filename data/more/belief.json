@@ -55,6 +55,39 @@
    },
    "wound_bad": {
     "devourer": 0.3
+   },
+   "miracle_mend": {
+    "healer": 1.5
+   },
+   "miracle_cleanse": {
+    "healer": 1.2
+   },
+   "miracle_calm": {
+    "judge": 0.8
+   },
+   "miracle_dream": {
+    "judge": 0.8
+   },
+   "miracle_rain": {
+    "guardian": 0.4,
+    "healer": 0.4
+   },
+   "miracle_quicken": {
+    "healer": 0.8
+   },
+   "miracle_fire": {
+    "devourer": 1.5,
+    "judge": 0.6
+   },
+   "miracle_shield": {
+    "guardian": 2.0
+   },
+   "forced": {
+    "judge": 1.0,
+    "devourer": 1.0
+   },
+   "mark_level": {
+    "devourer": 0.6
    }
   },
   "acts": {
