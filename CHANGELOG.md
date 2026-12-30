@@ -13,6 +13,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | The winter storm comes between a day and a half and three days into winter, and the egg needs warmth over the same share of the longer winter | To fit the longer winter | `storm_start`, `winter_warmth` |
 | Saves from the shorter year still open, at the same season and day of the season | To keep games already started | `SAVE_VERSION` 1 to 2 |
 | Fixed: a loaded game could go differently from the one that was saved, because a tie between two equally near tiles depended on the order they were marked in | Found by the save test. It could also make a report replay differently | none |
+| Fixed: the music notes in songs and the tick on finished lessons showed as boxes in a browser. Added `fonts/symbols.ttf` with just those two | Nate's playtest | none |
 
 ## 0.1.0: Milestone 1, the first colony (2026-12-30)
 
