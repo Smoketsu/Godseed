@@ -76,6 +76,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `allow_tithe` | Whether the game offers this act at all: blood tithe. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `allow_eat` | Whether the game offers this act at all: eat the dead. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `mission_gap` | Days between one new mission and the next. Prayers over life and death come whenever they are needed. | days | 1.0 to 40.0 | 4.0 |
+| `god_age_rate` | How fast the god grows older. 1 is one year older every year. | god years in a year | 0.1 to 20.0 | 1.0 |
+| `village_people` | How many people must live here before Hearth can become Village. | people | 1.0 to 100.0 | 20.0 |
 
 ## sim/brain.gd
 
@@ -593,6 +595,21 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `HATES` | Opinion below which an argument may end in a blow, and below which a hot temper needs less. | opinion points | opinion points | Fixed |
 | `BLOW` | Chance that such an argument does. | share | share | Fixed |
 
+## sim/systems/growing.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `SCALES` | Size it is drawn at, for each size of body. | multiplier | multiplier | Fixed |
+| `APPETITES` | The most people's portions it eats in a day, for each size of body. | portions | portions | Fixed |
+| `PORTION_A_YEAR` | Portions added by each year of age, until its size's limit. | portions a year | portions a year | Fixed |
+| `GREED` | How much more a Devourer eats. | share | share | Fixed |
+| `MENDS_AT` | Age from which it works miracles by itself. | years | years | Fixed |
+| `MENDS_NEAR` | How near someone hurt must be. | tiles | tiles | Fixed |
+| `MENDS_MARK` | Mark its own miracle leaves. | Mark points | Mark points | Fixed |
+| `MENDS_REST` | Time between two of its own miracles. | days | days | Fixed |
+| `MENDS_COST` | Hunger that one costs it. | need points | need points | Fixed |
+| `FESTIVAL` | The mood that the festival leaves. | mood points | mood points | Fixed |
+
 ## sim/systems/happenings.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -938,6 +955,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/government.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/growing.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

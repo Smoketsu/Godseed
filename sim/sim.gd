@@ -600,7 +600,7 @@ func _recall(p: Person, lost: Person) -> String:
 		if event.who == lost.id and template.has("recall"):
 			own[template.recall.format({"dead": lost.name, "what": event.what})] = true
 		elif lost.id in event.saw and event.who != p.id and template.has("recall_both"):
-			shared[template.recall_both.format({"dead": lost.name, "who": being(event.who).name if event.who else ""})] = true
+			shared[template.recall_both.format({"dead": lost.name, "who": being(event.who).name if being(event.who) else ""})] = true
 	if own.size() < 3: # too few to choose among, so wakes would all sound alike
 		own.merge(shared)
 	return own.keys()[rng("social").randi() % own.size()] if not own.is_empty() else "I wish I had known %s better." % lost.name
@@ -675,7 +675,7 @@ func _update_body(p: Person, asleep: bool) -> void:
 	harm += Body.harm(self, p, days)
 	p.condition = minf(1.0, p.condition - harm * days if harm > 0.0 else p.condition + 0.3 * days)
 	if p.condition <= 0.0:
-		_die(p, "hunger" if p.hunger <= 0.0 else ("cold" if p.warmth <= 0.0 else ("a wound that went bad" if p.wounds.any(func(w: Dictionary) -> bool: return w.bad) else "flu" if p.illness.get("sick", 0.0) > 0.7 else p.wounds.reduce(func(why: String, w: Dictionary) -> String: return w.get("by", why), "their wounds"))))
+		_die(p, "hunger" if p.hunger <= 0.0 else ("cold" if p.warmth <= 0.0 else ("a wound that went bad" if p.wounds.any(func(w: Dictionary) -> bool: return w.bad) else "flu" if p.illness.get("sick", 0.0) > 0.7 else "their wounds")))
 		return
 	Body.stand_or_fall(self, p)
 	Ties.fade(self, p)
@@ -687,7 +687,7 @@ func _update_body(p: Person, asleep: bool) -> void:
 		note("break", p)
 		_doer.stop(self, p)
 	var job: String = p.task.get("job", "") # what they are doing now
-	if job != "" and not p.task.get("ordered", false) and job not in ["eat", "sleep", "warm", "down", "heal", "gear", "fight", "flee", "drafted"]:
+	if job != "" and not p.task.get("ordered", false) and job not in ["eat", "sleep", "warm", "down", "heal", "gear"]:
 		if (p.hunger < 0.15 and _brain.food_for(self, p) != null) or (p.warmth < 0.2 and felt < tune.comfort_temp) or p.rest < 0.05:
 			_doer.stop(self, p)
 		elif Body.patient(self, p):
@@ -1068,7 +1068,7 @@ func command(order: Dictionary) -> void:
 			people[order.person].priorities[order.job] = clampi(order.level, 0, 4)
 		"order":
 			var p: Person = people[order.person] # who is being told
-			if p.alive and not p.fallen:
+			if p.alive and not p.fallen and Growing.no_orders(self) == "":
 				_doer.stop(self, p)
 				_brain.obey(self, p, order.cell)
 		"pin":
