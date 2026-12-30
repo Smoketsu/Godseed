@@ -154,9 +154,9 @@ static func choose_work(p: Person) -> void:
 			p.priorities[job] = 1
 
 
-## Why the player can't give direct orders now, or "". A village only takes them in an emergency: someone has collapsed, a storm, or strangers near.
+## Why the player can't give direct orders now, or "". A village only takes them in an emergency: someone has collapsed, a storm, or an enemy on the map.
 static func no_orders(sim: Sim) -> String:
-	if stage(sim) == 0 or sim.storm or sim.living().any(func(p: Person) -> bool: return p.fallen) or sim.creatures.values().any(func(c: Creature) -> bool: return c.party > 0):
+	if stage(sim) == 0 or sim.storm or sim.living().any(func(p: Person) -> bool: return p.fallen) or not Squads.enemies(sim).is_empty():
 		return ""
 	return "A village chooses its own tasks. Direct orders are for emergencies"
 

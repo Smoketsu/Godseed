@@ -13,6 +13,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | The row of colonists scrolls sideways instead of stopping at ten | More people are coming | `_people_scroll` (new) |
 | Items and buildings can carry their own small picture in the data files | To add things without redrawing the picture sheet | `PAINT`, `EXTRA`, `painted` (new) |
 | A colonist's card has their picture, five tabs (Work, Thoughts, Relationships, History, Health), a strip that always shows their health, and one large area for the open tab. Long tabs scroll | Nate's sketch | `TABS`, `TONES`, `CARD_BODY`, `_tab`, `_card_key`, `_card_strip`, `_card_body`, `_dead_shown` (new) |
+| What you read about a piece of ground is plain see-through text in the same corner, with no panel and no × button, and clicks go through it. Click elsewhere to see another tile. Buildings keep their panel, as it has buttons | Nate asked for it | `_close` (new) |
 | More places where a system can join in: every tick, the weather, spoiling, growing, when people go to eat, which jobs they may do, the hatchling's and a building's panels, counts in the top bar, and what must be studied before something can be planned | The village and god threads asked for them | `_counts` (new); `help` (new, in `grow()`); an item or building may have `idea` |
 | Animals and strangers are creatures: they walk and get hurt as people do, but don't live here | Hunting now, wolves and raiders next | `creatures`, `kind`, `party` (new) |
 
@@ -34,6 +35,12 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Ten skills from 0 to 20, with one or two passions each. A person's past and age set where they start. They rise with work and fade when unused, and skilled people work faster. They show on the Work tab, on a Skills page in the Village window and in the hints of the Work window | From the design document; it also makes a death cost more | `skills`, `passions`, `skill_rate` (0.5 levels a minute), `skill_fade` (0.05 a day), `TOP`, `PLAIN`, `PACE`, `KEPT`, `MASTERIES` (new) |
 | Good crafters make spears and coats that last longer, good healers leave fewer infections, and good fighters hit more often | So that who does a job matters | `PLAIN_WORK`, `SKILL_WORK`, `SKILL_CARE`, `PRACTICE` (new); a stack of gear uses `fresh` for the life left in it |
 | The dead leave their spear and coat for others | They were lost before | `gear` |
+| Wolves come every autumn and winter, after howling the evening before. They go for food left outdoors, the hatchling and anyone alone, don't open doors, and leave when hurt, full or bored. Two come in the first year, and one more each year | Nate: the colony "needs to be beset by outside challenges" | `wolves` (tuning), `hostile`, `beast`, `FULL`, `BITE`, `BITE_TIME`, `PROWL`, `DUSK`, `BEATEN` (new) |
+| Three squads. Put people in them on the Squads page of the Village window or the Work tab of their card. Under Orders (O), send a squad to a tile or at an enemy, or call it up and stand it down. Someone called up can also be sent with a right-click | From the design document | `squad`, `drafted`, `post`, `foe`, `COUNT` (new); tools may have `now` |
+| People nobody called up fight back if armed and well, and otherwise get indoors | So that a fight isn't lost while you look elsewhere | `NOTICE`, `WAKES`, `SHAKEN`, `CHASE`, `BUSY` (new) |
+| The hatchling decides for itself to fight, stand over someone it loves or run, by its temper and what you praised. It can be hurt and treated, but it can't die yet | From the design document | `fight`, `guard`, `flee` (new actions); `condition` and `safety` fall when it is hit |
+| The game drops to normal speed when an attack begins. After an attack that kills, the next pack stays away for a season | So a fight is seen, and a bad one doesn't end the game | `alarm`, `mercy`, `howled` (new, in `state.squads`) |
+| Fixed: a wake stopped with an error when a friend remembered the hatching with the dead | Found by the village thread in bot games | none |
 
 ### The basic structure: village and world
 
@@ -68,7 +75,6 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | The god gets older, and its body grows once enough people live here: horse-sized at 6 with 20 people, house-sized at 10 with 35. It is drawn larger, eats more, makes more ichor and learns more slowly. A belief that shows when it grows becomes permanent | From the design document | `state.growing` (size, lived), `SCALES`, `APPETITES`, `PORTION_A_YEAR`, `GREED`, `god_age_rate` (new); food given to the god is divided by its appetite |
 | From age 6 the god heals someone near it now and then, by itself. It never does so against their will or into a new level of the Mark | The same | `mend_at`, `MENDS_AT`, `MENDS_MARK`, `MENDS_REST`, `MENDS_COST` (new) |
 | Hearth can become Village when you choose, with 20 people, a shrine and a god aged 6. Everyone then puts the work they love first, and takes direct orders only in an emergency. The Village window has a Growth page | The second of the four stages | `stage`, `village_people`, `FESTIVAL` (new); `priorities` also change |
-| Fixed: a wake stopped with an error when the dead and a guest had both seen something the god did, such as hatching | Found in bot games with many deaths | none |
 
 ### Before the basic structure
 

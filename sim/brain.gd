@@ -31,9 +31,9 @@ static func task(job: String, label: String, steps: Array, keys: Array = [], pro
 
 ## Gives idle person `p` something to do in `sim`: urgent needs first, then the hour, then work.
 func think(sim: Sim, p: Person) -> void:
-	var plan := {} # the task chosen
+	var plan := Systems.first_task("first", [sim, p, self]) # the task chosen; danger comes before anything else
 	var hungry := (0.2 if sim.is_night() else 0.42) * Systems.times("hungry_at", [sim, p]) # eat when hunger falls below this
-	if p.hunger < hungry:
+	if plan.is_empty() and p.hunger < hungry:
 		plan = _eat(sim, p)
 	if plan.is_empty() and p.warmth < 0.35 and sim.temp_at(p.cell) < sim.tune.comfort_temp + 4.0:
 		plan = _warm(sim, p)
@@ -548,6 +548,9 @@ func _job_clean(sim: Sim, p: Person) -> Dictionary:
 ## Direct order: `p` does whatever suits tile `c` right now, or walks there.
 func obey(sim: Sim, p: Person, c: Vector3i) -> void:
 	if not WorldMap.inside(c):
+		return
+	if p.drafted:
+		Squads.command(sim, {"do": "march", "people": [p.id], "cells": [c]})
 		return
 	var plan := _order_at(sim, p, c) # what was asked for
 	if plan.is_empty():

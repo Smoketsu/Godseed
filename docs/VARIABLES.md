@@ -49,6 +49,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `wear_rate` | How fast spears and coats wear out. | multiplier | 0.0 to 5.0 | 1.0 |
 | `skill_rate` | How fast a beginner's skill rises with use. It slows as they get better. | levels per minute | 0.0 to 5.0 | 0.5 |
 | `skill_fade` | How much a skill fades each day once it hasn't been used for five days. | levels per day | 0.0 to 1.0 | 0.05 |
+| `wolves` | How many wolves come in autumn and winter. 0 for none. | multiplier | 0.0 to 5.0 | 1.0 |
 | `newcomer_rate` | Chance that people come and ask to stay in a season, outside winter and from the second year. It falls to nothing between 12 and 20 people. | chance per season | 0.0 to 1.0 | 0.85 |
 | `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
 | `faith_cap` | Most faith the shrine holds. | faith | 30.0 to 1000.0 | 120.0 |
@@ -66,6 +67,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `allow_blood` | Whether the game offers this act at all: draw the god's blood. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `allow_tithe` | Whether the game offers this act at all: blood tithe. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `allow_eat` | Whether the game offers this act at all: eat the dead. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
+| `mission_gap` | Days between one new mission and the next. Prayers over life and death come whenever they are needed. | days | 1.0 to 40.0 | 4.0 |
+| `god_age_rate` | How fast the god grows older. 1 is one year older every year. | god years in a year | 0.1 to 20.0 | 1.0 |
+| `village_people` | How many people must live here before Hearth can become Village. | people | 1.0 to 100.0 | 20.0 |
 
 ## sim/brain.gd
 
@@ -260,6 +264,10 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `skills` | What they are good at, key -> "level" and the day it was last "used". | levels, days | level 0 to 20; empty for creatures | Skills.give(), work, time. |
 | `passions` | Skills they learn twice as fast. | skill keys | 1 or 2 of them | Skills.give(). |
 | `gear` | What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear. | wear is a share | wear 0 (new) to 1 (worn out) | picking things up, blows, cold days. |
+| `squad` | Squad they fight in. | squad number | 0 for none, 1 to Squads.COUNT | the player. |
+| `drafted` | Whether they are called up: they do no work, and go and fight where they are told. | none | true or false | the player, their death. |
+| `post` | Tile to hold while called up. | tiles | inside the map; Vector3i.MAX to stay where they are, Vector3i.MIN to attack `foe` | the player. |
+| `foe` | Who they fight now, or last fought. | ID | 0 for nobody, or someone who may be gone | blows, the player. |
 | `strike_at` | Tick before which they can't strike again. | ticks | 0 upward | striking. |
 | `fallen` | True while they have collapsed: they can't move, eat or refuse anything. | none | true or false | condition passing Body.COLLAPSE and Body.GET_UP. |
 | `memories` | Recent memories that move mood: key, text, value (mood points) and until (tick). | see each field | value -30 to 30 | events; each fades when its time is up. |
@@ -515,6 +523,21 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `PRIDE` | What that does to their mood. | mood points | mood points | Fixed |
 | `KEPT` | Most entries kept in "why". | entries | entries | Fixed |
 
+## sim/systems/growing.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `SCALES` | Size it is drawn at, for each size of body. | multiplier | multiplier | Fixed |
+| `APPETITES` | The most people's portions it eats in a day, for each size of body. | portions | portions | Fixed |
+| `PORTION_A_YEAR` | Portions added by each year of age, until its size's limit. | portions a year | portions a year | Fixed |
+| `GREED` | How much more a Devourer eats. | share | share | Fixed |
+| `MENDS_AT` | Age from which it works miracles by itself. | years | years | Fixed |
+| `MENDS_NEAR` | How near someone hurt must be. | tiles | tiles | Fixed |
+| `MENDS_MARK` | Mark its own miracle leaves. | Mark points | Mark points | Fixed |
+| `MENDS_REST` | Time between two of its own miracles. | days | days | Fixed |
+| `MENDS_COST` | Hunger that one costs it. | need points | need points | Fixed |
+| `FESTIVAL` | The mood that the festival leaves. | mood points | mood points | Fixed |
+
 ## sim/systems/migrants.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -549,6 +572,20 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `DEAR` | Opinion above which a relationship can be taken by the Mark. | opinion points | opinion points | Fixed |
 | `FEAR_REACH` | How near the god someone who fears it is uneasy. | tiles | tiles | Fixed |
 
+## sim/systems/missions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `MOST` | The most missions open at once. | missions | missions | Fixed |
+| `PLEAD` | Health below which someone who loves them prays for a life. | share | share | Fixed |
+| `SAVED` | Health at which that prayer is answered. | share | share | Fixed |
+| `LOVES` | Opinion from which someone prays for another. | opinion points | opinion points | Fixed |
+| `VIAL` | Ichor in a vial. | ichor | ichor | Fixed |
+| `HURT` | Chance that someone sent away comes back hurt. | share | share | Fixed |
+| `EDGE` | How near the edge of the map the god must get to see over it. | tiles | tiles | Fixed |
+| `SHOWN` | Trust won by showing the god what it wants to see. | share | share | Fixed |
+| `ADULT` | Age from which someone can be sent away alone. | years | years | Fixed |
+
 ## sim/systems/skills.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -563,6 +600,19 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
+| `COUNT` | Squads there can be. |  |  | Fixed |
+| `ADULT` | Age from which people may fight. | years | years | Fixed |
+| `NOTICE` | How near an enemy must be before people act on it. | tiles | tiles | Fixed |
+| `WAKES` | How near it must be to wake sleepers. | tiles | tiles | Fixed |
+| `SHAKEN` | Health below which people who weren't called up run instead of fighting. | share | share | Fixed |
+| `BEATEN` | Health below which a creature gives up and leaves. | share | share | Fixed |
+| `CHASE` | Longest that anyone chases one enemy before looking around again. | seconds | seconds | Fixed |
+| `FULL` | Food pieces a wolf eats before it has had enough. | pieces | pieces | Fixed |
+| `BITE` | Pieces it eats at a time, and how long that takes. | pieces, seconds | pieces, seconds | Fixed |
+| `BITE_TIME` | See BITE. | seconds | seconds | Fixed |
+| `PROWL` | How long wolves stay. | days | days | Fixed |
+| `DUSK` | Time of day at which wolves come, and howl the evening before. | share of the day | share of the day | Fixed |
+| `BUSY` | Tasks that a new enemy doesn't interrupt. |  |  | Fixed |
 | `FISTS` | What someone fights with when they have no weapon. |  |  | Fixed |
 | `PRACTICE` | What one blow teaches, as if it were this much work. | seconds | seconds | Fixed |
 | `SHOCK` | Health lost at once to a blow, beside what bleeding costs later. | share of the wound's size | share of the wound's size | Fixed |
@@ -709,6 +759,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_people_scroll` | Lets the row of colonists scroll sideways when more live here than fit. | none | one | never. |
 | `_inspector` | Holds the inspector's contents. | none | one | _inspect(). |
 | `_inspector_frame` | Frame of the inspector, hidden when nothing is picked. | none | one | _inspect(). |
+| `_close` | Its close button. | none | one, hidden while the panel only tells about the ground | _show_plain(). |
 | `_lessons` | Lessons and warnings. | none | one | _show_lessons(). |
 | `_lessons_frame` | Frame of the lessons and warnings. | none | one | _show_lessons(). |
 | `_tools` | Second row of tools. | none | one | _open_tools(). |
@@ -776,6 +827,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
+## ui/pages/growing.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
 ## ui/pages/migrants.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -788,7 +845,19 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
+## ui/pages/missions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
 ## ui/pages/skills.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/squads.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

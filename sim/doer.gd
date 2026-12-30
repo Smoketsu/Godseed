@@ -99,7 +99,7 @@ func _walk(sim: Sim, p: Person, step: Array) -> int:
 		var length := minf(1.42, WorldMap.distance(p.cell, next)) if next.z == p.cell.z else 1.0 # how far it is
 		if p.move < length:
 			break
-		if not sim.map.can_stand(next):
+		if not sim.map.can_stand(next) or (p is Creature and Data.creatures[p.kind].has("beast") and sim.map.sealed[WorldMap.index(next)]): # beasts don't open doors
 			p.path = []
 			p.move = 0.0
 			return RUNNING
