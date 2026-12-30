@@ -6,6 +6,10 @@ extends RefCounted
 ## The theme for the whole interface.
 static func theme() -> Theme:
 	var out := Theme.new() # the theme
+	var font := FontVariation.new() # the engine's own font, plus the symbols it lacks; a browser has no other fonts to fall back on
+	font.base_font = ThemeDB.fallback_font
+	font.fallbacks = [preload("res://fonts/symbols.ttf")]
+	out.default_font = font
 	out.default_font_size = 14
 	out.set_stylebox("panel", "PanelContainer", box(Color(Art.NIGHT, 0.94), Art.INK, 10))
 	out.set_stylebox("normal", "Button", box(Color("3b3a52"), Color("55546e"), 6))

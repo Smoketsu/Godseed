@@ -43,6 +43,7 @@ A report is a folder holding `report.txt` (your note, everyone's state, tuning c
 | `data/` | Content: items, buildings, jobs, people, events, lessons and tuning values |
 | `tests/` | Automatic tests, a scripted player and a speed test |
 | `tools/make_art.py` | Draws all the pixel art from one palette ([reference sheet](docs/art_reference.png)) |
+| `fonts/` | Two symbols the engine's font lacks |
 | `docs/VARIABLES.md` | Every variable: meaning, unit, range and what changes it |
 
 Everything the player does goes through `Sim.command()`. That is what makes saves, reports and replays exact.

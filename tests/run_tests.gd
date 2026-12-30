@@ -358,6 +358,17 @@ func test_report_replays_exactly() -> void:
 	DirAccess.remove_absolute(folder)
 
 
+func test_every_symbol_can_be_drawn() -> void:
+	var fonts: Array = [Look.theme().default_font.base_font] + Look.theme().default_font.fallbacks # everything a browser has to draw with
+	for folder in ["sim", "view", "ui", "data"]:
+		for file in DirAccess.get_files_at("res://" + folder):
+			if file.get_extension() not in ["gd", "json"]:
+				continue
+			for letter in FileAccess.get_file_as_string("res://%s/%s" % [folder, file]):
+				if letter.unicode_at(0) > 126:
+					check(fonts.any(func(font: Font) -> bool: return font.has_char(letter.unicode_at(0))), "%s in %s is in no font" % [letter, file])
+
+
 ## The highlight, names and counts are drawn with to_screen(), so it must agree with the mouse at every window size.
 func test_highlight_matches_the_mouse_at_any_window_size() -> void:
 	var old_size := root.size # window size to put back
