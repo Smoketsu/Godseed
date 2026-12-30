@@ -93,7 +93,7 @@ static func hurt(sim: Sim, p: Person, kind: String, key: String, size: float, ca
 	p.wounds.append({"part": key, "kind": kind, "size": size, "worst": size, "bleeding": 1.0, "care": 0.0, "bad": false})
 	if cause:
 		sim.note("hurt", p, null, cause.format({"part": Data.more.body.own.parts[key].name}))
-	if not p.fallen:
+	if not p.fallen and not p is God:
 		p.speak(Data.more.body.own.ouch[sim.rng("body").randi() % Data.more.body.own.ouch.size()], sim.tick + 45)
 
 
@@ -206,10 +206,10 @@ static func person_lines(_sim: Sim, p: Person, tab: String) -> Array:
 
 ## Step ["treat", person ID]: sees to someone. They stop what they are doing for it. `step` is the step.
 static func do_treat(sim: Sim, p: Person, step: Array) -> int:
-	var q: Person = sim.people[step[1]] # who is hurt
+	var q := sim.being(step[1]) # who is hurt
 	if not q.here() or not untreated(q) or q.cell.z != p.cell.z or WorldMap.distance(p.cell, q.cell) > 2.5:
 		return Doer.FAILED
-	if q != p and q.awake() and q.task.get("job", "") not in ["rest", "heal"]:
+	if q != p and not q is God and q.awake() and q.task.get("job", "") not in ["rest", "heal"]:
 		sim._doer.stop(sim, q)
 		sim._brain.begin(sim, q, Brain.task("rest", "Being looked after", [["wait", TREAT_TIME * 2.0]]))
 	if not sim._doer._work(sim, p, TREAT_TIME):
@@ -274,7 +274,7 @@ static func need(sim: Sim, q: Person) -> String:
 static func patient(sim: Sim, p: Person) -> Person:
 	if p.fallen or p.priorities.get("heal", 0) == 0:
 		return null
-	for q in sim.living():
+	for q in sim.beings():
 		if (q.wounds.is_empty() and q.illness.is_empty() and not q.fallen) or sim.held.has("t%d" % q.id) or need(sim, q) == "" or (q == p and not untreated(q)):
 			continue
 		var cost := func(r: Person) -> float: return WorldMap.distance(r.cell, q.cell) + (200.0 if r == q else (100.0 if needs_bed(r) else 0.0)) # how poorly placed someone is to help
@@ -357,6 +357,9 @@ static func treat(sim: Sim, medic: Person, p: Person) -> void:
 	if wounded and sim.god == null:
 		sim._learn("wound")
 	if medic == p:
+		return
+	if p is God:
+		p.opinion[medic.id] = mini(100, p.opinion.get(medic.id, 0) + 10)
 		return
 	Ties.feel(sim, p, medic, "tended")
 	medic.speak(Data.more.body.own.treat[sim.rng("body").randi() % Data.more.body.own.treat.size()], sim.tick + 45)

@@ -87,6 +87,15 @@ func systems(sim: Sim) -> void:
 				group.play(sim, self)
 
 
+## Gives each system's orders for this moment in `sim`, from react() in its test file, as a player who watches would.
+func react(sim: Sim) -> void:
+	for name in Data.SYSTEMS:
+		if ResourceLoader.exists("res://tests/systems/%s.gd" % name):
+			var group: Object = load("res://tests/systems/%s.gd" % name).new() # its tests
+			if group.has_method("react"):
+				group.react(sim, self)
+
+
 ## Plays `sim` until day `until`. `watch` (sim -> void) is called once each slow update.
 func play(sim: Sim, until: int, watch: Callable = Callable()) -> void:
 	var day := -1 # last day orders were given
@@ -99,5 +108,7 @@ func play(sim: Sim, until: int, watch: Callable = Callable()) -> void:
 			systems(sim)
 			day = sim.day
 		sim.step()
+		if sim.tick % (Sim.SLOW * 5) == 0:
+			react(sim)
 		if watch.is_valid() and sim.tick % Sim.SLOW == 0:
 			watch.call(sim)

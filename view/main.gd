@@ -109,6 +109,8 @@ func _tick() -> void:
 			hud.tell("The replay matches the report exactly. You can play on from here." if same else "The replay ended differently. The game's rules have probably changed since the report.")
 		return
 	sim.step()
+	if sim.state.squads.alarm == sim.tick and speed > 1: # an attack begins
+		set_speed(1)
 	if sim.day != checked_day:
 		_morning()
 

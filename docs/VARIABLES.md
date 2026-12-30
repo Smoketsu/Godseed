@@ -49,6 +49,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `wear_rate` | How fast spears and coats wear out. | multiplier | 0.0 to 5.0 | 1.0 |
 | `skill_rate` | How fast a beginner's skill rises with use. It slows as they get better. | levels per minute | 0.0 to 5.0 | 0.5 |
 | `skill_fade` | How much a skill fades each day once it hasn't been used for five days. | levels per day | 0.0 to 1.0 | 0.05 |
+| `wolves` | How many wolves come in autumn and winter. 0 for none. | multiplier | 0.0 to 5.0 | 1.0 |
 
 ## sim/brain.gd
 
@@ -243,6 +244,10 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `skills` | What they are good at, key -> "level" and the day it was last "used". | levels, days | level 0 to 20; empty for creatures | Skills.give(), work, time. |
 | `passions` | Skills they learn twice as fast. | skill keys | 1 or 2 of them | Skills.give(). |
 | `gear` | What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear. | wear is a share | wear 0 (new) to 1 (worn out) | picking things up, blows, cold days. |
+| `squad` | Squad they fight in. | squad number | 0 for none, 1 to Squads.COUNT | the player. |
+| `drafted` | Whether they are called up: they do no work, and go and fight where they are told. | none | true or false | the player, their death. |
+| `post` | Tile to hold while called up. | tiles | inside the map; Vector3i.MAX to stay where they are, Vector3i.MIN to attack `foe` | the player. |
+| `foe` | Who they fight now, or last fought. | ID | 0 for nobody, or someone who may be gone | blows, the player. |
 | `strike_at` | Tick before which they can't strike again. | ticks | 0 upward | striking. |
 | `fallen` | True while they have collapsed: they can't move, eat or refuse anything. | none | true or false | condition passing Body.COLLAPSE and Body.GET_UP. |
 | `memories` | Recent memories that move mood: key, text, value (mood points) and until (tick). | see each field | value -30 to 30 | events; each fades when its time is up. |
@@ -470,6 +475,18 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
+| `COUNT` | Squads there can be. |  |  | Fixed |
+| `NOTICE` | How near an enemy must be before people act on it. | tiles | tiles | Fixed |
+| `WAKES` | How near it must be to wake sleepers. | tiles | tiles | Fixed |
+| `SHAKEN` | Health below which people who weren't called up run instead of fighting. | share | share | Fixed |
+| `BEATEN` | Health below which a creature gives up and leaves. | share | share | Fixed |
+| `CHASE` | Longest that anyone chases one enemy before looking around again. | seconds | seconds | Fixed |
+| `FULL` | Food pieces a wolf eats before it has had enough. | pieces | pieces | Fixed |
+| `BITE` | Pieces it eats at a time, and how long that takes. | pieces, seconds | pieces, seconds | Fixed |
+| `BITE_TIME` | See BITE. | seconds | seconds | Fixed |
+| `PROWL` | How long wolves stay. | days | days | Fixed |
+| `DUSK` | Time of day at which wolves come, and howl the evening before. | share of the day | share of the day | Fixed |
+| `BUSY` | Tasks that a new enemy doesn't interrupt. |  |  | Fixed |
 | `FISTS` | What someone fights with when they have no weapon. |  |  | Fixed |
 | `PRACTICE` | What one blow teaches, as if it were this much work. | seconds | seconds | Fixed |
 | `SHOCK` | Health lost at once to a blow, beside what bleeding costs later. | share of the wound's size | share of the wound's size | Fixed |
@@ -662,6 +679,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/skills.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/squads.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

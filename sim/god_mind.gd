@@ -123,7 +123,7 @@ static func _update_slowly(sim: Sim, g: God) -> void:
 	elif sim.tick % (Sim.SLOW * 15) == 0:
 		_copy_work(sim, g, keeper)
 	var act: String = g.doing.get("act", "") # what it is doing
-	if not g.task.is_empty() and not g.task.ordered and act != "cower" and (g.safety < 0.3 or (g.hunger < STARVING and act not in ["eat_store", "snatch"] and sim._brain.food_for(sim, g))):
+	if not g.task.is_empty() and not g.task.ordered and act not in ["cower", "flee", "fight", "guard"] and (g.safety < 0.3 or (g.hunger < STARVING and act not in ["eat_store", "snatch"] and sim._brain.food_for(sim, g))):
 		sim._god_doer.stop(sim, g)
 		g.think_at = sim.tick
 
@@ -162,7 +162,7 @@ static func think(sim: Sim, g: God) -> void:
 	var best := {} # best chance so far
 	var best_score := LEAST # its score
 	for act in Data.god.acts:
-		if sim.tick < g.act_at.get(act, 0) or (g.hunger < STARVING and act not in ["eat_store", "snatch", "cower"]):
+		if sim.tick < g.act_at.get(act, 0) or (g.hunger < STARVING and act not in ["eat_store", "snatch", "cower", "flee"]):
 			continue
 		var option: Dictionary = mind.call("_try_" + act, sim, g) if act not in ["fetch", "come"] else {} # a chance to do it
 		if option.is_empty():
@@ -171,7 +171,7 @@ static func think(sim: Sim, g: God) -> void:
 		option.key = situation(act, option.get("object", ""))
 		var parts := weigh(g, option) # what speaks for it
 		var score: float = parts.need + parts.habit + parts.temper + stream.randf() * CHANCE # how much it wants to
-		if g.hunger < STARVING and act != "cower":
+		if g.hunger < STARVING and act not in ["cower", "flee"]:
 			score = 2.0 + parts.habit # what it learned only decides where the food comes from
 		if score > best_score:
 			best = option
@@ -368,9 +368,9 @@ static func pose(sim: Sim) -> String:
 	var act: String = g.doing.get("act", "") if not g.task.is_empty() else "" # what it is doing
 	if act.begins_with("sleep_") and g.path.is_empty():
 		return "asleep"
-	if act == "cower" or g.safety < 0.4:
+	if act in ["cower", "flee"] or (g.safety < 0.4 and act not in ["fight", "guard"]):
 		return "afraid"
-	if act in ["growl", "howl"]:
+	if act in ["growl", "howl", "fight", "guard"]:
 		return Data.god.acts[act].pose
 	if sim.tick < g.guilty_until or act in ["own_up", "slink"]:
 		return "guilty"
@@ -695,6 +695,24 @@ static func _try_grave(sim: Sim, g: God) -> Dictionary:
 ## Frightened.
 static func _try_cower(sim: Sim, g: God) -> Dictionary:
 	return {} if g.safety > 0.35 else {"urge": 1.2 - g.safety, "steps": [["go", _near(sim, sim.being(g.caretaker), g)], ["stay", 5]]}
+
+
+## An enemy is near, and it is well enough to fight.
+static func _try_fight(sim: Sim, g: God) -> Dictionary:
+	var c := Squads.threat(sim, g.cell, Squads.NOTICE * 1.5) if g.condition > Squads.SHAKEN else null # who
+	return {} if c == null or not sim.map.can_reach(g.cell, c.cell) else {"urge": 0.8, "steps": [["fight", c.id], ["deed", Data.creatures[c.kind].one]]}
+
+
+## An enemy is near someone it is fond of.
+static func _try_guard(sim: Sim, g: God) -> Dictionary:
+	var p := _nearest(sim, g, 15.0, func(q: Person) -> bool: return g.opinion.get(q.id, 0) >= LOVED and Squads.threat(sim, q.cell, Squads.NOTICE) != null) if g.condition > Squads.SHAKEN and not Squads.enemies(sim).is_empty() else null # who
+	return {} if p == null else {"urge": 0.8 + g.opinion[p.id] / 500.0, "who": p, "object": "p%d" % p.id, "steps": [["meet", p.id], ["guard", p.id], ["deed"]]}
+
+
+## An enemy is near. Badly hurt, it always runs.
+static func _try_flee(sim: Sim, g: God) -> Dictionary:
+	var c := Squads.threat(sim, g.cell, Squads.NOTICE) # who from
+	return {} if c == null else {"urge": 0.8 if g.condition > Squads.SHAKEN else 3.0, "steps": [["go", Squads.refuge(sim, g, c)], ["stay", 3]]}
 
 
 ## Did wrong, knows it, and trusts the player with it.
