@@ -33,6 +33,9 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 | Change | Why | Variables affected |
 |---|---|---|
+| Worship: a shrine to build, and a Worship job that takes everyone there once a day. Only people who are still their own make faith, scaled by their share of the village. The first shrine opens with enough for one Mend | Miracles will spend faith | `state.worship` (faith, ichor, opened, today, yesterday), `more.worship` (devotion, day), `faith_rate`, `faith_cap`, `first_faith`, `FREE`, `VISIT`, `DRIFT`, `GRANTED` (new) |
+| One visit makes up to 0.5 faith, not the 0.2 in the design document | That number was for 50 people. Eight would have needed two years for one Mend; bot games now make about 30 a year | `faith_rate` |
+| A well-fed god leaves ichor at the shrine, half a point a day | Miracles will spend ichor, so its meals compete with the village's | `ichor_per_day`, `ichor_cap`, `first_ichor`, `FED` (new) |
 
 ### Before the basic structure
 

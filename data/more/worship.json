@@ -1,1 +1,126 @@
-{}
+{
+ "own": {
+  "lines": [
+   "If you can hear this, good morning.",
+   "I don't know the words. I'll hum.",
+   "We're still here. Are you?",
+   "Same as yesterday, please.",
+   "Thank you for the fire. And the rest of it."
+  ]
+ },
+ "buildings": {
+  "shrine": {
+   "name": "Shrine",
+   "cost": {
+    "wood": 10,
+    "stone": 8
+   },
+   "work": 14,
+   "desc": "People worship here once a day and make faith. A well-fed god leaves ichor here. Miracles need both. One is enough.",
+   "solid": true,
+   "shrine": true,
+   "pixels": [
+    "................",
+    ".......yy.......",
+    "......kppk......",
+    ".....kppsnk.....",
+    ".....kpsssk.....",
+    ".....kppssk.....",
+    ".....kpsspk.....",
+    ".....kppssk.....",
+    "....kkppsskk....",
+    "...kppppsssnk...",
+    "...ksssssssnk...",
+    "..kkkkkkkkkkkk..",
+    ".kppbbbbbbppsnk.",
+    ".kpsssssssssnnk.",
+    ".kssnnnnnnnnnnk.",
+    ".kkkkkkkkkkkkkk."
+   ]
+  }
+ },
+ "jobs": {
+  "worship": {
+   "name": "Worship",
+   "desc": "Visits the shrine once a day and makes faith, which miracles spend. It takes a moment"
+  }
+ },
+ "events": {
+  "shrine_open": {
+   "text": "The shrine was finished. Something in it answered, very quietly.",
+   "notable": true,
+   "recall_both": "{dead} and I were there when the shrine first answered."
+  },
+  "worship_first": {
+   "text": "{who} was the first to kneel at the shrine.",
+   "notable": true,
+   "recall": "{dead} knelt at the shrine before any of us dared."
+  },
+  "worship": {
+   "text": "{who} worshipped at the shrine.",
+   "notable": false
+  }
+ },
+ "tuning": {
+  "faith_rate": {
+   "group": "Worship",
+   "value": 0.5,
+   "min": 0,
+   "max": 5,
+   "step": 0.05,
+   "unit": "faith per visit",
+   "meaning": "Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50.",
+   "changed_by": "Tuning panel only"
+  },
+  "faith_cap": {
+   "group": "Worship",
+   "value": 120,
+   "min": 30,
+   "max": 1000,
+   "step": 10,
+   "unit": "faith",
+   "meaning": "Most faith the shrine holds.",
+   "changed_by": "Tuning panel only"
+  },
+  "ichor_per_day": {
+   "group": "Worship",
+   "value": 0.5,
+   "min": 0,
+   "max": 10,
+   "step": 0.1,
+   "unit": "ichor per day",
+   "meaning": "Ichor a well-fed, dog-sized god makes in a day once there is a shrine.",
+   "changed_by": "Tuning panel only"
+  },
+  "ichor_cap": {
+   "group": "Worship",
+   "value": 40,
+   "min": 5,
+   "max": 500,
+   "step": 5,
+   "unit": "ichor",
+   "meaning": "Most ichor the shrine holds.",
+   "changed_by": "Tuning panel only"
+  },
+  "first_faith": {
+   "group": "Worship",
+   "value": 30,
+   "min": 0,
+   "max": 200,
+   "step": 5,
+   "unit": "faith",
+   "meaning": "Faith in the first shrine when it is finished: enough for one Mend.",
+   "changed_by": "Tuning panel only"
+  },
+  "first_ichor": {
+   "group": "Worship",
+   "value": 5,
+   "min": 0,
+   "max": 50,
+   "step": 1,
+   "unit": "ichor",
+   "meaning": "Ichor in the first shrine when it is finished: enough for one Mend.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}

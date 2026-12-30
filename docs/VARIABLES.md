@@ -45,6 +45,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `infection_rate` | Chance that a large, untreated wound goes bad in a day. Small and treated wounds are safer. | chance per day | 0.0 to 5.0 | 0.8 |
 | `flu_rate` | How often flu arrives and how easily it spreads. 0 turns it off. | multiplier | 0.0 to 5.0 | 1.0 |
 | `tree_reseed` | Chance each day that a tree seeds a new one on open ground beside it. | chance per day | 0.0 to 1.0 | 0.01 |
+| `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
+| `faith_cap` | Most faith the shrine holds. | faith | 30.0 to 1000.0 | 120.0 |
+| `ichor_per_day` | Ichor a well-fed, dog-sized god makes in a day once there is a shrine. | ichor per day | 0.0 to 10.0 | 0.5 |
+| `ichor_cap` | Most ichor the shrine holds. | ichor | 5.0 to 500.0 | 40.0 |
+| `first_faith` | Faith in the first shrine when it is finished: enough for one Mend. | faith | 0.0 to 200.0 | 30.0 |
+| `first_ichor` | Ichor in the first shrine when it is finished: enough for one Mend. | ichor | 0.0 to 50.0 | 5.0 |
 
 ## sim/brain.gd
 
@@ -433,6 +439,16 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `FULL` | Most trees on the ground, as a share of how many there were at the start. | share | share | Fixed |
 | `CLEAR` | Tiles kept clear around anything built or painted. | tiles | tiles | Fixed |
 
+## sim/systems/worship.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `FREE` | Mark at which someone stops making faith. | Mark points | Mark points | Fixed |
+| `VISIT` | Seconds one visit to the shrine takes. | seconds | seconds | Fixed |
+| `FED` | Food in the god's belly above which it makes ichor. | need points | need points | Fixed |
+| `DRIFT` | Share of the way devotion moves each morning toward what their life here gives them reason for. | share | share | Fixed |
+| `GRANTED` | Devotion a granted prayer adds. | share | share | Fixed |
+
 ## view/art.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -601,6 +617,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_note` | Words typed in the report window, kept if it is closed by mistake. | none | any text | typing, sending. |
 
 ## ui/pages/body.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/worship.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

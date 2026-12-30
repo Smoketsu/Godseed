@@ -57,6 +57,10 @@ The egg breaks at the first dawn after a winter it was kept warm through, or at 
 
 When someone has gone without something for two days and only you can arrange it, they walk up to the hatchling and ask: a bed, walls, a stove, a table, food, wood for winter, a visit, or better manners. One prayer is open at a time, each person asks at most once a season and never for the same thing twice. It is said aloud, kept in the Chronicle and written in their pop-out. Granting it cheers them for a year. Ignoring it costs nothing. The rules are in `sim/prayers.gd` and the words in `data/prayers.json`.
 
+## Worship
+
+Build a **shrine** (10 wood, 8 stone). Everyone with the Worship job kneels there once a day and makes **faith**, more the more devoted they are. Devotion follows what they think of the god and how life here treats them. A well-fed god leaves **ichor** there. The Village window (V) has a Shrine page with the numbers. The rules are in `sim/systems/worship.gd`.
+
 ## How the code is laid out
 
 | Folder | Holds |
