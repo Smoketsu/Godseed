@@ -54,6 +54,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `raid_strength` | How many raiders come. | multiplier | 0.0 to 4.0 | 1.0 |
 | `newcomer_rate` | Chance that people come and ask to stay in a season, outside winter and from the second year. It falls to nothing between 12 and 20 people. | chance per season | 0.0 to 1.0 | 0.85 |
 | `study_work` | How much work every idea takes at the desk. | multiplier | 0.1 to 5.0 | 1.0 |
+| `event_rate` | Chance that something out of the ordinary happens in a season, good or bad. | chance per season | 0.0 to 1.0 | 0.85 |
 | `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
 | `faith_cap` | Most faith the shrine holds. | faith | 30.0 to 1000.0 | 120.0 |
 | `ichor_per_day` | Ichor a well-fed, dog-sized god makes in a day once there is a shrine. | ichor per day | 0.0 to 10.0 | 0.5 |
@@ -551,6 +552,20 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `HATES` | Opinion below which an argument may end in a blow, and below which a hot temper needs less. | opinion points | opinion points | Fixed |
 | `BLOW` | Chance that such an argument does. | share | share | Fixed |
 
+## sim/systems/happenings.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `REST` | Events that must pass before one can come again. | events | events | Fixed |
+| `MERCY` | Days after a death in which nothing bad comes. | days | days | Fixed |
+| `DRY` | How fast crops far from water grow in a dry summer. | multiplier | multiplier | Fixed |
+| `NEAR_WATER` | How near water must be to keep a field from drying out. | tiles | tiles | Fixed |
+| `SPREADS` | Chance each day that blight passes from a rotting tile to a crop close by. | share | share | Fixed |
+| `BLIGHT_REACH` | How far blight can pass. | tiles | tiles | Fixed |
+| `RAT_DAYS` | Food above which rats come and which they leave alone. | days for everyone | days for everyone | Fixed |
+| `RATS_EAT` | Share of the food above RAT_DAYS that rats eat each day, half as much on a shelf or below ground. | share | share | Fixed |
+| `LONG_WINTER` | How much colder a long winter is. | degrees C | degrees C | Fixed |
+
 ## sim/systems/migrants.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -862,6 +877,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/government.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/happenings.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
