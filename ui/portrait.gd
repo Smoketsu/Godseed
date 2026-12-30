@@ -1,6 +1,6 @@
 class_name Portrait
 extends Control
-## A small picture of one person.
+## A small picture of one person, or of the hatchling.
 
 ## Person shown. Unit: none. Range: anyone. Changed by: set once.
 var person: Person
@@ -12,11 +12,14 @@ var zoom: float = 1.5
 func _init(p: Person, scale_by: float = 1.5) -> void:
 	person = p
 	zoom = scale_by
-	custom_minimum_size = Vector2(16, 20) * zoom
+	custom_minimum_size = (Art.GOD_SIZE * 0.8 if p is God else Vector2(16, 20)) * zoom
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 ## Draws them facing the player.
 func _draw() -> void:
+	if person is God:
+		Art.draw_god(self, Vector2(12, 18) * zoom, "calm", false, zoom * 0.8)
+		return
 	Art.draw_person(self, Vector2(8, 19) * zoom, person.look, 0, 0, zoom)

@@ -16,7 +16,7 @@ const SEASONS: Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
 ## Ticks between slow updates: plants, rooms, spoiling and the egg. Unit: ticks.
 const SLOW := 20
 ## Independent random streams. A new system gets its own, so it can't disturb the others.
-const STREAMS: Array[String] = ["map", "weather", "people", "social", "egg", "traits"]
+const STREAMS: Array[String] = ["map", "weather", "people", "social", "egg", "traits", "god"]
 ## Most routine events kept. Chronicle events are never dropped. Unit: events.
 const ROUTINE_EVENTS := 1500
 ## Most living people the player can pin. Unit: people.
@@ -52,6 +52,8 @@ var items: Dictionary = {}
 var buildings: Dictionary = {}
 ## The egg. Unit: none. Range: one. Changed by: never replaced.
 var egg := Egg.new()
+## The hatchling. Unit: none. Range: one, or null while it is still in the egg. Changed by: hatching.
+var god: God
 ## The tiles. Unit: none. Range: one map in the first game. Changed by: never replaced.
 var map := WorldMap.new()
 ## Things promised to one person, key -> person ID. Keys are "c" and a tile index, "b" and a building ID, or "egg0" and "egg1". Unit: person ID. Range: any number. Changed by: tasks starting and ending.
@@ -89,6 +91,8 @@ var _rng: Dictionary = {}
 var _brain := Brain.new()
 ## Carries out what people decided. Unit: none. Range: one. Changed by: never.
 var _doer := Doer.new()
+## Carries out what the hatchling decided. Unit: none. Range: one. Changed by: never.
+var _god_doer := GodDoer.new()
 
 
 ## Starts a new game from `seed_value` with `count` people. Counts above 8 are for speed tests.
@@ -180,6 +184,16 @@ func living() -> Array:
 	return people.values().filter(func(p: Person) -> bool: return p.alive)
 
 
+## Everyone alive, and the hatchling.
+func beings() -> Array:
+	return living() + ([god] if god else [])
+
+
+## The person or hatchling with ID `id`, or null.
+func being(id: int) -> Person:
+	return god if god and god.id == id else people.get(id)
+
+
 ## Moves the whole simulation forward one tick.
 func step() -> void:
 	tick += 1
@@ -188,6 +202,8 @@ func step() -> void:
 		day_time -= 1.0
 		day += 1
 		_new_day()
+	if tick % SLOW == 0 and day_time > 0.26 and day_time - SLOW / day_ticks() <= 0.26:
+		_dawn()
 	if tick % SLOW == 0:
 		_update_weather()
 		_update_fires()
@@ -199,7 +215,17 @@ func step() -> void:
 	for p in people.values():
 		if p.alive:
 			_update_person(p)
+	if god:
+		GodMind.update(self)
 	map.refresh()
+
+
+## Things that happen as people wake: from the second year, an egg that is warm enough hatches.
+func _dawn() -> void:
+	if god:
+		GodMind.morning(self)
+	elif day >= DAYS_PER_YEAR and (egg.lessons.has("winter") or egg.warmth > 0.5) and not living().is_empty():
+		GodMind.hatch(self)
 
 
 ## Things that happen at midnight: seasons, frost, storm plans and the end of the year.
@@ -238,7 +264,8 @@ func _update_weather() -> void:
 		note("storm_near")
 	if storm and not was:
 		note("storm")
-		egg.feel("afraid", tick, tick + ticks(0.2))
+		if god == null:
+			egg.feel("afraid", tick, tick + ticks(0.2))
 	elif was and not storm:
 		note("storm_end")
 		Ties.share_danger(self, living(), "storm")
@@ -327,8 +354,10 @@ func on_shelf(c: Vector3i) -> bool:
 	return b != null and b.built and Data.buildings[b.kind].has("store")
 
 
-## Updates the egg's warmth, company, feelings and lessons.
+## Updates the egg's warmth, company, feelings and lessons, until it hatches.
 func _update_egg() -> void:
+	if god:
+		return
 	var days := SLOW / day_ticks() # share of a day since the last update
 	egg.warmth = clampf(egg.warmth + (egg_air() - 10.0) * tune.egg_cool_rate * days, 0.0, 1.0)
 	egg.attention = clampf(egg.attention - 0.7 * days, 0.0, 1.0)
@@ -364,7 +393,7 @@ func _learn(key: String) -> void:
 func _end_year() -> void:
 	if living().is_empty():
 		return
-	if day == DAYS_PER_YEAR:
+	if day == DAYS_PER_YEAR and god == null:
 		if egg.winter_warmth > 0.35 * DAYS_PER_SEASON and egg.warmth > 0.2:
 			_learn("winter")
 		else:
@@ -409,7 +438,9 @@ func _socialise() -> void:
 func _chat(p: Person, q: Person) -> void:
 	var stream := rng("social") # random numbers for talk
 	var common: Dictionary = Data.people.common_lines # lines anyone may say
-	var choices: Array = p.lines # what they might say
+	var choices: Array = p.lines if god == null else p.lines.filter(func(line: String) -> bool: return not "egg" in line.to_lower()) # what they might say
+	if god and stream.randf() < 0.3: # everyone has something to say about it
+		choices = Data.god.loves if p.god_opinion > 20 else (Data.god.dislikes if p.god_opinion < -10 else Data.god.neutral)
 	if p.warmth < 0.35:
 		choices = [p.urgent.cold] if p.urgent.has("cold") else common.cold
 	elif p.hunger < 0.3:
@@ -453,7 +484,7 @@ func _sing(group: Array) -> void:
 				Ties.warm_to(p, q, 2)
 	var voices := group.filter(func(p: Person) -> bool: return not Traits.has(p, "loner")) # who might have started it
 	note("song", voices[stream.randi() % voices.size()])
-	if near_egg:
+	if near_egg and god == null:
 		egg.attention = 1.0
 		_learn("songs")
 		egg.feel("glow", tick, song_until + 20)
@@ -478,6 +509,10 @@ func _hold_wake(dead: Array, gathered: Array) -> void:
 	singers = group.map(func(p: Person) -> int: return p.id)
 	speaker.speak(line, wake_song_at)
 	lost.eulogy = "%s said: “%s”" % [speaker.name, line]
+	if god and god.cell.z == speaker.cell.z and map.can_reach(god.cell, speaker.cell) and not god.task.get("ordered", false):
+		_god_doer.stop(self, god)
+		GodMind.start(self, god, {"act": "grave", "key": GodMind.situation("grave"), "urge": 1.0, "who": lost, "steps": [["go", GodMind._near(self, speaker, god)], ["stay", 14]]})
+		note("god_wake", god, lost)
 	for d in dead:
 		d.mourned = true
 		var event := note("wake", speaker, d) # the Chronicle's record
@@ -563,7 +598,7 @@ func _update_body(p: Person, asleep: bool) -> void:
 			note("hungry", p)
 		p.remember("hungry", "Nothing to eat", -14, tick + ticks(0.5))
 		for item in items.values():
-			if item.keeper and item.keeper != p.id and not _remembers(p, "hoard"):
+			if people.has(item.keeper) and item.keeper != p.id and not _remembers(p, "hoard"):
 				Traits.wrong(self, p, people[item.keeper], "hoard", "%s has food hidden" % people[item.keeper].name)
 		if p.condition < Traits.FAMINE:
 			Traits.open_hoards(self) # nobody dies beside hidden food
@@ -610,7 +645,7 @@ func mood_parts(p: Person) -> Array:
 	var parts := [ # needs first, then the egg
 		["Food", (p.hunger - 0.5) * 26.0], ["Rest", (p.rest - 0.5) * 20.0],
 		["Warmth", (p.warmth - 0.5) * 24.0], ["Company", (p.company - 0.5) * 20.0],
-		["The egg is cold" if egg.cold else "The egg is alive", -8.0 if egg.cold else 4.0 * egg.warmth],
+		["The egg is cold" if egg.cold else "The egg is alive", -8.0 if egg.cold else 4.0 * egg.warmth] if god == null else ["%s is hungry" % god.name if god.hunger < 0.1 else "%s is well" % god.name, -8.0 if god.hunger < 0.1 else 4.0],
 	]
 	var i := WorldMap.index(p.cell) # where they are
 	if map.room_of(i) >= 0 and map.dirt[i] > 0.6:
@@ -634,8 +669,11 @@ func _die(p: Person, cause: String) -> void:
 	var event := note("death", p, closest, cause) # the obituary
 	Ties.share_danger(self, living().filter(func(q: Person) -> bool: return q.id in event.saw), "death")
 	event.text = event.text.replace("{left}", closest.name + " is" if closest else "Nobody is")
-	egg.feel("grief", tick, tick + ticks(0.5))
-	note("egg_grief", null, p)
+	if god:
+		GodMind.lost(self, p)
+	else:
+		egg.feel("grief", tick, tick + ticks(0.5))
+		note("egg_grief", null, p)
 	for b in buildings.values():
 		if b.owner == p.id:
 			b.owner = 0
@@ -661,13 +699,15 @@ func note(kind: String, who: Person = null, whom: Person = null, what: String = 
 				saw.append(p.id)
 	var event := { # the record
 		"id": new_id(), "tick": tick, "day": day, "kind": kind, "who": who.id if who else 0, "whom": whom.id if whom else 0, "what": what,
-		"text": template.text.format({"who": who.name if who else "", "whom": whom.name if whom else "", "what": what}),
+		"text": template.text.format({"who": who.name if who else "", "whom": whom.name if whom else "", "what": what, "egg": god.name if god else "the egg"}),
 		"map_id": map.map_id, "cell": at, "notable": template.notable, "saw": saw, "heard": [],
 	}
 	events.append(event)
 	if events.size() > ROUTINE_EVENTS * 2:
 		var drop_before: int = events[events.size() - ROUTINE_EVENTS].id # routine events older than this are dropped
 		events = events.filter(func(e: Dictionary) -> bool: return e.notable or e.id >= drop_before)
+	if god and who and who != god:
+		GodMind.watch(self, kind, who, whom)
 	return event
 
 
@@ -809,7 +849,7 @@ func _clear_tile(c: Vector3i) -> void:
 			item.cell = spot
 			map.item_at[WorldMap.index(spot)] = item.id
 			map.live.redraw[WorldMap.index(spot)] = true
-	for p in living():
+	for p in beings():
 		if p.cell == c:
 			p.cell = map.nearest_where(c, 25, map.can_stand)
 			p.path = []
@@ -897,9 +937,13 @@ func _supported(c: Vector3i) -> bool:
 
 ## Carries out a player command and records it, so a report can replay it. `order` holds "do" and that command's fields:
 ## build (kind, cells), zone (zone, cells), mark (mark, cells), remove (cells), cancel (cells),
-## priority (person, job, level), order (person, cell), tune (name, value), meals (count), pin (person, on).
+## priority (person, job, level), order (person, cell), tune (name, value), meals (count), pin (person, on),
+## hand (act, cell: see GodMind.hand), caretaker (person), hatch (start with an egg that breaks at the next dawn).
 func command(order: Dictionary) -> void:
 	commands.append({"tick": tick, "order": order.duplicate(true)})
+	if order.do not in ["tune", "hatch"]: # playtests compare how much play goes to each half of the game
+		var half := "played_god" if order.do in ["hand", "caretaker"] else "played_colony" # which half this is
+		tally[half] = tally.get(half, 0) + 1
 	match order.do:
 		"build":
 			for c in order.cells:
@@ -941,6 +985,25 @@ func command(order: Dictionary) -> void:
 			tune[order.name] = clampf(order.value, Data.tuning[order.name].min, Data.tuning[order.name].max)
 		"meals":
 			meal_target = clampi(order.count, 0, 200)
+		"hand":
+			if god:
+				tally["hand_" + order.act] = tally.get("hand_" + order.act, 0) + 1
+				GodMind.hand(self, order.act, order.get("cell", Vector3i.MAX))
+		"caretaker":
+			if god and people[order.person].alive:
+				god.caretaker = order.person
+				note("god_keeper", god, people[order.person])
+		"hatch":
+			_skip_egg()
+
+
+## Ends the egg's year at once, for players who have done it before: it hatches beside the camp.
+func _skip_egg() -> void:
+	if god == null:
+		for lesson in Data.lessons:
+			egg.lessons[lesson.id] = tick
+		egg.wake = 1.0
+		GodMind.hatch(self)
 
 
 ## Cancels plans on tile `c`, or marks a finished building there for removal when `built` is true.
@@ -1003,6 +1066,8 @@ func alerts() -> Array[String]:
 		out.append("%s: freezing" % _names(freezing))
 	if egg.cold:
 		out.append("The egg is cold")
+	if god and god.hunger < 0.1:
+		out.append("%s is starving" % god.name)
 	var food := stock("meal") * 0.6 + stock("turnip") * 0.22 + stock("berries") * 0.18 # days of food for one person
 	if food < alive.size() and not alive.is_empty():
 		out.append("Less than a day of food left")
@@ -1028,9 +1093,10 @@ func snapshot() -> Dictionary:
 	for stream in _rng:
 		rng_state[stream] = [_rng[stream].seed, _rng[stream].state]
 	var out := to_dict() # plain values
-	for skip in ["_rng", "_brain", "_doer"]:
+	for skip in ["_rng", "_brain", "_doer", "_god_doer"]:
 		out.erase(skip)
 	out.egg = egg.to_dict()
+	out.god = god.to_dict() if god else {}
 	out.map = map.to_dict()
 	for group in ["people", "items", "buildings"]:
 		out[group] = get(group).values().map(func(r: SimRecord) -> Dictionary: return r.to_dict())
@@ -1046,6 +1112,9 @@ static func restore(data: Dictionary) -> Sim:
 	data.erase("version")
 	var sim := Sim.new() # the game being rebuilt
 	sim.egg.from_dict(data.egg)
+	if data.get("god", {}): # older saves have none
+		sim.god = God.new()
+		sim.god.from_dict(data.god)
 	sim.map.from_dict(data.map)
 	for group in [["people", Person], ["items", Item], ["buildings", Building]]:
 		var records := {} # ID -> record
@@ -1054,7 +1123,7 @@ static func restore(data: Dictionary) -> Sim:
 			record.from_dict(plain)
 			records[plain.id] = record
 		sim.set(group[0], records)
-	for key in ["egg", "map", "people", "items", "buildings"]:
+	for key in ["egg", "god", "map", "people", "items", "buildings"]:
 		data.erase(key)
 	sim.from_dict(data)
 	for key in Data.tuning:

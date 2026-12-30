@@ -132,6 +132,9 @@ func _do(what: String, value: String) -> void:
 			_keep(PREVIOUS)
 			play(Sim.start(int(value) if value.is_valid_int() else (hash(value) if value else randi() % 1000000)))
 			hud.tell("World %d. Press Space to begin." % sim.world_seed)
+		"new_hatched":
+			_do("new", value)
+			give({"do": "hatch"})
 		"save":
 			hud.tell("Saved as %s" % value if Reports.save_game(sim, value) else "The save failed. Is the disk full?")
 		"load":

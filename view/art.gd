@@ -10,6 +10,12 @@ const ATLAS: Texture2D = preload("res://art/atlas.png")
 const PEOPLE: Texture2D = preload("res://art/people.png")
 ## Sheet of the egg at four stages of waking.
 const EGG: Texture2D = preload("res://art/egg.png")
+## Sheet of the hatchling: one picture for each of POSES, then its broken shell.
+const GOD: Texture2D = preload("res://art/god.png")
+## Size of one picture of the hatchling. Unit: pixels.
+const GOD_SIZE := Vector2(30, 24)
+## The hatchling's pictures, in the order of its sheet. All but the walking ones are from GodMind.pose().
+const POSES := ["calm", "walk_1", "walk_2", "wary", "hungry", "playful", "guilty", "afraid", "angry", "proud", "howl", "asleep"]
 ## Places in the atlas, counted along each row from the top left. Grass has two for each season.
 enum { GRASS = 0, SOIL = 8, ROCK = 10, ROCK_DARK = 11, EARTH = 12, CAVE = 13, WATER = 14, ASH = 16, STONY = 18, BUSH = 19, BUSH_RIPE = 20, RUIN = 21, CROP = 24, ITEM = 28, WALL = 34, STONE_WALL = 36, DOOR = 38, FLOOR = 39, FIRE = 40, STOVE = 43, BED = 45, TABLE = 46, SHELF = 47, STAIRS_DOWN = 48, STAIRS_UP = 49, GRAVE = 50, ROOF = 51, DIRT = 52, TREE = 56 }
 ## Atlas place of each building kind in data/buildings.json.
@@ -46,6 +52,14 @@ static func draw(canvas: CanvasItem, place: int, at: Vector2, tint: Color = Colo
 ## Atlas place of item `kind`.
 static func item_place(kind: String) -> int:
 	return ITEM + int(Data.items[kind].icon)
+
+
+## Draws the hatchling on `canvas` in `pose`, feet at `at` (pixels), looking left if `left`. `size` is how many times larger to draw it.
+static func draw_god(canvas: CanvasItem, at: Vector2, pose: String, left: bool, size: float = 1.0) -> void:
+	var box := Rect2(at - Vector2(15, 22) * size, GOD_SIZE * size) # where to draw
+	if left:
+		box.size.x = -box.size.x
+	canvas.draw_texture_rect_region(GOD, box, Rect2(Vector2(POSES.find(pose) * GOD_SIZE.x, 0), GOD_SIZE))
 
 
 ## An icon of atlas picture `place`, for buttons.

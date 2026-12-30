@@ -87,6 +87,9 @@ static func write(sim: Sim, note: String, picture: Image) -> String:
 	for p in sim.people.values():
 		text += "  %s%s: mood %d, food %.2f, rest %.2f, warmth %.2f, company %.2f, %s\n" % [p.name, "" if p.alive else " (dead)", p.mood, p.hunger, p.rest, p.warmth, p.company, p.task.get("label", "idle")]
 	text += "\nEGG\n  warmth %.2f, company %.2f, feeling %s, lessons %s\n\nCOMMANDS IN THE LAST DAY\n" % [sim.egg.warmth, sim.egg.attention, sim.egg.feeling, sim.egg.lessons.keys()]
+	if sim.god:
+		var g := sim.god # shorthand
+		text = text.replace("\nCOMMANDS IN", "\nHATCHLING\n  %s: food %.2f, rest %.2f, warmth %.2f, company %.2f, play %.2f, safety %.2f, trust %.2f, temper %s, %s\n%s\nPLAYER COMMANDS SO FAR\n  %d to the hatchling, %d to the colony\n\nCOMMANDS IN" % [g.name, g.hunger, g.rest, g.warmth, g.company, g.play, g.safety, g.trust, g.temper, g.task.get("label", "idle"), "".join(GodMind.top_habits(g, 99).map(func(key: String) -> String: return "  %+.2f %s, from %s\n" % [g.habits[key].value, GodMind.habit_name(sim, key), g.habits[key].by])), sim.tally.get("played_god", 0), sim.tally.get("played_colony", 0)])
 	for c in data.commands:
 		text += "  tick %d: %s\n" % [c.tick, str(c.order).left(160)]
 	text += "\nEVENTS, NEWEST FIRST\n"

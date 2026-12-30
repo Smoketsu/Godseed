@@ -4,7 +4,7 @@ extends CanvasLayer
 
 ## The player gave a command to the simulation.
 signal commanded(order: Dictionary)
-## The player asked for something Main does: "new" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note) or "quit".
+## The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note) or "quit".
 signal asked(what: String, value: String)
 ## A window opened or closed.
 signal toggled(open: bool)
@@ -243,6 +243,9 @@ func _fill_menu(inside: VBoxContainer) -> void:
 	Look.button(line, "New game", func() -> void:
 		close()
 		asked.emit("new", seed_box.text), "The current game is kept as \"Previous game\"")
+	Look.button(line, "New game, already hatched", func() -> void:
+		close()
+		asked.emit("new_hatched", seed_box.text), "Skips the egg. The hatchling is there from the first morning, but so is the first year's work: food, shelter and the winter are still ahead")
 	var list := _scroll(inside, 440, 280) # saves and reports
 	Look.label(list, "Load a game", Art.GOLD, 15)
 	for save in Reports.save_names():
@@ -269,7 +272,7 @@ func _fill_year(inside: VBoxContainer) -> void:
 	var sim := world.sim # shorthand
 	var alive := sim.living().size() # how many lived
 	Look.label(inside, "The snow is going. %d of %d people are here to see it." % [alive, sim.people.size()], Art.BONE, 15, 480)
-	Look.label(inside, "A crack runs down the shell. Something is looking out." if sim.egg.lessons.has("winter") else "The egg has not stirred. It was too cold this winter, but it is still alive.", Art.GOLD, 15, 480)
+	Look.label(inside, "%s has lived through a winter, and is bigger than it was." % sim.god.name if sim.god else ("A crack runs down the shell. Something is looking out. It won't wait past dawn." if sim.egg.lessons.has("winter") else "The egg has not stirred. It was too cold this winter, but it is still alive. Warm it, and it will hatch."), Art.GOLD, 15, 480)
 	var faces := Look.row(inside) # everyone, living and dead
 	for p in sim.people.values().slice(0, 10):
 		var column := VBoxContainer.new() # one person
@@ -278,5 +281,5 @@ func _fill_year(inside: VBoxContainer) -> void:
 		column.modulate = Color.WHITE if p.alive else Color(0.45, 0.45, 0.6)
 		Look.label(column, p.name, Art.BONE, 12)
 	Look.label(inside, "%d meals eaten, %d songs sung, %d ruins salvaged." % [sim.meals_eaten, sim.tally.get("song", 0), sim.tally.get("salvage", 0)], Art.SLATE, 13)
-	Look.label(inside, "The hatchling arrives with the next build. You can keep playing this settlement for as long as you like.", Art.SLATE, 13, 480)
+	Look.label(inside, "You can keep playing this settlement for as long as you like.", Art.SLATE, 13, 480)
 	Look.button(inside, "Begin another year", close)

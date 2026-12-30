@@ -331,6 +331,8 @@ func _do_sleep(sim: Sim, p: Person, step: Array) -> int:
 
 ## Everyone wakes from the same dream, once, after the first songs.
 func _dream(sim: Sim) -> void:
+	if sim.god: # there is no egg left to dream
+		return
 	for p in sim.living():
 		p.remember("dream", "Dreamed what the egg dreamed", 7, sim.tick + sim.ticks(1.5))
 	sim.note("dream")
@@ -358,9 +360,38 @@ func _do_gather(sim: Sim, p: Person, _step: Array) -> int:
 func _do_tend(sim: Sim, p: Person, _step: Array) -> int:
 	p.task.work += TICK
 	var share: float = sim.tune.egg_tend_rate / sim.day_ticks() # warmth and company given this tick
+	if sim.god:
+		return _sit_with_god(sim, p, share)
+	sim.egg.sitters[p.id] = sim.egg.sitters.get(p.id, 0) + 1
 	sim.egg.warmth = minf(1.0, sim.egg.warmth + share)
 	sim.egg.attention = minf(1.0, sim.egg.attention + share * 1.5)
 	return DONE if p.task.work > 10.0 or (sim.egg.warmth > 0.95 and sim.egg.attention > 0.95) else RUNNING
+
+
+## `p` strokes and talks to the hatchling, giving it `share` of a need each tick, for as long as it stays.
+func _sit_with_god(sim: Sim, p: Person, share: float) -> int:
+	var g := sim.god # shorthand
+	if g.cell.z != p.cell.z or WorldMap.distance(g.cell, p.cell) > 4.0:
+		return DONE
+	g.company = minf(1.0, g.company + share * 1.5)
+	p.company = minf(1.0, p.company + share)
+	if p.task.work > 10.0 and p.task.work <= 10.0 + TICK: # once a visit, however long it lasts
+		g.opinion[p.id] = mini(100, g.opinion.get(p.id, 0) + 3)
+		p.god_opinion = mini(100, p.god_opinion + 2)
+		p.god_reason = p.god_reason if p.god_reason else "likes company"
+	return DONE if p.task.work > 10.0 else RUNNING
+
+
+## Step ["feed_god"]: puts down food for the hatchling.
+func _do_feed_god(sim: Sim, p: Person, _step: Array) -> int:
+	var g := sim.god # shorthand
+	if p.carry_count <= 0 or g.cell.z != p.cell.z or WorldMap.distance(g.cell, p.cell) > 2.5:
+		return FAILED
+	g.hunger = minf(1.0, g.hunger + Data.items[p.carry_kind].food * p.carry_count)
+	g.opinion[p.id] = mini(100, g.opinion.get(p.id, 0) + 4)
+	p.carry_count = 0
+	p.carry_kind = ""
+	return DONE
 
 
 ## Step ["wait", seconds]: stands still.
@@ -371,7 +402,7 @@ func _do_wait(_sim: Sim, p: Person, step: Array) -> int:
 
 ## Step ["meet", person ID]: catches up with someone, wherever they go.
 func _do_meet(sim: Sim, p: Person, step: Array) -> int:
-	var q: Person = sim.people[step[1]] # who to reach
+	var q := sim.being(step[1]) # who to reach
 	p.task.work += TICK
 	if not q.alive or p.task.work > 20.0:
 		return FAILED
@@ -454,7 +485,7 @@ func _do_show(sim: Sim, p: Person, step: Array) -> int:
 ## Step ["vigil"]: sits with the egg until an hour after midnight, or until too cold or tired.
 func _do_vigil(sim: Sim, p: Person, step: Array) -> int:
 	if p.task.work == 0.0:
-		p.task.label = "Sitting up with the egg"
+		p.task.label = "Sitting up with %s" % (sim.god.name if sim.god else "the egg")
 		Traits.say(sim, p, "egg_drawn")
 		sim.note_first("vigil", p, str(p.id))
 	_do_tend(sim, p, step)

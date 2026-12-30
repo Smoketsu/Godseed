@@ -1,0 +1,685 @@
+{
+ "names": [
+  "Ember",
+  "Soot",
+  "Bramble",
+  "Thistle",
+  "Moth",
+  "Pebble",
+  "Tuft",
+  "Cinder",
+  "Burr",
+  "Sorrel",
+  "Flint",
+  "Tansy"
+ ],
+ "finds": [
+  {
+   "item": "scrap",
+   "count": 1,
+   "text": "a bent spoon"
+  },
+  {
+   "item": "stone",
+   "count": 1,
+   "text": "a very ordinary stone"
+  },
+  {
+   "item": "wood",
+   "count": 2,
+   "text": "a stick much too big for it"
+  },
+  {
+   "item": "berries",
+   "count": 2,
+   "text": "some berries, slightly chewed"
+  }
+ ],
+ "loves": [
+  "Did you see its ears?",
+  "It waited for me this morning.",
+  "I saved it a bit of mine. Don't tell anyone.",
+  "It knows my step."
+ ],
+ "dislikes": [
+  "Somebody has to teach that thing.",
+  "It stared at me all through supper.",
+  "We're raising that. Us.",
+  "I'd sleep better if it slept further off."
+ ],
+ "neutral": [
+  "It's bigger than yesterday, isn't it?",
+  "What do you suppose it wants?",
+  "It came out of an egg. I can't stop thinking about that.",
+  "It was looking at the stars again."
+ ],
+ "names_it": [
+  "We can't keep saying \"it\". {god}. That's {god}."
+ ],
+ "tempers": {
+  "gentle": [
+   "Rough",
+   "Gentle"
+  ],
+  "bold": [
+   "Timid",
+   "Bold"
+  ],
+  "curious": [
+   "Shy of new things",
+   "Curious"
+  ]
+ },
+ "trait_tempers": {
+  "hoarder": {
+   "bold": -1
+  },
+  "wanderer": {
+   "curious": 1
+  },
+  "sleeps_anywhere": {
+   "bold": 1
+  },
+  "night_owl": {
+   "curious": 1
+  },
+  "loner": {
+   "gentle": -0.5,
+   "curious": 0.5
+  },
+  "storyteller": {
+   "curious": 1
+  },
+  "worrier": {
+   "bold": -1
+  },
+  "generous": {
+   "gentle": 1
+  },
+  "egg_drawn": {
+   "gentle": 1
+  },
+  "hot_tempered": {
+   "gentle": -1,
+   "bold": 1
+  }
+ },
+ "care": [
+  {
+   "id": "stroke",
+   "title": "Praise something",
+   "goal": "Stroke it (E) just after it does something you like",
+   "help": "Its panel says what your hand would teach it just now. Praise makes it likelier to do that again."
+  },
+  {
+   "id": "slap",
+   "title": "Or tell it off",
+   "goal": "Slap it (Q) just after it does something you don't",
+   "help": "One lesson for each thing it does. A slap for nothing only frightens it."
+  },
+  {
+   "id": "throw",
+   "title": "Play with it",
+   "goal": "Throw a stick (T) when it asks",
+   "help": "Play and food (F) build trust. A god that trusts you obeys sooner, and owns up when it has done wrong."
+  },
+  {
+   "id": "point",
+   "title": "Show it something",
+   "goal": "Point (G) at a log, some food, a sad person or a place",
+   "help": "It goes, though it may hesitate. Doing a thing often enough makes it a habit."
+  },
+  {
+   "id": "copied",
+   "title": "Mind the company it keeps",
+   "goal": "Let it copy something from its caretaker",
+   "help": "It picks up what the people near it do, good and bad. Choose its caretaker from anyone's panel."
+  }
+ ],
+ "acts": {
+  "eat_store": {
+   "name": "Eats from the stores",
+   "tags": [
+    "eat",
+    "food",
+    "self",
+    "store"
+   ],
+   "thought": "Hungry",
+   "label": "Eating",
+   "deed": "ate from the stores",
+   "fit": {},
+   "rest": 0.02,
+   "pose": "hungry"
+  },
+  "snatch": {
+   "name": "Steals food out of people's hands",
+   "tags": [
+    "eat",
+    "food",
+    "self",
+    "person"
+   ],
+   "thought": "That smells better",
+   "label": "After somebody's food",
+   "deed": "stole {who}'s food",
+   "fit": {
+    "gentle": -0.5,
+    "bold": 0.5
+   },
+   "rest": 0.25,
+   "pose": "hungry",
+   "feel": -10,
+   "react": [
+    "That was my dinner!",
+    "Hey! Hey, give that back!",
+    "I'd only had one bite."
+   ],
+   "mood": [
+    "{god} stole my food",
+    -7
+   ],
+   "copies": {
+    "last_food": "who"
+   },
+   "naughty": true
+  },
+  "give": {
+   "name": "Brings food to hungry people",
+   "tags": [
+    "give",
+    "food",
+    "person",
+    "store"
+   ],
+   "thought": "They look hungry",
+   "label": "Bringing somebody food",
+   "deed": "brought {who} food",
+   "fit": {
+    "gentle": 0.8
+   },
+   "rest": 0.2,
+   "pose": "proud",
+   "feel": 10,
+   "react": [
+    "Is this for me?",
+    "It's a bit chewed. Thank you.",
+    "Who taught you that?"
+   ],
+   "mood": [
+    "{god} brought me food",
+    7
+   ],
+   "copies": {
+    "shared": "who",
+    "fed": "who"
+   }
+  },
+  "bury": {
+   "name": "Buries food",
+   "tags": [
+    "bury",
+    "food",
+    "self",
+    "store"
+   ],
+   "thought": "Saving some",
+   "label": "Burying something",
+   "deed": "buried food where nobody would look",
+   "fit": {
+    "bold": -0.4,
+    "curious": 0.2
+   },
+   "rest": 1.2,
+   "pose": "guilty",
+   "copies": {
+    "hoard": "who"
+   },
+   "naughty": true
+  },
+  "haul": {
+   "name": "Carries logs to the store",
+   "tags": [
+    "carry",
+    "wood",
+    "village",
+    "ground"
+   ],
+   "thought": "That's a good stick",
+   "label": "Carrying a log",
+   "deed": "carried a log to the store",
+   "fit": {
+    "curious": 0.3,
+    "gentle": 0.2
+   },
+   "rest": 0.12,
+   "pose": "proud",
+   "copies": {
+    "worry_fell": "who"
+   },
+   "jobs": [
+    "haul",
+    "chop"
+   ]
+  },
+  "play_person": {
+   "name": "Gets people to play with it",
+   "tags": [
+    "play",
+    "person",
+    "self",
+    "work"
+   ],
+   "thought": "Play with me",
+   "label": "Asking somebody to play",
+   "deed": "got {who} to stop work and play",
+   "fit": {
+    "bold": 0.4,
+    "curious": 0.2
+   },
+   "rest": 0.2,
+   "pose": "playful",
+   "feel": 5,
+   "react": [
+    "All right. One minute.",
+    "Who's this? Who's this, then?",
+    "You're a menace."
+   ],
+   "mood": [
+    "Played with {god}",
+    7
+   ]
+  },
+  "dig": {
+   "name": "Digs up the fields",
+   "tags": [
+    "dig",
+    "crop",
+    "self",
+    "field"
+   ],
+   "thought": "Something's under here",
+   "label": "Digging in the field",
+   "deed": "dug up a turnip plant",
+   "fit": {
+    "curious": 0.6,
+    "gentle": -0.2
+   },
+   "rest": 0.3,
+   "pose": "playful",
+   "feel": -6,
+   "react": [
+    "Not the turnips!",
+    "I only just sowed that.",
+    "Out. Out of the field."
+   ],
+   "mood": [
+    "{god} dug up the field",
+    -4
+   ],
+   "jobs": [
+    "farm"
+   ],
+   "naughty": true
+  },
+  "comfort": {
+   "name": "Sits with sad and cold people",
+   "tags": [
+    "comfort",
+    "person",
+    "them",
+    "none"
+   ],
+   "thought": "They're sad",
+   "label": "Going to sit with somebody",
+   "deed": "sat with {who} until they felt better",
+   "fit": {
+    "gentle": 0.8
+   },
+   "rest": 0.15,
+   "pose": "calm",
+   "feel": 12,
+   "react": [
+    "You're warm. You're so warm.",
+    "I'm all right. Stay a bit, though.",
+    "How did you know?"
+   ],
+   "mood": [
+    "{god} sat with me",
+    9
+   ],
+   "copies": {
+    "fetched": "who"
+   }
+  },
+  "follow": {
+   "name": "Stays close to its caretaker",
+   "tags": [
+    "follow",
+    "caretaker",
+    "self",
+    "none"
+   ],
+   "thought": "Where are they going?",
+   "label": "Following its caretaker",
+   "deed": "",
+   "fit": {
+    "bold": -0.3
+   },
+   "rest": 0.03,
+   "pose": "calm"
+  },
+  "warm": {
+   "name": "Lies by the fire",
+   "tags": [
+    "warm",
+    "fire",
+    "self",
+    "none"
+   ],
+   "thought": "Cold paws",
+   "label": "Getting warm",
+   "deed": "",
+   "fit": {},
+   "rest": 0.05,
+   "pose": "calm"
+  },
+  "sleep_fire": {
+   "name": "Sleeps by the fire",
+   "tags": [
+    "sleep",
+    "fire",
+    "self",
+    "none"
+   ],
+   "thought": "Sleepy",
+   "label": "Sleeping by the fire",
+   "deed": "slept by the fire",
+   "fit": {},
+   "rest": 0.1,
+   "pose": "calm"
+  },
+  "sleep_near": {
+   "name": "Sleeps beside its caretaker's bed",
+   "tags": [
+    "sleep",
+    "caretaker",
+    "self",
+    "none"
+   ],
+   "thought": "Sleepy. Near them",
+   "label": "Sleeping by its caretaker",
+   "deed": "slept beside {who}'s bed",
+   "fit": {
+    "bold": -0.3,
+    "gentle": 0.2
+   },
+   "rest": 0.1,
+   "pose": "calm",
+   "feel": 4,
+   "react": [
+    "Oh. You're there again.",
+    "Mind your tail, I'm getting up.",
+    "It was watching the door for me."
+   ]
+  },
+  "sleep_bed": {
+   "name": "Sleeps in people's beds",
+   "tags": [
+    "sleep",
+    "bed",
+    "self",
+    "person"
+   ],
+   "thought": "That one's softer",
+   "label": "Sleeping in somebody's bed",
+   "deed": "went to sleep in {who}'s bed",
+   "fit": {
+    "bold": 0.4
+   },
+   "rest": 0.6,
+   "pose": "calm",
+   "copies": {
+    "bed_taken": "whom"
+   },
+   "naughty": true
+  },
+  "sing": {
+   "name": "Howls along with the singing",
+   "tags": [
+    "sing",
+    "song",
+    "village",
+    "none"
+   ],
+   "thought": "I know this one!",
+   "label": "Howling along",
+   "deed": "howled along with the song",
+   "fit": {
+    "bold": 0.4,
+    "gentle": 0.2
+   },
+   "rest": 0.3,
+   "pose": "proud",
+   "feel": 4,
+   "react": [
+    "It's nearly in tune!",
+    "Listen to it!"
+   ],
+   "mood": [
+    "{god} sang with us",
+    4
+   ],
+   "copies": {
+    "song": "who",
+    "tale": "who"
+   }
+  },
+  "howl": {
+   "name": "Howls at night when it is lonely",
+   "tags": [
+    "sing",
+    "night",
+    "self",
+    "none"
+   ],
+   "thought": "Is anybody there?",
+   "label": "Howling",
+   "deed": "howled in the night",
+   "fit": {
+    "bold": 0.2,
+    "gentle": -0.2
+   },
+   "rest": 0.5,
+   "pose": "afraid",
+   "feel": -3,
+   "react": [
+    "Somebody see to it. Please.",
+    "I was asleep."
+   ],
+   "mood": [
+    "Kept awake by howling",
+    -4
+   ],
+   "naughty": true
+  },
+  "roam": {
+   "name": "Goes exploring",
+   "tags": [
+    "explore",
+    "wild",
+    "self",
+    "none"
+   ],
+   "thought": "What's over there?",
+   "label": "Exploring",
+   "deed": "came home from exploring with {what}",
+   "fit": {
+    "curious": 0.8,
+    "bold": 0.3
+   },
+   "rest": 0.9,
+   "pose": "proud",
+   "copies": {
+    "roam_out": "who"
+   }
+  },
+  "growl": {
+   "name": "Growls at people its caretaker dislikes",
+   "tags": [
+    "growl",
+    "person",
+    "caretaker",
+    "none"
+   ],
+   "thought": "They don't like you",
+   "label": "Growling at somebody",
+   "deed": "growled at {who}, because {keeper} doesn't like them",
+   "fit": {
+    "gentle": -0.7,
+    "bold": 0.5
+   },
+   "rest": 0.4,
+   "pose": "angry",
+   "feel": -9,
+   "react": [
+    "Call it off.",
+    "It's looking at me like {keeper} does.",
+    "I haven't done anything!"
+   ],
+   "mood": [
+    "{god} growled at me",
+    -6
+   ],
+   "copies": {
+    "quarrel": "who",
+    "argument": "who"
+   },
+   "naughty": true
+  },
+  "invite": {
+   "name": "Asks you to play",
+   "tags": [
+    "ask",
+    "hand",
+    "self",
+    "none"
+   ],
+   "thought": "Will you throw it?",
+   "label": "Asking you to play",
+   "deed": "",
+   "fit": {
+    "gentle": 0.2,
+    "curious": 0.2
+   },
+   "rest": 0.4,
+   "pose": "playful"
+  },
+  "grave": {
+   "name": "Sits by graves",
+   "tags": [
+    "mourn",
+    "grave",
+    "them",
+    "none"
+   ],
+   "thought": "They're still here",
+   "label": "Sitting by a grave",
+   "deed": "sat by {who}'s grave",
+   "fit": {
+    "gentle": 0.4
+   },
+   "rest": 0.4,
+   "pose": "calm"
+  },
+  "cower": {
+   "name": "Hides when it is afraid",
+   "tags": [
+    "hide",
+    "danger",
+    "self",
+    "none"
+   ],
+   "thought": "Too loud",
+   "label": "Hiding",
+   "deed": "",
+   "fit": {
+    "bold": -0.4
+   },
+   "rest": 0.05,
+   "pose": "afraid"
+  },
+  "own_up": {
+   "name": "Owns up to you",
+   "tags": [
+    "tell",
+    "deed",
+    "hand",
+    "none"
+   ],
+   "thought": "I did something",
+   "label": "Owning up",
+   "deed": "owned up: it {what}",
+   "fit": {
+    "gentle": 0.4,
+    "bold": 0.3
+   },
+   "rest": 0.1,
+   "pose": "guilty"
+  },
+  "slink": {
+   "name": "Hides what it did from you",
+   "tags": [
+    "hide",
+    "deed",
+    "self",
+    "hand"
+   ],
+   "thought": "Don't look at me",
+   "label": "Slinking off",
+   "deed": "hid after it {what}",
+   "fit": {
+    "bold": -0.3,
+    "gentle": -0.2
+   },
+   "rest": 0.1,
+   "pose": "guilty"
+  },
+  "fetch": {
+   "name": "Brings the stick back",
+   "tags": [
+    "carry",
+    "stick",
+    "hand",
+    "ground"
+   ],
+   "thought": "The stick!",
+   "label": "Fetching the stick",
+   "deed": "brought the stick back",
+   "fit": {
+    "curious": 0.2,
+    "gentle": 0.2
+   },
+   "rest": 0.0,
+   "pose": "playful"
+  },
+  "come": {
+   "name": "Goes where you point",
+   "tags": [
+    "come",
+    "hand",
+    "hand",
+    "none"
+   ],
+   "thought": "You pointed",
+   "label": "Going where you pointed",
+   "deed": "went where you pointed",
+   "fit": {
+    "bold": 0.1,
+    "gentle": 0.2
+   },
+   "rest": 0.0,
+   "pose": "calm"
+  }
+ }
+}

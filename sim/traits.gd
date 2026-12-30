@@ -108,8 +108,11 @@ static func open_hoards(sim: Sim, keeper: Person = null) -> void:
 	for item in sim.items.values():
 		if item.keeper == 0 or (keeper and item.keeper != keeper.id):
 			continue
-		var owner: Person = sim.people[item.keeper] # who hid it
+		var owner := sim.being(item.keeper) # who hid it
 		item.keeper = 0
+		if owner is God:
+			sim.note("god_dug_up", owner)
+			continue
 		if owner.alive:
 			owner.trait_at.hoarder = _next_season(sim)
 			say(sim, owner, "hoarder", "give")
@@ -143,7 +146,7 @@ static func _plan_vigil(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 			var out := brain._sit_with_egg(sim, p, k) # the same seat a tender takes
 			if not out.is_empty():
 				out.job = "trait"
-				out.label = "Slipping out to the egg"
+				out.label = "Slipping out to %s" % (sim.god.name if sim.god else "the egg")
 				out.steps = [out.steps[0], ["vigil"]]
 			return out
 	return {}
@@ -207,8 +210,10 @@ static func up_late(sim: Sim, p: Person) -> bool:
 	return has(p, "night_owl") and sim.day_time > 0.5 and p.rest > 0.2
 
 
-## Someone other than `p` who is asleep in bed `b` or on their way to it, or null.
+## Someone other than `p`, or the hatchling, who is asleep in bed `b` or on their way to it, or null.
 static func sleeper(sim: Sim, p: Person, b: Building) -> Person:
+	if sim.god and sim.god != p and sim.god.task.get("job", "") == "sleep_bed" and sim.god.task.steps[0][1] == b.cell:
+		return sim.god
 	for q in sim.living():
 		if q != p and q.task.get("job", "") == "sleep" and q.task.steps[1][1] == b.id:
 			return q

@@ -18,6 +18,8 @@ var wake: float = 0.0
 var feeling: String = "calm"
 ## Tick at which the feeling passes. Unit: ticks. Range: 0 upward. Changed by: feel().
 var feeling_until: int = 0
+## Who has sat with it, person ID -> ticks. The hatchling follows whoever sat longest. Unit: ticks. Range: 0 upward. Changed by: tending.
+var sitters: Dictionary = {}
 ## Lessons finished, lesson key -> tick. Unit: ticks. Range: keys of data/lessons.json. Changed by: finishing a lesson.
 var lessons: Dictionary = {}
 ## True while it is too cold. Unit: none. Range: true or false. Changed by: warmth falling below 0.2 or rising past 0.5.

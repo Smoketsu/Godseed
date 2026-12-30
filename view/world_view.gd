@@ -2,7 +2,7 @@ class_name WorldView
 extends Node2D
 ## Shows one game: tiles, people, the egg, light and weather. It only reads the simulation; the mouse sends commands.
 
-## The player clicked a person, building, tile or the egg.
+## The player clicked a person, the hatchling, a building, a tile or the egg.
 signal picked(what: Dictionary)
 ## The player used a tool, or gave an order to the selected person.
 signal commanded(order: Dictionary)
@@ -53,6 +53,8 @@ var _dark := CanvasModulate.new()
 var _lights: Array[PointLight2D] = []
 ## Season drawn last, to notice when the ground must change. Unit: season number. Range: -1 to 3. Changed by: _process().
 var _season: int = -1
+## The hand on screen: act ("stroke", "slap" ...), at (pixels) and left (seconds). Empty when idle. Unit: see each field. Range: one or none. Changed by: use_hand().
+var _hand: Dictionary = {}
 ## Seconds of play shown, for animation. Unit: seconds. Range: 0 upward. Changed by: every frame.
 var _clock: float = 0.0
 
@@ -91,6 +93,7 @@ func show_game(game: Sim) -> void:
 	shown = {}
 	facing = {}
 	big = {}
+	_hand = {}
 	selected = 0
 	following = false
 	_season = -1
@@ -137,7 +140,7 @@ func set_tool(new_tool: Dictionary) -> void:
 
 ## Selects person `id`, moves the camera to them and switches to their layer. `follow` keeps the camera on them.
 func look_at_person(id: int, follow: bool = false) -> void:
-	var p: Person = sim.people[id] # who to show
+	var p := sim.being(id) # who to show
 	selected = id
 	following = follow
 	_camera.position = shown.get(id, tile_middle(p.cell))
@@ -196,14 +199,15 @@ func _move_camera(delta: float) -> void:
 		_camera.position += push.normalized() * PAN / _camera.zoom.x * delta
 	elif following and shown.has(selected):
 		_camera.position = shown[selected]
-		if sim.people[selected].cell.z != layer:
-			set_layer(sim.people[selected].cell.z)
+		if sim.being(selected).cell.z != layer:
+			set_layer(sim.being(selected).cell.z)
 	_camera.position = _camera.position.clamp(Vector2.ZERO, Vector2.ONE * WorldMap.SIZE * Art.TILE)
 
 
 ## Moves each person's picture toward where they really are. `delta` is seconds since the last frame.
 func _glide_people(delta: float) -> void:
-	for p in sim.living():
+	_hand.left = _hand.get("left", 0.0) - delta
+	for p in sim.beings():
 		var goal := tile_middle(p.cell) # where they are now
 		if not p.path.is_empty() and p.path[0].z == p.cell.z:
 			var step := tile_middle(p.path[0]) - goal # toward the next tile
@@ -214,8 +218,8 @@ func _glide_people(delta: float) -> void:
 		var now := from.lerp(goal, 1.0 - exp(-delta * 14.0 * maxf(1.0, speed))) # where to draw them
 		var moved := now - from # movement this frame
 		if moved.length() > 0.12:
-			facing[p.id] = (2 if moved.x > 0 else 3) if absf(moved.x) > absf(moved.y) else (0 if moved.y > 0 else 1)
-		elif p.path.is_empty():
+			facing[p.id] = (2 if moved.x > 0 else 3) if absf(moved.x) > absf(moved.y) or p is God else (0 if moved.y > 0 else 1)
+		elif p.path.is_empty() and p is not God:
 			facing[p.id] = 0
 		shown[p.id] = now
 
@@ -249,7 +253,10 @@ func _update_light() -> void:
 		if b.cell.z == layer and used < _lights.size() - 1:
 			_place_light(_lights[used], tile_middle(b.cell), Color("ff9d4a"), (0.12 + night * 1.15) * (1.0 + 0.06 * sin(_clock * 9.0 + b.id)), 1.0)
 			used += 1
-	if layer == 0:
+	if sim.god and sim.god.cell.z == layer and shown.has(sim.god.id):
+		_place_light(_lights[used], shown[sim.god.id], Art.GOLD, 0.05 + night * 0.35, 0.7)
+		used += 1
+	elif layer == 0 and sim.god == null:
 		var pulse := pow(maxf(0.0, sin(_clock * (1.5 + sim.egg.warmth))), 6.0) # one slow heartbeat
 		var look: Array = {"calm": [Color("f6c45e"), 0.35], "cold": [Color("6d8fc0"), 0.12], "glow": [Color("ffe6a0"), 1.5], "stir": [Color("ffd070"), 1.2], "grief": [Color("404a80"), 0.05], "afraid": [Color("b48cff"), 0.7]}[sim.egg.feeling] # light colour and strength
 		_place_light(_lights[used], tile_middle(sim.egg.cell) + Vector2(8, 0), look[0], look[1] * (0.1 + night * 0.7) * (0.3 + sim.egg.wake) * (0.5 + pulse * sim.egg.warmth), 0.9 + sim.egg.wake * 0.5)
@@ -272,7 +279,7 @@ func _draw_actors() -> void:
 	if sim == null:
 		return
 	var order: Array = [] # [row, what] pairs to draw
-	for p in sim.living():
+	for p in sim.beings():
 		if p.cell.z == layer and shown.has(p.id):
 			order.append([shown[p.id].y, p])
 	if layer == 0:
@@ -281,17 +288,64 @@ func _draw_actors() -> void:
 			order.append([big.at.y + 30.0, big])
 	order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for pair in order:
-		if pair[1] is Person:
+		if pair[1] is God:
+			_draw_god()
+		elif pair[1] is Person:
 			_draw_person(pair[1])
 		elif pair[1] is Egg:
 			_draw_egg()
 		else:
 			_draw_big()
+	_draw_play()
 
 
-## Draws the egg. It trembles when it stirs or is afraid.
+## Draws the hatchling, its pose showing how it feels, with whatever it carries.
+func _draw_god() -> void:
+	var g := sim.god # shorthand
+	var at: Vector2 = shown[g.id] + Vector2(0, 7) # where its feet are
+	var pose := GodMind.pose(sim) # how it feels
+	var left: bool = facing.get(g.id, 2) == 3 # which way it looks
+	_actors.draw_circle(at + Vector2(0, -1), 7.0, Color(0.08, 0.07, 0.11, 0.35))
+	if not g.path.is_empty() and sim.tick >= g.held_until and pose in ["calm", "hungry", "playful", "proud"]:
+		pose = "walk_%d" % (1 + int(_clock * 7.0 * maxf(1.0, sqrt(speed))) % 2)
+	elif pose in ["playful", "howl"]:
+		at.y -= absf(sin(_clock * 6.0)) * 1.5
+	elif pose == "afraid":
+		at.x += roundf(sin(_clock * 24.0)) * 0.6
+	Art.draw_god(_actors, at, pose, left)
+	if g.carry_count > 0:
+		_actors.draw_texture_rect_region(Art.ATLAS, Rect2(at + Vector2(-13 if left else 3, -13), Vector2(10, 10)), Art.region(Art.item_place(g.carry_kind)))
+
+
+## Shows the player's hand doing `act` to the hatchling, for a moment.
+func use_hand(act: String) -> void:
+	_hand = {"act": act, "at": shown.get(sim.god.id, Vector2.ZERO), "left": 0.9}
+
+
+## Draws the hand and the thrown stick, over everything else.
+func _draw_play() -> void:
+	if sim.god and sim.god.stick.z == layer and sim.god.stick != Vector3i.MAX:
+		var middle := tile_middle(sim.god.stick) # where the stick lies
+		_actors.draw_line(middle + Vector2(-6, 3), middle + Vector2(6, -2), Art.INK, 4.0)
+		_actors.draw_line(middle + Vector2(-5, 3), middle + Vector2(5, -2), Color("b2865a"), 2.0)
+	if _hand.get("left", 0.0) <= 0.0:
+		return
+	var time: float = 1.0 - _hand.left / 0.9 # how far through the gesture, 0 to 1
+	var shift: Vector2 = {"stroke": Vector2(sin(time * 12.0) * 8.0, -16), "slap": Vector2(-14.0 + minf(1.0, time * 4.0) * 14.0, -14), "feed": Vector2(12, -4), "hold": Vector2(0, -10)}.get(_hand.act, Vector2.ZERO) # where the hand is
+	var at: Vector2 = _hand.at + shift # its palm
+	var glow := Color("ffe9b8", 0.85 * minf(1.0, _hand.left * 3.0)) # the hand is made of light
+	_actors.draw_circle(at, 5.0, glow)
+	for k in 4: # fingers
+		_actors.draw_line(at + Vector2(-4 + k * 2.6, -2), at + Vector2(-5 + k * 3.2, -10 + absf(k - 1.5)), glow, 2.0)
+	_actors.draw_line(at + Vector2(-4, 1), at + Vector2(-9, -2), glow, 2.0) # thumb
+
+
+## Draws the egg, or its broken shell. It trembles when it stirs or is afraid.
 func _draw_egg() -> void:
 	var at := Vector2(sim.egg.cell.x, sim.egg.cell.y) * Art.TILE + Vector2(0, -8) # top-left corner
+	if sim.god:
+		_actors.draw_texture_rect_region(Art.GOD, Rect2(at + Vector2(0, 16), Vector2(32, 24)), Rect2(Art.POSES.size() * Art.GOD_SIZE.x, 0, 32, 24))
+		return
 	if sim.egg.feeling in ["stir", "afraid"]:
 		at.x += roundf(sin(_clock * 24.0)) * 0.7
 	var stage := clampi(int(sim.egg.wake * 4.0), 0, 3) # which picture
@@ -349,6 +403,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		if not tool.is_empty():
 			set_tool({})
+		elif sim.god and selected == sim.god.id:
+			commanded.emit({"do": "hand", "act": "point", "cell": mouse_tile()})
 		elif selected and sim.people[selected].alive:
 			commanded.emit({"do": "order", "person": selected, "cell": mouse_tile()})
 	elif event.button_index == MOUSE_BUTTON_LEFT:
@@ -377,7 +433,7 @@ func _pick() -> void:
 	var mouse := get_global_mouse_position() # where the player clicked
 	var best := 0 # nearest person's ID
 	var best_distance := 12.0 # pixels away
-	for p in sim.living():
+	for p in sim.beings():
 		if p.cell.z == layer and shown.has(p.id) and shown[p.id].distance_to(mouse) < best_distance:
 			best = p.id
 			best_distance = shown[p.id].distance_to(mouse)
@@ -386,7 +442,7 @@ func _pick() -> void:
 	var c := mouse_tile() # tile clicked
 	if best:
 		picked.emit({"person": best})
-	elif layer == 0 and c.x - sim.egg.cell.x in [0, 1] and c.y - sim.egg.cell.y in [-1, 0, 1]:
+	elif layer == 0 and sim.god == null and c.x - sim.egg.cell.x in [0, 1] and c.y - sim.egg.cell.y in [-1, 0, 1]:
 		picked.emit({"egg": true})
 	elif WorldMap.inside(c):
 		picked.emit({"tile": c})
@@ -431,6 +487,7 @@ func why_not(c: Vector3i) -> String:
 		"build": return sim.why_not_build(tool.kind, c)
 		"zone": return "" if sim.can_zone(tool.zone, c) else "That zone can't go here"
 		"mark": return "" if sim.can_mark(tool.mark, c) else "Nothing here to mark"
+		"hand": return "" if sim.god and WorldMap.inside(c) and (GodMind.can_go(sim, c) if tool.act == "point" else sim.map.can_reach(sim.god.cell, c)) else "It can't get there"
 	return "" if WorldMap.inside(c) else "Outside the map"
 
 
@@ -444,5 +501,9 @@ func _use_tool() -> void:
 		return
 	var order := tool.duplicate() # the command
 	order.erase("drag")
-	order.cells = good
+	if tool.do == "hand": # one tile, and the hand is empty again
+		order.cell = good[0]
+		set_tool({})
+	else:
+		order.cells = good
 	commanded.emit(order)

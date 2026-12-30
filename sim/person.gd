@@ -58,6 +58,10 @@ var memories: Array = []
 var opinion: Dictionary = {}
 ## Why they feel so. Each entry has who (person ID), key (in data/ties.json), count (times), points (opinion moved), until (tick it wears off, 0 for never) and at (tick it last counted). Unit: see each field. Range: one entry for each person and reason. Changed by: what others do to them, time.
 var ties: Array = []
+## What they think of the hatchling. Unit: points. Range: -100 to 100. Changed by: what it does to them.
+var god_opinion: int = 0
+## The last thing it did that changed god_opinion. Unit: none. Range: any text, "" if nothing has. Changed by: what it does to them.
+var god_reason: String = ""
 ## Tick before which they don't set out to help a friend again. Unit: ticks. Range: 0 upward. Changed by: setting out.
 var help_at: int = 0
 ## Work priorities, job key -> level. Unit: none. Range: 1 (first) to 4 (last), 0 for never. Changed by: the Work panel.

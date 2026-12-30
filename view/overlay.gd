@@ -71,7 +71,7 @@ func _draw() -> void:
 	var font := get_theme_default_font() # font for names
 	if world.to_screen(Vector2.RIGHT).x - world.to_screen(Vector2.ZERO).x >= 2.0:
 		_draw_counts(font)
-	for p in world.sim.living():
+	for p in world.sim.beings():
 		if p.cell.z != world.layer or not world.shown.has(p.id):
 			continue
 		var at := world.to_screen(world.shown[p.id] + Vector2(0, 9)) # just under their feet
@@ -80,7 +80,10 @@ func _draw() -> void:
 			draw_arc(world.to_screen(world.shown[p.id] + Vector2(0, 5)), 22, 0, TAU, 28, Art.GOLD, 2.0)
 			_draw_path(p)
 		if show_names or chosen:
-			_text(font, at + Vector2(0, 12), p.name, 13, Art.GOLD if chosen else Art.BONE)
+			_text(font, at + Vector2(0, 12), p.name, 13, Art.GOLD if chosen or p is God else Art.BONE)
+		if p is God:
+			_draw_thought(font, world.to_screen(world.shown[p.id] + Vector2(0, -17)), GodMind.thought(world.sim))
+			continue
 		if speech(p.id):
 			_bubble(font, world.to_screen(world.shown[p.id] + Vector2(0, -16)), speech(p.id))
 		elif chosen and not p.task.is_empty():
@@ -121,6 +124,20 @@ func _bubble(font: Font, at: Vector2, text: String) -> void:
 	draw_colored_polygon(PackedVector2Array([at + Vector2(-5, -9), at + Vector2(5, -9), at]), Art.BONE)
 	draw_rect(box, Art.BONE)
 	draw_multiline_string(font, box.position + Vector2(8, 5 + font.get_ascent(13)), text, HORIZONTAL_ALIGNMENT_LEFT, 190, 13, -1, Art.INK)
+
+
+## Draws a thought bubble holding `text` in `font`, its trail of dots at `at` (screen pixels). Nothing if there is no thought.
+func _draw_thought(font: Font, at: Vector2, text: String) -> void:
+	if text == "":
+		return
+	var extent := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13) # size of the words
+	var box := Rect2((at - Vector2(extent.x / 2.0 + 9, extent.y + 19)).round(), extent + Vector2(18, 8)) # the bubble
+	draw_circle(at + Vector2(0, -1), 2.0, Art.GOLD)
+	draw_circle(at + Vector2(2, -6), 3.0, Art.GOLD)
+	var cloud := Look.box(Color(Art.NIGHT, 0.95), Art.GOLD, 0) # its round outline
+	cloud.set_corner_radius_all(11)
+	draw_style_box(cloud, box)
+	draw_string(font, box.position + Vector2(9, 4 + font.get_ascent(13)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Art.GOLD)
 
 
 ## Shows which tiles the tool would affect, and the size of a dragged area.
