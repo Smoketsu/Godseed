@@ -71,7 +71,7 @@ static func building_place(kind: String) -> int:
 ## Makes the whole sheet: the drawn tiles, with a tile below them for every item and building that has "pixels".
 static func _paint_atlas() -> Texture2D:
 	var kinds: Array = [] # those with pixels
-	for group in [Data.items, Data.buildings]:
+	for group in [Data.items, Data.buildings, Data.creatures]:
 		for kind in group:
 			if group[kind].has("pixels"):
 				painted[kind] = EXTRA + kinds.size()
@@ -98,6 +98,14 @@ static func draw_god(canvas: CanvasItem, at: Vector2, pose: String, left: bool, 
 	if left:
 		box.size.x = -box.size.x
 	canvas.draw_texture_rect_region(GOD, box, Rect2(Vector2(POSES.find(pose) * GOD_SIZE.x, 0), GOD_SIZE))
+
+
+## Draws a creature of `kind` on `canvas`, feet at `at` (pixels), looking left if `left`, or lying on its side if `down`.
+static func draw_creature(canvas: CanvasItem, at: Vector2, kind: String, left: bool, down: bool = false) -> void:
+	var box := Rect2(Vector2(-8, -15), Vector2(16, 16)) # where to draw
+	canvas.draw_set_transform(at, PI / 2 if down else 0.0, Vector2(1 if left else -1, 1))
+	canvas.draw_texture_rect_region(ATLAS, box, region(painted[kind]))
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
 ## An icon of atlas picture `place`, for buttons.

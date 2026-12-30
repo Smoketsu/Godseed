@@ -9,6 +9,8 @@ const SYSTEMS: Array[String] = ["body", "woods", "craft", "skills", "squads", "r
 static var more: Dictionary = _read_more()
 ## Item kinds, key -> definition. Unit: none. Range: data/items.json. Changed by: editing that file.
 static var items: Dictionary = read("items")
+## Kinds of animal and stranger, key -> name, picture, speed and what they leave. Unit: none. Range: data/creatures.json. Changed by: editing that file.
+static var creatures: Dictionary = read("creatures")
 ## Building kinds, key -> definition. Unit: none. Range: data/buildings.json. Changed by: editing that file.
 static var buildings: Dictionary = read("buildings")
 ## Jobs, key -> name and description, in the order people try them. Unit: none. Range: data/jobs.json. Changed by: editing that file.
@@ -48,6 +50,21 @@ static func read(file: String) -> Variant:
 				out.append_array(more[name][file])
 			else:
 				out.merge(more[name][file])
+	if file == "jobs": # people try them in order, so a new job may have to come before an old one
+		out = _in_order(out)
+	return out
+
+
+## `jobs` with each one that has "before" moved to just before the job it names.
+static func _in_order(jobs: Dictionary) -> Dictionary:
+	var out := {} # the same jobs, in order
+	for key in jobs:
+		if jobs[key].has("before"):
+			continue
+		for other in jobs:
+			if jobs[other].get("before", "") == key:
+				out[other] = jobs[other]
+		out[key] = jobs[key]
 	return out
 
 

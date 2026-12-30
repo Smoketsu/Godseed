@@ -91,7 +91,7 @@ One test fails if any variable has no explanation.
 
 ## Where the design document left room
 
-- **Health** is one number, `condition`, until body parts arrive in Milestone 3. People can die of hunger or cold.
+- **Health** is one number, `condition`, lowered by hunger, cold, bleeding and illness. Wounds to body parts are listed beside it.
 - **The "First injury" lesson** is left out, because injuries are. The other four lessons are in.
 - **The hatchling** has no vows or self-control yet, can't be ordered to attack, and never dies.
 - **Trees block people** as well as the house-sized god, so forests must be cut to pass.

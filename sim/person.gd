@@ -66,6 +66,10 @@ var illness: Dictionary = {}
 var immune_until: int = 0
 ## What the systems in Data.SYSTEMS keep about this person, system -> plain data. Unit: see each system. Range: any. Changed by: those systems.
 var more: Dictionary = {}
+## What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear. Unit: wear is a share. Range: wear 0 (new) to 1 (worn out). Changed by: picking things up, blows, cold days.
+var gear: Dictionary = {}
+## Tick before which they can't strike again. Unit: ticks. Range: 0 upward. Changed by: striking.
+var strike_at: int = 0
 ## True while they have collapsed: they can't move, eat or refuse anything. Unit: none. Range: true or false. Changed by: condition passing Body.COLLAPSE and Body.GET_UP.
 var fallen: bool = false
 ## Recent memories that move mood: key, text, value (mood points) and until (tick). Unit: see each field. Range: value -30 to 30. Changed by: events; each fades when its time is up.

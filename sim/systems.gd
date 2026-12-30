@@ -3,7 +3,7 @@ extends RefCounted
 ## Where a new system joins the game without changing the files the others change. To add one called "name":
 ##   1. Put "name" in Data.SYSTEMS.
 ##   2. Write its rules in sim/systems/name.gd, as static functions. All are optional; the ones below are called by name.
-##   3. Write data/more/name.json. Its sections "events", "tuning", "items", "buildings", "jobs", "ties", "lessons", "traits" and "prayers"
+##   3. Write data/more/name.json. Its sections "events", "tuning", "items", "buildings", "creatures", "jobs", "ties", "lessons", "traits" and "prayers"
 ##      join the shared files of the same name. "own" is for the system alone: Data.more.name.own.
 ##      An item or building may have "pixels" instead of an icon: see Art.PAINT.
 ##   4. For a page in the Village window, write ui/pages/name.gd: a TITLE constant and  static func fill(box, sim, send).
@@ -12,6 +12,7 @@ extends RefCounted
 ##
 ## Functions a system may have, where `sim` is the game, `p` a person and `brain` the planner:
 ##   start(sim) -> Dictionary      what to remember in sim.state.name, for a new game or a save from before the system
+##   tick(sim)                     every tick; keep it short
 ##   update(sim)                   every Sim.SLOW ticks
 ##   dawn(sim)                     as people wake
 ##   new_day(sim), new_season(sim) at midnight, the season after the day
@@ -22,19 +23,30 @@ extends RefCounted
 ##   do_STEP(sim, p, step) -> int  carries out one step of a task; returns Doer.RUNNING, DONE or FAILED
 ##   pace(sim, p) -> float         multiplies how fast they work now
 ##   warm(sim, p) -> float         degrees added to the air they feel
+##   weather(sim) -> float         degrees added to the air outdoors
+##   spoils(sim, item) -> float    multiplies how fast a stack of food spoils
+##   grows(sim, i) -> float        multiplies how fast the plant on the tile with index `i` grows
+##   hungry_at(sim, p) -> float    multiplies the hunger level at which they go to eat
+##   can_work(sim, p, job) -> bool false if they may not do that job now
 ##   mood(sim, p) -> Array         [reason, mood points] pairs
 ##   alerts(sim) -> Array          warnings for the player
 ##   event(sim, event)             after anything is recorded
 ##   person_lines(sim, p, tab) -> Array  [text, tone] pairs for a colonist's card, for each tab: "work", "thoughts", "ties", "history" or "health".
 ##                                 A tone is "good", "bad", "plain", "title" or "quiet"
 ##   person_buttons(sim, p, tab) -> Array [text, order, hint] lists for the card, for each tab
+##   god_lines(sim, g), god_buttons(sim, g)  the same two for the hatchling `g`
+##   building_lines(sim, b) -> Array  [text, tone] pairs for the panel of finished building `b`
+##   counts(sim) -> Array          [text, value, hint] lists for the bar at the top
 ##   tools(sim) -> Array           [text, tool, hint] lists for the Orders group of commands. A tool is an order plus "drag": "fill" or "";
 ##                                 the order arrives with "cells", the tiles it was used on
 ##   why_not(sim, tool, c) -> String  why its tool can't be used on tile `c`, or ""
 ## Shared calls, which work now and are filled in by whoever builds the system:
 ##   Sim: add_person(p, c), leave(p), go_away(p), come_back(p, c), residents() (living() leaves out people who are away). Founding.newcomer(sim).
 ##   Body.hurt(sim, p, kind, part, size, cause), Body.sicken(sim, p), Body.pick_part(sim, parts), Skills.level(p, key), Research.knows(sim, idea),
+##   Squads.hit(sim, target, size, wound, cause) wounds a person or a creature, Miracles.shielded(sim, c) is asked before every blow,
 ##   Factions.relation(sim, faction), Government.law(sim, key), Miracles.mark(p), Deeds.add_rule(sim, by, why)
+## An item or building with "idea" can only be made or planned once Research.knows(sim, idea).
+## Animals and strangers are Creatures in sim.creatures; their kinds are in data/creatures.json or a section "creatures".
 ## What a system knows of one person or building goes in their `more` dictionary under its own name, as plain data.
 
 ## Scripts that have each function, function -> list of [system name, script]. Unit: none. Range: filled as functions are first called. Changed by: having().
@@ -65,6 +77,16 @@ static func first_task(hook: String, args: Array) -> Dictionary:
 		if not plan.is_empty():
 			return plan
 	return {}
+
+
+## The product of what `hook` gives for `args` in every system that has it, or 1.
+static func times(hook: String, args: Array) -> float:
+	return ask(hook, args).reduce(func(all: float, one: float) -> float: return all * one, 1.0)
+
+
+## The sum of what `hook` gives for `args` in every system that has it, or 0.
+static func total(hook: String, args: Array) -> float:
+	return ask(hook, args).reduce(func(all: float, one: float) -> float: return all + one, 0.0)
 
 
 ## Every line that `hook` gives for `args`, from all systems, in one list.

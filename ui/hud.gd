@@ -47,6 +47,8 @@ var _date: Label
 var _stores: Dictionary = {}
 ## Panel listing the stores that the bar leaves out. Unit: none. Range: one, hidden until asked for. Changed by: the More button.
 var _more := PanelContainer.new()
+## Counts that the systems add to the bar, such as faith. Unit: none. Range: one row, often empty. Changed by: refresh().
+var _counts: HBoxContainer
 ## Speed buttons, speed -> button. Unit: none. Range: 0, 1, 3 and 6. Changed by: show_speed().
 var _speeds: Dictionary = {}
 ## Layer buttons, layer -> button. Unit: none. Range: -1 to 1. Changed by: _show_tool().
@@ -164,6 +166,7 @@ func _build_top() -> void:
 	_stores.food = _store_count(bar, "Food", "meal")
 	for kind in ["wood", "stone"]:
 		_stores[kind] = _store_count(bar, Data.items[kind].name.capitalize(), kind)
+	_counts = Look.row(bar)
 	var more := Look.button(bar, "More", func() -> void: _more.visible = not _more.visible, "Everything else in store") # opens the rest
 	more.toggle_mode = true
 
@@ -173,7 +176,7 @@ func _store_count(parent: Node, text: String, kind: String) -> Label:
 	var picture := TextureRect.new() # the item's icon
 	picture.texture = Art.icon(Art.item_place(kind))
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	picture.tooltip_text = "Everything people can eat: meals, turnips and berries" if text == "Food" else "%s: %s" % [text, Data.items[kind].meaning]
+	picture.tooltip_text = "Everything people can eat, cooked or raw" if text == "Food" else "%s: %s" % [text, Data.items[kind].meaning]
 	parent.add_child(picture)
 	var out := Look.label(parent, "0") # the count
 	out.custom_minimum_size.x = 30
@@ -334,7 +337,12 @@ func refresh() -> void:
 	var sim := world.sim # shorthand
 	_date.text = "%s   %02d:%02d   %d°C%s" % [Sim.date(sim.day), int(sim.day_time * 24), int(sim.day_time * 1440) % 60, roundi(sim.outdoor), "  Storm" if sim.storm else ""]
 	for kind in _stores:
-		_stores[kind].text = str(sim.stock("meal") + sim.stock("turnip") + sim.stock("berries") if kind == "food" else sim.stock(kind))
+		_stores[kind].text = str(sim.food_stock() if kind == "food" else sim.stock(kind))
+	Look.clear(_counts)
+	for count in Systems.lines("counts", [sim]):
+		var label := Look.label(_counts, "%s %s" % [count[0], count[1]], Art.BONE, 14) # one count
+		label.tooltip_text = count[2]
+		label.mouse_filter = Control.MOUSE_FILTER_PASS
 	if _list_key() != _people_key:
 		show_people()
 	for p in sim.beings():
@@ -544,10 +552,10 @@ func _inspect() -> void:
 		var grave: Building = world.sim.buildings.get(world.sim.map.building_at[WorldMap.index(picked.tile)]) # what stands there
 		if grave and grave.kind == "grave":
 			p = world.sim.people[grave.owner]
-	if p and not p is God and not p.alive and picked != _dead_shown: # their story comes first
+	if p and p.id in world.sim.people and not p.alive and picked != _dead_shown: # their story comes first
 		_dead_shown = picked
 		_tab = "history"
-	var key := _frame_key(p) if p and not p is God else "" # what the card depends on
+	var key := _frame_key(p) if p and not p is God and not p is Creature else "" # what the card depends on
 	if key and key == _card_key:
 		_fill_card(p)
 		return
@@ -555,6 +563,10 @@ func _inspect() -> void:
 	Look.clear(_inspector)
 	if p is God:
 		_inspect_god(world.sim.god)
+	elif p is Creature:
+		Look.label(_inspector, p.name, Art.GOLD, 17)
+		Look.label(_inspector, p.task.get("label", "Watching"), Art.BONE, 13, 250)
+		Look.bar(_inspector, p.condition, Look.health_colour(p.condition), 170)
 	elif p:
 		_inspect_person(p)
 	elif picked.has("egg"):
@@ -628,12 +640,18 @@ func _fill_card(p: Person) -> void:
 	call("_tab_" + _tab, p)
 	for line in Systems.lines("person_lines", [world.sim, p, _tab]):
 		Look.label(_card_body, line[0], TONES[line[1]], 13, CARD_BODY.x)
-	var asks := Systems.lines("person_buttons", [world.sim, p, _tab]) if p.here() else [] # what the systems let the player do with them
-	if not asks.is_empty():
-		var row := HFlowContainer.new() # their buttons
-		_card_body.add_child(row)
-		for ask in asks:
-			Look.button(row, ask[0], func() -> void: commanded.emit(ask[1]), ask[2])
+	if p.here():
+		_show_asks(_card_body, Systems.lines("person_buttons", [world.sim, p, _tab]))
+
+
+## Adds a button to `parent` for each of `asks`: its text, the order it gives and a hint.
+func _show_asks(parent: Node, asks: Array) -> void:
+	if asks.is_empty():
+		return
+	var row := HFlowContainer.new() # the buttons
+	parent.add_child(row)
+	for ask in asks:
+		Look.button(row, ask[0], func() -> void: commanded.emit(ask[1]), ask[2])
 
 
 ## The Work tab of `p`: what they are doing, and which jobs come first.
@@ -742,6 +760,9 @@ func _inspect_god(g: God) -> void:
 	for need in [["Trust", g.trust], ["Food", g.hunger], ["Rest", g.rest], ["Warmth", g.warmth], ["Company", g.company], ["Play", g.play], ["Safety", g.safety]]:
 		Look.label(needs, need[0], Art.GOLD if need[0] == "Trust" else Art.BONE, 13).custom_minimum_size.x = 62
 		Look.bar(needs, need[1], Look.health_colour(need[1]), 66)
+	for line in Systems.lines("god_lines", [sim, g]):
+		Look.label(_inspector, line[0], TONES[line[1]], 13, 270)
+	_show_asks(_inspector, Systems.lines("god_buttons", [sim, g]))
 	Look.label(_inspector, "Right-click a tile, a log, food or a person to point at it.", Art.SLATE, 12, 270)
 
 
@@ -812,7 +833,7 @@ func _inspect_tile(c: Vector3i) -> void:
 	match map.feature[i]:
 		WorldMap.Feature.TREE: Look.label(_inspector, "A fir tree, worth %d wood" % Doer.TREE_WOOD)
 		WorldMap.Feature.BUSH: Look.label(_inspector, "Berry bush, %d%% ripe" % roundi(map.growth[i] * 100))
-		WorldMap.Feature.RUIN: Look.label(_inspector, "A ruin, worth 2 stone and 3 scrap")
+		WorldMap.Feature.RUIN: Look.label(_inspector, "A ruin, worth 2 stone, 3 scrap and 1 cloth")
 		WorldMap.Feature.CROP: Look.label(_inspector, "Turnips, %d%% ripe" % roundi(map.growth[i] * 100))
 	if map.is_solid(i) and map.building_at[i] == 0:
 		return
@@ -833,6 +854,8 @@ func _inspect_building(b: Building) -> void:
 		Look.label(_inspector, ("Burning" if b.lit else "Not burning") + ", %d of %d wood" % [roundi(b.fuel), info.fuel], Art.BONE, 13)
 	if b.owner:
 		Look.label(_inspector, "%s's bed" % world.sim.people[b.owner].name, Art.BONE, 13)
+	for line in Systems.lines("building_lines", [world.sim, b]):
+		Look.label(_inspector, line[0], TONES[line[1]], 13, 270)
 	Look.button(_inspector, "Keep it" if b.removing else "Take it down", func() -> void: commanded.emit({"do": "cancel" if b.removing else "remove", "cells": [b.cell]}), "Half the materials come back")
 
 

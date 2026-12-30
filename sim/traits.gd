@@ -47,7 +47,7 @@ static func wants(sim: Sim, p: Person) -> String:
 static func _ready_for(sim: Sim, p: Person, key: String) -> bool:
 	match key:
 		"hoarder":
-			return sim.stock("turnip") + sim.stock("berries") >= HOARD * 2 and not sim.is_night() and not sim.items.values().any(func(item: Item) -> bool: return item.keeper == p.id)
+			return sim.food_stock(true) >= HOARD * 2 and not sim.is_night() and not sim.items.values().any(func(item: Item) -> bool: return item.keeper == p.id)
 		"wanderer":
 			return sim.day_time > 0.25 and sim.day_time < 0.4 and sim.season() != 3 and sim.outdoor > 2.0 and p.hunger > 0.6 and p.rest > 0.6
 		"egg_drawn":

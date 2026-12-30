@@ -13,6 +13,8 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | The row of colonists scrolls sideways instead of stopping at ten | More people are coming | `_people_scroll` (new) |
 | Items and buildings can carry their own small picture in the data files | To add things without redrawing the picture sheet | `PAINT`, `EXTRA`, `painted` (new) |
 | A colonist's card has their picture, five tabs (Work, Thoughts, Relationships, History, Health), a strip that always shows their health, and one large area for the open tab. Long tabs scroll | Nate's sketch | `TABS`, `TONES`, `CARD_BODY`, `_tab`, `_card_key`, `_card_strip`, `_card_body`, `_dead_shown` (new) |
+| More places where a system can join in: every tick, the weather, spoiling, growing, when people go to eat, which jobs they may do, the hatchling's and a building's panels, counts in the top bar, and what must be studied before something can be planned | The village and god threads asked for them | `_counts` (new); `help` (new, in `grow()`); an item or building may have `idea` |
+| Animals and strangers are creatures: they walk and get hurt as people do, but don't live here | Hunting now, wolves and raiders next | `creatures`, `kind`, `party` (new) |
 
 ### The basic structure: survival
 
@@ -23,6 +25,12 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Flu comes in autumn and winter and spreads between people near each other. Rest and care shorten it | One illness, from the design document | `illness`, `immune_until`, `flu_rate` (new) |
 | A fifth lesson for the egg, First injury | From the design document. The first accident always comes on the second day and is small | `lessons`, `wake` rises by a fifth for each lesson |
 | Trees seed new ones slowly | In bot games, wood ran out for good and everyone froze in the third winter | `tree_reseed` (new, 0.01 a day) |
+| Crafting: a workbench makes spears, coats and bandages. You say how many of each to keep on the new Crafting page of the Village window (V); nothing is made until you do | Nate: the colony "should need to craft items" | `keep` (in `state.craft`), `make`, `or`, `makes`, `work` (new, in the item data) |
+| People pick up a weapon and a coat by themselves. A coat halves how fast the cold bites and softens blows. Both wear out | So making them never ends | `gear`, `wear_rate`, `COAT_KEEPS`, `SHABBY`, `soften`, `wears` (new) |
+| Deer live in the woods. People with a spear hunt them, one hunter at a time, while there are fewer hides than you ask to keep. Meat is food and can be cooked | Hides are for coats | `deer`, `HUNT_REACH`, `STARTLED`, `hide`, `meat` (new) |
+| Bandages stop bleeding at once and keep wounds cleaner. Ruins give a piece of cloth when salvaged | A use for cloth, and a reason to prepare for a fight | `BANDAGE_CARE`, `bandage`, `cloth` (new) |
+| Crafting and hunting come before farming in the order of jobs | In bot games nobody ever got round to them, as there is always something to farm | `before` (new, in the job data) |
+| Blows: a chance to hit, a size, a reach and a pause, by weapon | The first piece of fighting, needed for hunting | `strike_at`, `FISTS`, `SHOCK`, `hit`, `harm`, `reach`, `pause` (new) |
 
 ### The basic structure: village and world
 

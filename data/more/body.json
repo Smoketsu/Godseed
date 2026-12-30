@@ -48,6 +48,14 @@
    "bite": {
     "name": "Bitten",
     "bleeds": 1.2
+   },
+   "stab": {
+    "name": "Stabbed",
+    "bleeds": 1.0
+   },
+   "bruise": {
+    "name": "Bruised",
+    "bleeds": 0.0
    }
   },
   "accidents": {
