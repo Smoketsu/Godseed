@@ -364,6 +364,6 @@ static func treat(sim: Sim, medic: Person, p: Person) -> void:
 		p.opinion[medic.id] = mini(100, p.opinion.get(medic.id, 0) + 10)
 		return
 	Ties.feel(sim, p, medic, "tended")
-	medic.speak(Data.more.body.own.treat[sim.rng("body").randi() % Data.more.body.own.treat.size()], sim.tick + 45)
+	medic.speak(Data.more.body.own.treat[sim.rng("body").randi() % Data.more.body.own.treat.size()], sim.tick + 45, p.id)
 	if p.awake():
-		p.speak(Data.more.body.own.thanks[sim.rng("body").randi() % Data.more.body.own.thanks.size()], sim.tick + 45)
+		p.speak(Data.more.body.own.thanks[sim.rng("body").randi() % Data.more.body.own.thanks.size()], sim.tick + 46, medic.id)

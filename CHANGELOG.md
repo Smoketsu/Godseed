@@ -4,6 +4,17 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### Fixes from Nate's play
+
+| Change | Why | Variables affected |
+|---|---|---|
+| Whatever is selected is filled with gold in a thick edge, the same on every screen: research, laws, expeditions, the tithe, tool groups, Remove and Clear, the pages of the Village window, open windows, Follow and Pin | Nate: "When you select a research target, it has no feedback … Quite a few options have this issue" | `Look.choice()`, `_commands`, `_opens` (new) |
+| Pages of the Village window show a choice at once. They used to wait until the mouse left the page | The same; this was the cause | `_again` (new) |
+| Cancel order buttons for each squad, under Orders and on the Squads page, and for one person on their card. Whoever was working goes back to work, and whoever was called up stays called up | Nate: "Will need a cancel order button" | `sent` (new, on a person), order `cancel_order` |
+| The Orders group keeps itself up to date while it is open | A squad that had been sent off still said Call up | `_orders` (new) |
+| No words over people's heads. Two people talking share a wordless bubble that goes back and forth, and singers have a note. What anyone says is in the Chronicle, which can show or hide talk | Nate: "Just put a indistinct speech bubble when two people are speaking and only record what they say in the chronicle" | `Sim.talk`, `TALK` 400 lines, `say_to`, `say_new`, `_chronicle` (new) |
+| What you read about the ground follows the mouse, so there is no need to click, and it sits 24 pixels clear of the row of colonists, however tall that is. It hides while a card is open in the same corner. Buildings are told about the same way, and clicking one still opens its panel with buttons | Nate: "The info thing is too close to the bottom bar … needs to update on mouse over, not on click" | `GROUND_GAP` 24 pixels, `_ground`, `_ground_tile` (new) |
+
 ### The basic structure: shared by all systems
 
 | Change | Why | Variables affected |
@@ -94,6 +105,10 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Missions: up to three things to set out to do, on a Missions page in the Village window. Someone prays for the life of a person they love, the Husbandry wants a vial of the god's blood, the god wants to see past the edge of the map, and the mystery has a trail to follow | Reasons to explore, pray and trade | `state.missions` (open, next, trips), `MOST`, `PLEAD`, `VIAL`, `mission_gap` (new) |
 | Ignoring a mission costs something: a prayer for a life can turn someone Godbitter for good, the Husbandry goes behind your back, the god goes off alone, or the trail goes cold | From the design document | `more.missions` (bitter), `cold` (new); `trust`, `ichor` and `god_opinion` also change |
 | The mystery has five clues in order: the egg, the idol, the change, the murals and the records. The last two need someone to travel for days. The fifth is the truth, and the Idol page then shows how belief works | From the design document. In bot games it takes a little over three years | `clues`, `truth`, `HURT` (new) |
+| The god gets older, and its body grows once enough people live here: horse-sized at 6 with 20 people, house-sized at 10 with 35. It is drawn larger, eats more, makes more ichor and learns more slowly. A belief that shows when it grows becomes permanent | From the design document | `state.growing` (size, lived), `SCALES`, `APPETITES`, `PORTION_A_YEAR`, `GREED`, `god_age_rate` (new); food given to the god is divided by its appetite |
+| From age 6 the god heals someone near it now and then, by itself. It never does so against their will or into a new level of the Mark | The same | `mend_at`, `MENDS_AT`, `MENDS_MARK`, `MENDS_REST`, `MENDS_COST` (new) |
+| Hearth can become Village when you choose, with 20 people, a shrine and a god aged 6. Everyone then puts the work they love first, and takes direct orders only in an emergency. The Village window has a Growth page | The second of the four stages | `stage`, `village_people`, `FESTIVAL` (new); `priorities` also change |
+| Children born here start with a quarter of their parents' average Mark | From the design document. It waited for families to exist | `more.miracles` (mark) |
 | The browser version stores its autosave sooner: it no longer keeps shader files, which browsers can't use | Before each save the browser lists every stored file, one per frame when it is slow. 29 of 32 were shader files, so a reload soon after midnight could lose the day | `shader_cache/enabled.web`, `SAVE_WAIT` (new) |
 | Trust no longer drains away. The first kind touch of a day adds 5 points of 100, one missed day costs nothing, and longer neglect costs 2 a day and stops at 35. Asking to play costs trust only if nobody touched it that day | A playtest game lost 4 points for every day without the hand and gained 1 for a stroke, so 72 strokes in 38 days still ended at 23 | `FIRST_TOUCH`, `FIRST`, `NEGLECT`, `God.alone` (new); `God.trust` |
 | The hatchling's panel gives its trust as a number, what changed it today and yesterday, and what would raise it now | Nothing in the game said why trust changed | `God.trust_why`, `God.trust_before` (new) |

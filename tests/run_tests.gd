@@ -857,12 +857,22 @@ func test_the_screen_is_laid_out_without_overlaps() -> void:
 		check(hud._inspector_frame.get_global_rect().position.y >= 52, "a long story covers the bar, at %s" % hud._inspector_frame.get_global_rect())
 	hud._open_person(p.id)
 	check(not hud._inspector_frame.visible, "a second click doesn't close the pop-out")
-	hud.picked = {"tile": hud.world.sim.map.nearest_where(hud.world.sim.egg.cell + Vector3i(6, 6, 0), 20, func(c: Vector3i) -> bool: return hud.world.sim.map.building_at[WorldMap.index(c)] == 0)} # bare ground
+	var bare: Vector3i = sim.map.nearest_where(sim.egg.cell + Vector3i(6, 6, 0), 20, func(c: Vector3i) -> bool: return sim.map.building_at[WorldMap.index(c)] == 0) # ground with nothing on it
+	hud.picked = {"tile": bare}
 	hud.refresh()
-	check(hud._inspector_frame.visible and not hud._close.visible and hud._inspector_frame.modulate.a < 1.0 and hud._inspector_frame.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the ground has a panel, a close button or takes clicks")
-	hud.picked = {"person": hud.world.sim.living()[0].id}
-	hud.refresh()
-	check(hud._close.visible and hud._inspector_frame.modulate.a == 1.0 and hud._inspector_frame.mouse_filter == Control.MOUSE_FILTER_STOP, "a colonist's card stays see-through after the ground")
+	check(not hud._inspector_frame.visible, "a click on the ground opens a panel")
+	for people in [2, 8, 30]: # with thirty the row has a scroll bar
+		while hud._people_box.get_child_count() < people:
+			var card := Control.new() # stands in for one more person
+			card.custom_minimum_size.x = Hud.CARD
+			hud._people_box.add_child(card)
+		hud._show_ground(bare)
+		for k in 4:
+			await process_frame
+			hud._show_ground(bare)
+		var words: Rect2 = hud._ground.get_global_rect() # where the text is
+		check(hud._ground.visible and words.end.y <= hud._people_scroll.get_parent().get_global_rect().position.y - Hud.GROUND_GAP and words.end.x <= 1280, "with %d people the text about the ground is at %s, and the row at %s" % [people, words, hud._people_scroll.get_parent().get_global_rect()])
+	hud.show_people()
 	GodMind.hatch(sim) # the same again with a hatchling, for the longest pop-outs
 	var g := sim.god # shorthand
 	var long: Person = sim.living()[0] # someone with much to say
@@ -914,6 +924,60 @@ func test_speech_lasts_as_long_at_every_speed() -> void:
 		check(absf(shown - 4.5) < 0.15, "at %d× the words lasted %.1f seconds" % [int(speed), shown])
 		overlay.free()
 		world.free()
+
+
+func test_talk_is_in_the_chronicle_and_not_over_their_heads() -> void:
+	var sim := flat(2) # two people
+	var p := first(sim) # who starts
+	var q: Person = sim.living()[1] # who answers
+	Ties.quarrel(sim, p, q)
+	sim.step()
+	check(sim.talk.size() == 2 and sim.talk[0].to == sim.talk[1].who and sim.talk[1].to == sim.talk[0].who, "the quarrel was written down as %s" % [sim.talk])
+	p.speak("♪ la la ♪", sim.tick + 40)
+	sim.step()
+	check(sim.talk.size() == 2, "a song was written down as talk")
+	var world := WorldView.new() # holds the game and its speed
+	world.sim = sim
+	world.speed = 1.0
+	world.shown = {p.id: Vector2.ZERO, q.id: Vector2(16, 0)}
+	var overlay := Overlay.new() # shows the bubbles
+	overlay.world = world
+	q.say_until = 0
+	p.speak("Only thinking aloud", sim.tick + 40)
+	overlay.listen(0.1)
+	check(overlay.bubbles().is_empty(), "someone alone has a bubble")
+	overlay._speech.clear()
+	p.say_until = 0
+	q.speak("Hello", sim.tick + 45, p.id)
+	var over := {} # who has had the bubble
+	for k in 40:
+		overlay.listen(0.1)
+		for id in overlay.bubbles():
+			over[id] = true
+	check(over.size() == 2, "the bubble was only over %s" % [over.keys()])
+	overlay.free()
+	world.free()
+
+
+func test_a_choice_lights_up_at_once() -> void:
+	var world := WorldView.new() # the game
+	world.sim = flat(2)
+	var windows := Windows.new() # the windows
+	windows.world = world
+	windows.commanded.connect(func(order: Dictionary) -> void: world.sim.command(order))
+	root.add_child(windows)
+	windows._page = "research"
+	windows.open("village")
+	var lit := func() -> Array: return windows._frame.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.button_pressed).map(func(b: Button) -> String: return b.text) # texts of the buttons that are lit
+	check(lit.call() == ["Study"], "before choosing, these are lit: %s" % [lit.call()])
+	for button: Button in windows._frame.find_children("*", "Button", true, false):
+		if button.text == "Study" and not button.button_pressed:
+			button.pressed.emit()
+			break
+	await process_frame
+	check(lit.call() == ["Study", "Studying"], "after choosing, these are lit: %s" % [lit.call()])
+	windows.free()
+	world.free()
 
 
 func test_words_at_a_wake_are_seen_at_full_speed() -> void:

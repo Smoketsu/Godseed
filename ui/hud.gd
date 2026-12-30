@@ -14,6 +14,8 @@ signal window_asked(name: String)
 const REFRESH := 0.2
 ## Height of the row of colonists. Unit: pixels.
 const STRIP := 78
+## Space between the row of colonists and what is written about the ground. Unit: pixels.
+const GROUND_GAP := 24
 ## Tabs of a colonist's card, key -> name on the button. Systems add lines to them by key.
 const TABS := {"work": "Work", "thoughts": "Thoughts", "ties": "Relationships", "history": "History", "health": "Health"}
 ## Colours for lines from systems, tone -> colour.
@@ -59,12 +61,22 @@ var _people: Dictionary = {}
 var _people_box := HBoxContainer.new()
 ## Lets the row of colonists scroll sideways when more live here than fit. Unit: none. Range: one. Changed by: never.
 var _people_scroll := ScrollContainer.new()
+## Buttons of the tool groups, by name, and of Remove and Clear, by the order they give. Unit: none. Range: six. Changed by: _build_bottom().
+var _commands: Dictionary = {}
+## Buttons that open a window, by its name. Unit: none. Range: six. Changed by: _build_top(), _build_bottom().
+var _opens: Dictionary = {}
+## What the Orders group offers now. Unit: none. Range: as Systems tools(). Changed by: _fill_tools().
+var _orders: Array = []
 ## Holds the inspector's contents. Unit: none. Range: one. Changed by: _inspect().
 var _inspector := VBoxContainer.new()
 ## Frame of the inspector, hidden when nothing is picked. Unit: none. Range: one. Changed by: _inspect().
 var _inspector_frame := PanelContainer.new()
-## Its close button. Unit: none. Range: one, hidden while the panel only tells about the ground. Changed by: _show_plain().
+## Its close button. Unit: none. Range: one. Changed by: _build_sides().
 var _close: Button
+## What is on the tile under the mouse, as see-through text with no panel, which clicks go through. Nate asked for it so. Unit: none. Range: one, hidden while the pop-out is open. Changed by: _show_ground().
+var _ground := VBoxContainer.new()
+## The tile it tells about. Unit: tiles. Range: any tile, or Vector3i.MAX for none. Changed by: _process().
+var _ground_tile := Vector3i.MAX
 ## Lessons and warnings. Unit: none. Range: one. Changed by: _show_lessons().
 var _lessons := VBoxContainer.new()
 ## Frame of the lessons and warnings. Unit: none. Range: one. Changed by: _show_lessons().
@@ -159,11 +171,11 @@ func _build_top() -> void:
 	var space := Control.new() # pushes the rest to the right
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(space)
-	Look.button(bar, "Village", func() -> void: window_asked.emit("village"), "V: pages about health, work and everything the village runs")
-	Look.button(bar, "Chronicle", func() -> void: window_asked.emit("chronicle"), "H: what has happened here")
-	Look.button(bar, "Tuning", func() -> void: window_asked.emit("tuning"), "F1: change the rules while you play")
-	Look.button(bar, "Report", func() -> void: window_asked.emit("report"), "F2: save this moment with a note")
-	Look.button(bar, "Menu", func() -> void: window_asked.emit("menu"), "Esc: save, load and new game")
+	_opens.village = Look.choice(bar, "Village", false, func() -> void: window_asked.emit("village"), "V: pages about health, work and everything the village runs")
+	_opens.chronicle = Look.choice(bar, "Chronicle", false, func() -> void: window_asked.emit("chronicle"), "H: what has happened here")
+	_opens.tuning = Look.choice(bar, "Tuning", false, func() -> void: window_asked.emit("tuning"), "F1: change the rules while you play")
+	_opens.report = Look.choice(bar, "Report", false, func() -> void: window_asked.emit("report"), "F2: save this moment with a note")
+	_opens.menu = Look.choice(bar, "Menu", false, func() -> void: window_asked.emit("menu"), "Esc: save, load and new game")
 	bar.add_child(VSeparator.new())
 	_stores.food = _store_count(bar, "Food", "meal")
 	for kind in ["wood", "stone"]:
@@ -193,8 +205,10 @@ func _build_sides() -> void:
 	_lessons_frame.add_child(_lessons)
 	root.add_child(_inspector_frame)
 	_place(_inspector_frame, Control.PRESET_BOTTOM_RIGHT, 8)
-	_inspector_frame.offset_bottom = -STRIP - 14
-	_inspector_frame.offset_top = _inspector_frame.offset_bottom
+	root.add_child(_ground)
+	_place(_ground, Control.PRESET_BOTTOM_RIGHT, 16)
+	_ground.modulate.a = 0.65
+	_ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_inspector_frame.add_child(_inspector)
 	_close = Look.button(_inspector_frame, "×", _close_inspector, "Close") # sits over the top right corner
 	_close.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -234,10 +248,10 @@ func _build_bottom() -> void:
 	grid.columns = 2
 	frame.add_child(grid)
 	for group in ["Build", "Zones", "Marks", "Orders"]:
-		Look.button(grid, group, _open_tools.bind(group), {"Build": "B: walls, furniture and stairs", "Zones": "Z: storage, fields and cleaning", "Marks": "M: chop, dig and pick", "Orders": "O: everything else that is pointed at a place"}[group])
-	Look.button(grid, "Remove", func() -> void: world.set_tool({"do": "remove", "drag": "fill"}), "X: cancel plans and take down buildings")
-	Look.button(grid, "Clear", func() -> void: world.set_tool({"do": "cancel", "drag": "fill"}), "C: cancel plans, zones and marks, and leave buildings alone")
-	Look.button(grid, "Work", func() -> void: window_asked.emit("work"), "P: who does which job")
+		_commands[group] = Look.choice(grid, group, false, _open_tools.bind(group), {"Build": "B: walls, furniture and stairs", "Zones": "Z: storage, fields and cleaning", "Marks": "M: chop, dig and pick", "Orders": "O: everything else that is pointed at a place"}[group])
+	_commands.remove = Look.choice(grid, "Remove", false, func() -> void: world.set_tool({"do": "remove", "drag": "fill"} if world.tool.get("do", "") != "remove" else {}), "X: cancel plans and take down buildings")
+	_commands.cancel = Look.choice(grid, "Clear", false, func() -> void: world.set_tool({"do": "cancel", "drag": "fill"} if world.tool.get("do", "") != "cancel" else {}), "C: cancel plans, zones and marks, and leave buildings alone")
+	_opens.work = Look.choice(grid, "Work", false, func() -> void: window_asked.emit("work"), "P: who does which job")
 	for button in grid.get_children():
 		button.custom_minimum_size = Vector2(84, 40)
 	var strip := _panel(Control.PRESET_BOTTOM_RIGHT) # the colonists
@@ -247,6 +261,12 @@ func _build_bottom() -> void:
 	_people_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_people_scroll.add_child(_people_box)
 	strip.add_child(_people_scroll)
+	var raise := func() -> void: # keeps what is above the row clear of it, as it grows with its scroll bar
+		for above in [[_inspector_frame, 14], [_ground, GROUND_GAP + 8]]:
+			above[0].offset_bottom = -strip.size.y - above[1]
+			above[0].offset_top = above[0].offset_bottom
+	strip.resized.connect(raise)
+	raise.call()
 	_message = Look.label(root, "", Art.GOLD, 16)
 	_place(_message, Control.PRESET_CENTER_BOTTOM, STRIP + 14)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -258,6 +278,11 @@ func _build_bottom() -> void:
 func _open_tools(group: String) -> void:
 	world.set_tool({})
 	_tools_open = "" if _tools_open == group else group
+	_fill_tools()
+
+
+## Shows the buttons of the open tool group.
+func _fill_tools() -> void:
 	_tools_frame.visible = _tools_open != ""
 	Look.clear(_tools)
 	match _tools_open:
@@ -274,7 +299,8 @@ func _open_tools(group: String) -> void:
 			for mark in MARKS:
 				_tool_button(mark[0], {"do": "mark", "mark": mark[1], "drag": "fill"}, "Drag over tiles. " + mark[2], mark[3])
 		"Orders":
-			for tool in Systems.lines("tools", [world.sim]):
+			_orders = Systems.lines("tools", [world.sim])
+			for tool in _orders:
 				_tool_button(tool[0], tool[1], tool[2])
 	_show_tool()
 
@@ -284,8 +310,7 @@ func _tool_button(text: String, tool: Dictionary, hint: String, icon: int = -1) 
 	var press := func() -> void: # what pressing it does: some orders need no tile
 		if tool.has("now"):
 			commanded.emit(tool)
-			_open_tools(_tools_open)
-			_open_tools(_tools_open if _tools_open else "Orders")
+			_fill_tools()
 		else:
 			world.set_tool(tool)
 	var out := Look.button(_tools, text, press, hint, icon) # the button
@@ -305,6 +330,8 @@ func _cost(kind: String) -> String:
 ## Shows which tool and layer are in use.
 func _show_tool() -> void:
 	_hint.text = "Choose a tool. Right-click puts it away."
+	for key in _commands:
+		_commands[key].set_pressed_no_signal(key == world.tool.get("do", "") or (key == _tools_open and world.tool.get("do", "") not in ["remove", "cancel"]))
 	for child in _tools.get_children():
 		var chosen: bool = child.get_meta("tool") == world.tool # whether this one is in hand
 		child.set_pressed_no_signal(chosen)
@@ -316,6 +343,12 @@ func _show_tool() -> void:
 		tell("Drag over buildings to take them down")
 	elif world.tool.get("do", "") == "cancel":
 		tell("Drag to clear plans, zones and marks")
+
+
+## Lights up the button of the open window `name`, or none if it is "".
+func show_window(name: String) -> void:
+	for key in _opens:
+		_opens[key].set_pressed_no_signal(key == name)
 
 
 ## Shows `value` as the current speed.
@@ -339,10 +372,21 @@ func _process(delta: float) -> void:
 	if _wait <= 0.0 and world.sim:
 		_wait = REFRESH
 		refresh()
+		_ground_tile = Vector3i.MAX # tell it again, as it may have changed
+	if world.sim:
+		var c := world.mouse_tile() # tile under the mouse
+		if get_viewport().gui_get_hovered_control() or _inspector_frame.visible or not WorldMap.inside(c):
+			_ground.visible = false
+			_ground_tile = Vector3i.MAX
+		elif c != _ground_tile:
+			_ground_tile = c
+			_show_ground(c)
 
 
 ## Brings every number and bar up to date.
 func refresh() -> void:
+	if _tools_open == "Orders" and _orders != Systems.lines("tools", [world.sim]) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): # someone was called up or sent off
+		_fill_tools()
 	var sim := world.sim # shorthand
 	_date.text = "%s   %02d:%02d   %d°C%s" % [Sim.date(sim.day), int(sim.day_time * 24), int(sim.day_time * 1440) % 60, roundi(sim.outdoor), "  Storm" if sim.storm else ""]
 	for kind in _stores:
@@ -550,6 +594,10 @@ func _show_lessons() -> void:
 
 ## Shows the picked person, tile or egg.
 func _inspect() -> void:
+	if picked.has("tile"): # only what is built has anything to press; the mouse tells the rest
+		var there: Building = world.sim.buildings.get(world.sim.map.building_at[WorldMap.index(picked.tile)]) # what stands there
+		if there == null or not there.built:
+			picked = {}
 	_inspector_frame.visible = not picked.is_empty()
 	if picked.is_empty():
 		return
@@ -581,23 +629,20 @@ func _inspect() -> void:
 	elif picked.has("egg"):
 		_inspect_egg()
 	else:
-		_inspect_tile(picked.tile)
-	_show_plain(p == null and picked.has("tile") and _inspector.find_children("*", "Button", true, false).is_empty())
+		_tell_tile(_inspector, picked.tile)
+		var b: Building = world.sim.buildings[world.sim.map.building_at[WorldMap.index(picked.tile)]] # what stands there
+		Look.button(_inspector, "Keep it" if b.removing else "Take it down", func() -> void: commanded.emit({"do": "cancel" if b.removing else "remove", "cells": [b.cell]}), "Half the materials come back")
 
 
-## Shows what was picked as see-through text with no panel or close button, which clicks go through, if `plain`; else as an ordinary panel. Nate asked for this for the ground.
-func _show_plain(plain: bool) -> void:
-	_close.visible = not plain
-	_inspector_frame.modulate.a = 0.65 if plain else 1.0
-	_inspector_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE if plain else Control.MOUSE_FILTER_STOP
-	_inspector.mouse_filter = Control.MOUSE_FILTER_IGNORE if plain else Control.MOUSE_FILTER_PASS
-	if not plain:
-		_inspector_frame.remove_theme_stylebox_override("panel")
-		return
-	_inspector_frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	for line in _inspector.get_children():
+## Writes what is on tile `c` above the row of colonists.
+func _show_ground(c: Vector3i) -> void:
+	_ground.visible = true
+	Look.clear(_ground)
+	_tell_tile(_ground, c)
+	for line in _ground.get_children():
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if line is Label: # a dark edge, so it reads over anything
+			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			line.add_theme_constant_override("outline_size", 5)
 			line.add_theme_color_override("font_outline_color", Art.INK)
 
@@ -614,21 +659,19 @@ func _inspect_person(p: Person) -> void:
 	var title := Look.row(side) # name and what the player can do with the card
 	Look.label(title, "%s, %d" % [p.name, p.age_years], Art.GOLD, 17).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if p.here():
-		Look.button(title, "Unfollow" if world.following else "Follow", func() -> void: world.look_at_person(p.id, not world.following), "Keep the camera on them")
+		Look.choice(title, "Follow", world.following, func() -> void: world.look_at_person(p.id, not world.following), "Keep the camera on them")
 		if p.pinned or world.sim.pinned().size() < Sim.MAX_PINS:
-			Look.button(title, "Unpin" if p.pinned else "Pin", func() -> void: commanded.emit({"do": "pin", "person": p.id, "on": not p.pinned}), "Pinned people come first in the list, and their news stays up until you close it. Three at most")
+			Look.choice(title, "Pin", p.pinned, func() -> void: commanded.emit({"do": "pin", "person": p.id, "on": not p.pinned}), "Pinned people come first in the list, and their news stays up until you close it. Three at most")
 	var gap := Control.new() # room for the close button
 	gap.custom_minimum_size.x = 26
 	title.add_child(gap)
 	var tabs := Look.row(side) # the five tabs
 	tabs.add_theme_constant_override("separation", 2)
 	for name in TABS:
-		var tab := Look.button(tabs, TABS[name], func() -> void: # its button
+		var tab := Look.choice(tabs, TABS[name], name == _tab, func() -> void: # its button
 			_tab = name
 			refresh())
 		tab.add_theme_font_size_override("font_size", 12)
-		tab.toggle_mode = true
-		tab.button_pressed = name == _tab
 	var strip := PanelContainer.new() # the health summary
 	strip.add_theme_stylebox_override("panel", Look.box(Art.INK, Color("55546e"), 5))
 	side.add_child(strip)
@@ -766,7 +809,7 @@ func _inspect_god(g: God) -> void:
 	Look.label(words, "Follows %s" % keeper.name if keeper else "Follows nobody", Art.BONE, 13)
 	Look.label(words, GodMind.nature(g), Art.FROST, 12, 190)
 	var buttons := Look.row(_inspector) # looking
-	Look.button(buttons, "Stop following" if world.following else "Follow", func() -> void: world.look_at_person(g.id, not world.following), "Keep the camera on it")
+	Look.choice(buttons, "Follow", world.following, func() -> void: world.look_at_person(g.id, not world.following), "Keep the camera on it")
 	Look.button(buttons, "The hand" if _story_open else "What it has learned", func() -> void: _story_open = not _story_open)
 	if _story_open:
 		_show_learned(g)
@@ -843,47 +886,46 @@ func _inspect_egg() -> void:
 	Look.label(_inspector, "A fire within four tiles warms it. So does anyone with the Egg job.", Art.SLATE, 12, 250)
 
 
-## Shows what is on tile `c`.
-func _inspect_tile(c: Vector3i) -> void:
+## Writes what is on tile `c` into `inside`.
+func _tell_tile(inside: Control, c: Vector3i) -> void:
 	var sim := world.sim # shorthand
 	var map := sim.map # shorthand
 	var i := WorldMap.index(c) # the tile
 	var b: Building = sim.buildings.get(map.building_at[i], sim.buildings.get(map.floor_plan_at[i])) # building or plan there
-	Look.label(_inspector, ["Grass", "Soil", "Rock", "Water", "Earth", "Dug ground", "Open air", "Crater ash", "Old stone"][map.terrain[i]] if map.floor_at[i] == 0 else "Wooden floor", Art.GOLD, 16)
+	Look.label(inside, ["Grass", "Soil", "Rock", "Water", "Earth", "Dug ground", "Open air", "Crater ash", "Old stone"][map.terrain[i]] if map.floor_at[i] == 0 else "Wooden floor", Art.GOLD, 16)
 	if b:
-		_inspect_building(b)
+		_tell_building(inside, b)
 	var item: Item = sim.items.get(map.item_at[i]) # stack there
 	if item:
-		Look.label(_inspector, "%d %s" % [item.count, Data.items[item.kind].name] + ("" if not Data.items[item.kind].has("spoils") else ", %d%% fresh" % roundi(item.fresh * 100)))
+		Look.label(inside, "%d %s" % [item.count, Data.items[item.kind].name] + ("" if not Data.items[item.kind].has("spoils") else ", %d%% fresh" % roundi(item.fresh * 100)))
 		if item.keeper:
-			Look.label(_inspector, "Hidden by %s" % sim.being(item.keeper).name, Art.EMBER, 13)
+			Look.label(inside, "Hidden by %s" % sim.being(item.keeper).name, Art.EMBER, 13)
 	match map.feature[i]:
-		WorldMap.Feature.TREE: Look.label(_inspector, "A fir tree, worth %d wood" % Doer.TREE_WOOD)
-		WorldMap.Feature.BUSH: Look.label(_inspector, "Berry bush, %d%% ripe" % roundi(map.growth[i] * 100))
-		WorldMap.Feature.RUIN: Look.label(_inspector, "A ruin, worth 2 stone, 3 scrap and 1 cloth")
-		WorldMap.Feature.CROP: Look.label(_inspector, "Turnips, %d%% ripe" % roundi(map.growth[i] * 100))
+		WorldMap.Feature.TREE: Look.label(inside, "A fir tree, worth %d wood" % Doer.TREE_WOOD)
+		WorldMap.Feature.BUSH: Look.label(inside, "Berry bush, %d%% ripe" % roundi(map.growth[i] * 100))
+		WorldMap.Feature.RUIN: Look.label(inside, "A ruin, worth 2 stone, 3 scrap and 1 cloth")
+		WorldMap.Feature.CROP: Look.label(inside, "Turnips, %d%% ripe" % roundi(map.growth[i] * 100))
 	if map.is_solid(i) and map.building_at[i] == 0:
 		return
 	var room := map.room_of(i) # room there, -1 outdoors
-	Look.label(_inspector, ("Room of %d tiles, " % map.all_rooms()[room].size() if room >= 0 else "Outdoors, ") + "%d°C" % roundi(sim.temp_at(c)), Art.FROST, 13)
+	Look.label(inside, ("Room of %d tiles, " % map.all_rooms()[room].size() if room >= 0 else "Outdoors, ") + "%d°C" % roundi(sim.temp_at(c)), Art.FROST, 13)
 
 
-## Shows building or plan `b`.
-func _inspect_building(b: Building) -> void:
+## Writes about building or plan `b` into `inside`.
+func _tell_building(inside: Control, b: Building) -> void:
 	var info: Dictionary = Data.buildings[b.kind] # what it is
-	Look.label(_inspector, info.name + ("" if b.built else " (planned)"))
+	Look.label(inside, info.name + ("" if b.built else " (planned)"))
 	if not b.built:
 		var left := world.sim.missing(b) # materials still to bring
 		for kind in left:
-			Look.label(_inspector, "Needs %d more %s" % [left[kind], Data.items[kind].name], Art.EMBER, 13)
+			Look.label(inside, "Needs %d more %s" % [left[kind], Data.items[kind].name], Art.EMBER, 13)
 		return
 	if info.has("fuel"):
-		Look.label(_inspector, ("Burning" if b.lit else "Not burning") + ", %d of %d wood" % [roundi(b.fuel), info.fuel], Art.BONE, 13)
+		Look.label(inside, ("Burning" if b.lit else "Not burning") + ", %d of %d wood" % [roundi(b.fuel), info.fuel], Art.BONE, 13)
 	if b.owner:
-		Look.label(_inspector, "%s's bed" % world.sim.people[b.owner].name, Art.BONE, 13)
+		Look.label(inside, "%s's bed" % world.sim.people[b.owner].name, Art.BONE, 13)
 	for line in Systems.lines("building_lines", [world.sim, b]):
-		Look.label(_inspector, line[0], TONES[line[1]], 13, 270)
-	Look.button(_inspector, "Keep it" if b.removing else "Take it down", func() -> void: commanded.emit({"do": "cancel" if b.removing else "remove", "cells": [b.cell]}), "Half the materials come back")
+		Look.label(inside, line[0], TONES[line[1]], 13, 270)
 
 
 ## Key shortcuts for tools and windows. `event` is a key press no window used.

@@ -8,11 +8,15 @@ const TITLE := "Squads"
 ## Fills `box` with the page about `sim`. `send` gives an order.
 static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	Look.label(box, "Put people in a squad, then send it under Orders (O): click a tile to go there, or an enemy to attack it. Space pauses the game. People nobody calls up fight back if they are armed, and get indoors if not.", Art.SLATE, 13, 620)
-	var row := Look.row(box) # calling whole squads
+	var row := HFlowContainer.new() # calling whole squads
+	row.custom_minimum_size.x = 640
+	box.add_child(row)
 	for k in range(1, Squads.COUNT + 1):
 		var up := Squads.members(sim, k).any(func(p: Person) -> bool: return p.drafted) # whether it is called up
 		var call_up := Look.button(row, "Stand down squad %d" % k if up else "Call up squad %d" % k, func() -> void: send.call({"do": "draft", "squad": k, "on": not up}), "People who are called up do no other work") # its button
 		call_up.disabled = Squads.members(sim, k).is_empty()
+		if Squads.members(sim, k).any(Squads.sent):
+			Look.button(row, "Cancel squad %d's order" % k, func() -> void: send.call({"do": "cancel_order", "squad": k}), Squads.CANCEL)
 	var grid := GridContainer.new() # one row for each person
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 18)

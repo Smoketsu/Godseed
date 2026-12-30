@@ -11,7 +11,7 @@ var world: WorldView
 var show_names: bool = true
 ## Seconds of play shown, for falling snow. Unit: seconds. Range: 0 upward. Changed by: every frame.
 var _clock: float = 0.0
-## Speech on screen, person ID -> "text", "left" (seconds), "until" (the line's closing tick, to tell a new line from an old one) and "next" (a line that waits its turn, or empty). Unit: see each field. Range: the living. Changed by: listen().
+## Speech on screen, person ID -> "text", "to" (who hears it, 0 for nobody in particular), "left" (seconds), "until" (the line's closing tick, to tell a new line from an old one) and "next" (a line that waits its turn, or empty). Unit: see each field. Range: the living. Changed by: listen().
 var _speech: Dictionary = {}
 ## Game the speech belongs to. Unit: none. Range: one, or null. Changed by: listen().
 var _heard: Sim
@@ -39,12 +39,12 @@ func listen(delta: float) -> void:
 	if _heard == null:
 		return
 	for p in _heard.living():
-		var now: Dictionary = _speech.get(p.id, {"text": "", "left": 0.0, "until": 0, "next": []}) # their speech
+		var now: Dictionary = _speech.get(p.id, {"text": "", "to": 0, "left": 0.0, "until": 0, "next": []}) # their speech
 		if world.speed > 0.0:
 			now.left -= delta
 		if p.say_until > _heard.tick and p.say_until != now.until:
 			now.until = p.say_until
-			now.next = [p.say, float(p.say_until - _heard.tick) / Sim.TICKS_PER_SECOND]
+			now.next = [p.say, float(p.say_until - _heard.tick) / Sim.TICKS_PER_SECOND, p.say_to]
 			if _heard.wake_song_at > _heard.tick and p.id == _heard.singers[0]:
 				now.left = 0.0 # words at a wake don't wait, or the song would push them out
 		if now.left <= 0.0:
@@ -52,6 +52,7 @@ func listen(delta: float) -> void:
 			if not now.next.is_empty():
 				now.text = now.next[0]
 				now.left = now.next[1]
+				now.to = now.next[2]
 				now.next = []
 		_speech[p.id] = now
 
@@ -59,6 +60,18 @@ func listen(delta: float) -> void:
 ## Words person `id` is saying on screen, or "".
 func speech(id: int) -> String:
 	return _speech.get(id, {}).get("text", "")
+
+
+## Who has a speech bubble now, person ID -> true if they sing. When two people talk it goes back and forth between them. What they say is only in the Chronicle; Nate asked for that.
+func bubbles() -> Dictionary:
+	var out := {} # who has one
+	for id in _speech:
+		var now: Dictionary = _speech[id] # their speech
+		if now.text.contains("♪"):
+			out[id] = true
+		elif now.text and now.to:
+			out[id if int(now.left) % 2 == 0 or speech(now.to) or not world.shown.has(now.to) else now.to] = false
+	return out
 
 
 ## Draws weather, the tool preview, names and speech.
@@ -72,6 +85,7 @@ func _draw() -> void:
 	if world.to_screen(Vector2.RIGHT).x - world.to_screen(Vector2.ZERO).x >= 2.0:
 		_draw_counts(font)
 	_draw_enemies(font)
+	var talking := bubbles() # who has a bubble
 	for p in world.sim.beings():
 		if p.cell.z != world.layer or not world.shown.has(p.id):
 			continue
@@ -85,8 +99,8 @@ func _draw() -> void:
 		if p is God:
 			_draw_thought(font, world.to_screen(world.shown[p.id] + Vector2(0, -17)), GodMind.thought(world.sim))
 			continue
-		if speech(p.id):
-			_bubble(font, world.to_screen(world.shown[p.id] + Vector2(0, -16)), speech(p.id))
+		if talking.has(p.id):
+			_bubble(font, world.to_screen(world.shown[p.id] + Vector2(0, -16)), talking[p.id])
 		elif chosen and not p.task.is_empty():
 			_text(font, world.to_screen(world.shown[p.id] + Vector2(0, -15)), p.task.label, 12, Art.BONE)
 
@@ -125,13 +139,18 @@ func _text(font: Font, at: Vector2, text: String, points: int, colour: Color) ->
 	draw_string(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, points, colour)
 
 
-## Draws a speech bubble holding `text` in `font`, its tail at `at` (screen pixels).
-func _bubble(font: Font, at: Vector2, text: String) -> void:
-	var extent := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, 190, 13) # size of the words
-	var box := Rect2((at - Vector2(extent.x / 2.0 + 8, extent.y + 18)).round(), extent + Vector2(16, 10)) # the bubble
+## Draws a speech bubble without words, its tail at `at` (screen pixels): three dots, or a note in `font` if they are `singing`.
+func _bubble(font: Font, at: Vector2, singing: bool) -> void:
+	var box := Rect2((at - Vector2(17, 28)).round(), Vector2(34, 20)) # the bubble
+	var cloud := Look.box(Art.BONE, Art.INK, 0) # its round outline
+	cloud.set_corner_radius_all(8)
+	draw_style_box(cloud, box)
 	draw_colored_polygon(PackedVector2Array([at + Vector2(-5, -9), at + Vector2(5, -9), at]), Art.BONE)
-	draw_rect(box, Art.BONE)
-	draw_multiline_string(font, box.position + Vector2(8, 5 + font.get_ascent(13)), text, HORIZONTAL_ALIGNMENT_LEFT, 190, 13, -1, Art.INK)
+	if singing:
+		draw_string(font, box.position + Vector2(12, 15), "♪", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Art.INK)
+		return
+	for k in 3:
+		draw_circle(box.get_center() + Vector2((k - 1) * 8, 0), 2.5, Art.INK)
 
 
 ## Draws a thought bubble holding `text` in `font`, its trail of dots at `at` (screen pixels). Nothing if there is no thought.

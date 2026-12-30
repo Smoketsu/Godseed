@@ -14,14 +14,17 @@ static func theme() -> Theme:
 	out.set_stylebox("panel", "PanelContainer", box(Color(Art.NIGHT, 0.94), Art.INK, 10))
 	out.set_stylebox("normal", "Button", box(Color("3b3a52"), Color("55546e"), 6))
 	out.set_stylebox("hover", "Button", box(Color("4c4b68"), Art.GOLD, 6))
-	out.set_stylebox("pressed", "Button", box(Color("6b5530"), Art.GOLD, 6))
-	out.set_stylebox("hover_pressed", "Button", box(Color("7a6238"), Art.GOLD, 6))
+	for state in [["pressed", "8a6722"], ["hover_pressed", "9c7730"]]: # whatever is selected, on every screen
+		var chosen := box(Color(state[1]), Art.GOLD, 6) # filled with gold, in a thick edge
+		chosen.set_border_width_all(2)
+		out.set_stylebox(state[0], "Button", chosen)
 	out.set_stylebox("disabled", "Button", box(Color("2f2e42"), Color("3b3a52"), 6))
 	var ring := box(Color.TRANSPARENT, Art.BONE, 6) # keyboard focus
 	out.set_stylebox("focus", "Button", ring)
-	for state in ["font_color", "font_hover_color", "font_focus_color", "font_hover_pressed_color"]:
+	for state in ["font_color", "font_hover_color", "font_focus_color"]:
 		out.set_color(state, "Button", Art.BONE)
-	out.set_color("font_pressed_color", "Button", Art.GOLD)
+	out.set_color("font_pressed_color", "Button", Color.WHITE)
+	out.set_color("font_hover_pressed_color", "Button", Color.WHITE)
 	out.set_color("font_disabled_color", "Button", Art.SLATE)
 	out.set_color("font_color", "Label", Art.BONE)
 	for kind in ["LineEdit", "TextEdit"]:
@@ -68,6 +71,15 @@ static func button(parent: Node, text: String, action: Callable, hint: String = 
 		out.icon = Art.icon(icon)
 	out.pressed.connect(action)
 	parent.add_child(out)
+	return out
+
+
+## Adds a button for something that can be selected, lit up while it is `on`. The rest is as in button(): `parent`, `text`, `action` and `hint`.
+## Use it for every choice, so that a choice looks the same on every screen.
+static func choice(parent: Node, text: String, on: bool, action: Callable, hint: String = "") -> Button:
+	var out := button(parent, text, action, hint) # the button
+	out.toggle_mode = true
+	out.set_pressed_no_signal(on)
 	return out
 
 

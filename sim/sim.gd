@@ -19,6 +19,8 @@ const SLOW := 20
 const STREAMS: Array[String] = ["map", "weather", "people", "social", "egg", "traits", "god"]
 ## Most routine events kept. Chronicle events are never dropped. Unit: events.
 const ROUTINE_EVENTS := 1500
+## Fewest of the newest spoken lines kept for the Chronicle. Unit: lines.
+const TALK := 400
 ## Most living people the player can pin. Unit: people.
 const MAX_PINS := 3
 ## How much founders like each other after walking here together. Unit: opinion points.
@@ -72,6 +74,8 @@ var held: Dictionary = {}
 var events: Array = []
 ## How often each kind of event has happened. Unit: times. Range: 0 upward. Changed by: note().
 var tally: Dictionary = {}
+## What people said, oldest first: "tick", "day", "who" and "to" (person IDs, 0 for nobody in particular) and "text". Unit: none. Range: up to twice TALK. Changed by: _write_down().
+var talk: Array = []
 ## Player commands with the tick each was given at, since the last checkpoint. Unit: none. Range: any number. Changed by: command(), checkpoints.
 var commands: Array = []
 ## Meals the cooks try to keep in store. Unit: meals. Range: 0 to 200. Changed by: the Work panel.
@@ -278,7 +282,20 @@ func step() -> void:
 	Systems.ask("tick", [self])
 	if tick % (SLOW * 6) == 0:
 		Prayers.update(self)
+	_write_down()
 	map.refresh()
+
+
+## Keeps what people have just said for the Chronicle, in the order they said it. Songs aren't words.
+func _write_down() -> void:
+	var said := living().filter(func(p: Person) -> bool: return p.say_new) # who spoke
+	said.sort_custom(func(a: Person, b: Person) -> bool: return a.say_until < b.say_until or (a.say_until == b.say_until and a.id < b.id)) # an answer ends after what it answers
+	for p in said:
+		p.say_new = false
+		if not p.say.contains("♪"):
+			talk.append({"tick": tick, "day": day, "who": p.id, "to": p.say_to, "text": p.say})
+	if talk.size() > TALK * 2:
+		talk = talk.slice(-TALK)
 
 
 ## Things that happen as people wake: from the second year, an egg that is warm enough hatches.
@@ -516,7 +533,7 @@ func _chat(p: Person, q: Person) -> void:
 		Ties.quarrel(self, p, q)
 		return
 	var news := Ties.gossip(self, p, q) # something someone did, if that is what they talk about
-	p.speak(news if news else choices[stream.randi() % choices.size()], tick + 45)
+	p.speak(news if news else choices[stream.randi() % choices.size()], tick + 45, q.id)
 	for pair in [[p, q], [q, p]]:
 		Ties.warm_to(pair[0], pair[1], 1)
 		for k in range(events.size() - 1, maxi(-1, events.size() - 60), -1):
@@ -572,7 +589,7 @@ func _hold_wake(dead: Array, gathered: Array) -> void:
 	wake_song_at = tick + 60
 	song_until = tick + 140
 	singers = group.map(func(p: Person) -> int: return p.id)
-	speaker.speak(line, wake_song_at)
+	speaker.speak(line, wake_song_at, 0 if near.is_empty() else near[0].id)
 	lost.eulogy = "%s said: “%s”" % [speaker.name, line]
 	if god and god.cell.z == speaker.cell.z and map.can_reach(god.cell, speaker.cell) and not god.task.get("ordered", false):
 		_god_doer.stop(self, god)
@@ -600,7 +617,7 @@ func _recall(p: Person, lost: Person) -> String:
 		if event.who == lost.id and template.has("recall"):
 			own[template.recall.format({"dead": lost.name, "what": event.what})] = true
 		elif lost.id in event.saw and event.who != p.id and template.has("recall_both"):
-			shared[template.recall_both.format({"dead": lost.name, "who": being(event.who).name if event.who else ""})] = true
+			shared[template.recall_both.format({"dead": lost.name, "who": being(event.who).name if being(event.who) else ""})] = true
 	if own.size() < 3: # too few to choose among, so wakes would all sound alike
 		own.merge(shared)
 	return own.keys()[rng("social").randi() % own.size()] if not own.is_empty() else "I wish I had known %s better." % lost.name
@@ -675,7 +692,7 @@ func _update_body(p: Person, asleep: bool) -> void:
 	harm += Body.harm(self, p, days)
 	p.condition = minf(1.0, p.condition - harm * days if harm > 0.0 else p.condition + 0.3 * days)
 	if p.condition <= 0.0:
-		_die(p, "hunger" if p.hunger <= 0.0 else ("cold" if p.warmth <= 0.0 else ("a wound that went bad" if p.wounds.any(func(w: Dictionary) -> bool: return w.bad) else "flu" if p.illness.get("sick", 0.0) > 0.7 else p.wounds.reduce(func(why: String, w: Dictionary) -> String: return w.get("by", why), "their wounds"))))
+		_die(p, "hunger" if p.hunger <= 0.0 else ("cold" if p.warmth <= 0.0 else ("a wound that went bad" if p.wounds.any(func(w: Dictionary) -> bool: return w.bad) else "flu" if p.illness.get("sick", 0.0) > 0.7 else "their wounds")))
 		return
 	Body.stand_or_fall(self, p)
 	Ties.fade(self, p)
@@ -687,7 +704,7 @@ func _update_body(p: Person, asleep: bool) -> void:
 		note("break", p)
 		_doer.stop(self, p)
 	var job: String = p.task.get("job", "") # what they are doing now
-	if job != "" and not p.task.get("ordered", false) and job not in ["eat", "sleep", "warm", "down", "heal", "gear", "fight", "flee", "drafted"]:
+	if job != "" and not p.task.get("ordered", false) and job not in ["eat", "sleep", "warm", "down", "heal", "gear"]:
 		if (p.hunger < 0.15 and _brain.food_for(self, p) != null) or (p.warmth < 0.2 and felt < tune.comfort_temp) or p.rest < 0.05:
 			_doer.stop(self, p)
 		elif Body.patient(self, p):
@@ -1068,7 +1085,7 @@ func command(order: Dictionary) -> void:
 			people[order.person].priorities[order.job] = clampi(order.level, 0, 4)
 		"order":
 			var p: Person = people[order.person] # who is being told
-			if p.alive and not p.fallen:
+			if p.alive and not p.fallen and Growing.no_orders(self) == "":
 				_doer.stop(self, p)
 				_brain.obey(self, p, order.cell)
 		"pin":

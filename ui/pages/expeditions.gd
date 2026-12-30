@@ -46,10 +46,8 @@ static func _plan(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 		var choose := func() -> void: # picks this place
 			_place = key
 			again.call()
-		var button := Look.button(line, place.name.left(1).to_upper() + place.name.substr(1), choose) # its button
+		var button := Look.choice(line, place.name.left(1).to_upper() + place.name.substr(1), key == _place, choose) # its button
 		button.custom_minimum_size.x = 190
-		button.toggle_mode = true
-		button.button_pressed = key == _place
 		Look.label(line, "%d days. %s" % [place.days, place.text], Art.BONE if key == _place else Art.SLATE, 13, 420)
 	Look.label(box, "Who goes?", Art.GOLD, 15)
 	var faces := HFlowContainer.new() # everyone who could
@@ -61,9 +59,7 @@ static func _plan(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 			else:
 				_people.append(p.id)
 			again.call()
-		var button := Look.button(faces, p.name, choose) # their button
-		button.toggle_mode = true
-		button.button_pressed = p.id in _people
+		Look.choice(faces, p.name, p.id in _people, choose)
 	var refusal := Expeditions.refusal(sim, _place, _people) # why they can't go
 	var line := Look.row(box) # setting out
 	Look.button(line, "Set out", func() -> void:

@@ -76,6 +76,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `allow_tithe` | Whether the game offers this act at all: blood tithe. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `allow_eat` | Whether the game offers this act at all: eat the dead. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `mission_gap` | Days between one new mission and the next. Prayers over life and death come whenever they are needed. | days | 1.0 to 40.0 | 4.0 |
+| `god_age_rate` | How fast the god grows older. 1 is one year older every year. | god years in a year | 0.1 to 20.0 | 1.0 |
+| `village_people` | How many people must live here before Hearth can become Village. | people | 1.0 to 100.0 | 20.0 |
 
 ## sim/brain.gd
 
@@ -278,6 +280,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `gear` | What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear. | wear is a share | wear 0 (new) to 1 (worn out) | picking things up, blows, cold days. |
 | `squad` | Squad they fight in. | squad number | 0 for none, 1 to Squads.COUNT | the player. |
 | `drafted` | Whether they are called up: they do no work, and go and fight where they are told. | none | true or false | the player, their death. |
+| `sent` | Whether they were called up only by being sent somewhere, so that cancelling the order puts them back to work. | none | true or false | the player. |
 | `post` | Tile to hold while called up. | tiles | inside the map; Vector3i.MAX to stay where they are, Vector3i.MIN to attack `foe` | the player. |
 | `foe` | Who they fight now, or last fought. | ID | 0 for nobody, or someone who may be gone | blows, the player. |
 | `strike_at` | Tick before which they can't strike again. | ticks | 0 upward | striking. |
@@ -299,8 +302,10 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `carry_fresh` | Freshness of carried food. | share | 0 to 1 | the stack it came from. |
 | `think_at` | Tick at which they next look for something to do. | ticks | 0 upward | finishing or failing a task. |
 | `break_until` | Tick until which they refuse work after a breakdown. | ticks | 0 upward | very low mood. |
-| `say` | Words in their speech bubble. | none | any text | talking, singing, urgent needs. |
-| `say_until` | Tick at which the speech bubble closes. | ticks | 0 upward | speaking. |
+| `say` | Words they said last. They go in the Chronicle, and are never shown over their head. | none | any text | talking, singing, urgent needs. |
+| `say_until` | Tick at which they finish saying it. | ticks | 0 upward | speaking. |
+| `say_to` | Who they said it to. | person ID | 0 for nobody in particular | speaking. |
+| `say_new` | True until the Chronicle has written it down, which happens within a tick. | none | true or false | speaking, Sim._write_down(). |
 
 ## sim/prayers.gd
 
@@ -338,6 +343,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SLOW` | Ticks between slow updates: plants, rooms, spoiling and the egg. | ticks | ticks | Fixed |
 | `STREAMS` | Independent random streams. Every system in Data.SYSTEMS has one of its own name too, so none can disturb the others. |  |  | Fixed |
 | `ROUTINE_EVENTS` | Most routine events kept. Chronicle events are never dropped. | events | events | Fixed |
+| `TALK` | Fewest of the newest spoken lines kept for the Chronicle. | lines | lines | Fixed |
 | `MAX_PINS` | Most living people the player can pin. | people | people | Fixed |
 | `FELLOW_OPINION` | How much founders like each other after walking here together. | opinion points | opinion points | Fixed |
 | `KIN_OPINION` | How much family like each other at the start. | opinion points | opinion points | Fixed |
@@ -364,6 +370,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `held` | Things promised to one person, key -> person ID. Keys are "c" and a tile index, "b" and a building ID, or "egg0" and "egg1". | person ID | any number | tasks starting and ending. |
 | `events` | Event log. Each entry has id, tick, day, kind, who, whom, what, cell, map_id, notable, saw (IDs) and heard (IDs). | see each field | notable events plus ROUTINE_EVENTS others | note(), gossip. |
 | `tally` | How often each kind of event has happened. | times | 0 upward | note(). |
+| `talk` | What people said, oldest first: "tick", "day", "who" and "to" (person IDs, 0 for nobody in particular) and "text". | none | up to twice TALK | _write_down(). |
 | `commands` | Player commands with the tick each was given at, since the last checkpoint. | none | any number | command(), checkpoints. |
 | `meal_target` | Meals the cooks try to keep in store. | meals | 0 to 200 | the Work panel. |
 | `outdoor` | Outdoor temperature. | degrees C | -60 to 60 | season, time of day, storms. |
@@ -595,6 +602,21 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `HATES` | Opinion below which an argument may end in a blow, and below which a hot temper needs less. | opinion points | opinion points | Fixed |
 | `BLOW` | Chance that such an argument does. | share | share | Fixed |
 
+## sim/systems/growing.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `SCALES` | Size it is drawn at, for each size of body. | multiplier | multiplier | Fixed |
+| `APPETITES` | The most people's portions it eats in a day, for each size of body. | portions | portions | Fixed |
+| `PORTION_A_YEAR` | Portions added by each year of age, until its size's limit. | portions a year | portions a year | Fixed |
+| `GREED` | How much more a Devourer eats. | share | share | Fixed |
+| `MENDS_AT` | Age from which it works miracles by itself. | years | years | Fixed |
+| `MENDS_NEAR` | How near someone hurt must be. | tiles | tiles | Fixed |
+| `MENDS_MARK` | Mark its own miracle leaves. | Mark points | Mark points | Fixed |
+| `MENDS_REST` | Time between two of its own miracles. | days | days | Fixed |
+| `MENDS_COST` | Hunger that one costs it. | need points | need points | Fixed |
+| `FESTIVAL` | The mood that the festival leaves. | mood points | mood points | Fixed |
+
 ## sim/systems/happenings.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -694,6 +716,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `COUNT` | Squads there can be. |  |  | Fixed |
+| `CANCEL` | What the button that cancels an order says about itself. |  |  | Fixed |
 | `ADULT` | Age from which people may fight. | years | years | Fixed |
 | `NOTICE` | How near an enemy must be before people act on it. | tiles | tiles | Fixed |
 | `WAKES` | How near it must be to wake sleepers. | tiles | tiles | Fixed |
@@ -786,7 +809,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `world` | World being labelled. | none | one | set once by Main. |
 | `show_names` | True to show everyone's name. | none | true or false | the Names key. |
 | `_clock` | Seconds of play shown, for falling snow. | seconds | 0 upward | every frame. |
-| `_speech` | Speech on screen, person ID -> "text", "left" (seconds), "until" (the line's closing tick, to tell a new line from an old one) and "next" (a line that waits its turn, or empty). | see each field | the living | listen(). |
+| `_speech` | Speech on screen, person ID -> "text", "to" (who hears it, 0 for nobody in particular), "left" (seconds), "until" (the line's closing tick, to tell a new line from an old one) and "next" (a line that waits its turn, or empty). | see each field | the living | listen(). |
 | `_heard` | Game the speech belongs to. | none | one, or null | listen(). |
 
 ## view/world_view.gd
@@ -829,6 +852,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `window_asked` | The player opened window `name`. |  |  | Fixed |
 | `REFRESH` | Seconds between refreshes of the numbers. | seconds | seconds | Fixed |
 | `STRIP` | Height of the row of colonists. | pixels | pixels | Fixed |
+| `GROUND_GAP` | Space between the row of colonists and what is written about the ground. | pixels | pixels | Fixed |
 | `TABS` | Tabs of a colonist's card, key -> name on the button. Systems add lines to them by key. |  |  | Fixed |
 | `TONES` | Colours for lines from systems, tone -> colour. |  |  | Fixed |
 | `CARD_BODY` | Width and height of the open tab. | pixels | pixels | Fixed |
@@ -850,9 +874,14 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_people` | Cards in the row of colonists, person ID -> its "button", "state" label and coloured "light". | none | the living | show_people(). |
 | `_people_box` | Holds the row of colonists. | none | one | show_people(). |
 | `_people_scroll` | Lets the row of colonists scroll sideways when more live here than fit. | none | one | never. |
+| `_commands` | Buttons of the tool groups, by name, and of Remove and Clear, by the order they give. | none | six | _build_bottom(). |
+| `_opens` | Buttons that open a window, by its name. | none | six | _build_top(), _build_bottom(). |
+| `_orders` | What the Orders group offers now. | none | as Systems tools() | _fill_tools(). |
 | `_inspector` | Holds the inspector's contents. | none | one | _inspect(). |
 | `_inspector_frame` | Frame of the inspector, hidden when nothing is picked. | none | one | _inspect(). |
-| `_close` | Its close button. | none | one, hidden while the panel only tells about the ground | _show_plain(). |
+| `_close` | Its close button. | none | one | _build_sides(). |
+| `_ground` | What is on the tile under the mouse, as see-through text with no panel, which clicks go through. Nate asked for it so. | none | one, hidden while the pop-out is open | _show_ground(). |
+| `_ground_tile` | The tile it tells about. | tiles | any tile, or Vector3i.MAX for none | _process(). |
 | `_lessons` | Lessons and warnings. | none | one | _show_lessons(). |
 | `_lessons_frame` | Frame of the lessons and warnings. | none | one | _show_lessons(). |
 | `_tools` | Second row of tools. | none | one | _open_tools(). |
@@ -893,7 +922,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `replaying` | True while a report is being replayed. | none | true or false | Main. |
 | `_root` | Full-screen parent of the window. | none | one | never. |
 | `_frame` | Frame of the open window. | none | one, or null when closed | open(), close(). |
+| `_again` | Draws the open page of the Village window again. | none | a function, or nothing before one was open | _fill_village(). |
 | `_page` | Page of the Village window that is open. | none | a system with a script in ui/pages | choosing one. |
+| `_chronicle` | What the Chronicle shows: "events" and "talk". | none | true or false each | the buttons at its top. |
 | `_note` | Words typed in the report window, kept if it is closed by mistake. | none | any text | typing, sending. |
 
 ## ui/pages/belief.gd
@@ -941,6 +972,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/government.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/growing.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

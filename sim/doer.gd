@@ -308,7 +308,7 @@ func _do_eat(sim: Sim, p: Person, step: Array) -> int:
 		return FAILED
 	if not _work(sim, p, 2.5):
 		return RUNNING
-	var worth: float = Data.items[p.carry_kind].food * p.carry_count # hunger it restores
+	var worth: float = Data.items[p.carry_kind].food * p.carry_count / (Growing.appetite(sim) if p is God else 1.0) # hunger it restores
 	var other := Traits.hungriest_near(sim, p) if Traits.has(p, "generous") else null # who gets half of it
 	p.hunger = minf(1.0, p.hunger + (worth * 0.5 if other else worth))
 	if p.carry_kind == "meal":
@@ -412,7 +412,7 @@ func _do_feed_god(sim: Sim, p: Person, _step: Array) -> int:
 	var g := sim.god # shorthand
 	if p.carry_count <= 0 or g.cell.z != p.cell.z or WorldMap.distance(g.cell, p.cell) > 2.5:
 		return FAILED
-	g.hunger = minf(1.0, g.hunger + Data.items[p.carry_kind].food * p.carry_count)
+	g.hunger = minf(1.0, g.hunger + Data.items[p.carry_kind].food * p.carry_count / Growing.appetite(sim))
 	g.opinion[p.id] = mini(100, g.opinion.get(p.id, 0) + 4)
 	p.carry_count = 0
 	p.carry_kind = ""
@@ -464,8 +464,8 @@ func _do_fetch(sim: Sim, p: Person, step: Array) -> int:
 	q.remember("fetched", "%s fetched me out of the cold" % p.name, 5, sim.tick + sim.ticks(0.8))
 	Ties.feel(sim, q, p, "fetched")
 	var lines: Dictionary = Data.people.fetch_lines # what each says
-	p.speak(lines.say[sim.rng("traits").randi() % lines.say.size()], sim.tick + 45)
-	q.speak(lines.thanks[sim.rng("traits").randi() % lines.thanks.size()], sim.tick + 45)
+	p.speak(lines.say[sim.rng("traits").randi() % lines.say.size()], sim.tick + 45, q.id)
+	q.speak(lines.thanks[sim.rng("traits").randi() % lines.thanks.size()], sim.tick + 46, p.id)
 	sim.note_first("fetched", p, str(p.id), q)
 	return DONE
 

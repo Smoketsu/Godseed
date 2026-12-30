@@ -112,8 +112,8 @@ static func quarrel(sim: Sim, p: Person, q: Person) -> void:
 		accuser = q
 		other = p
 	var lines: Dictionary = Data.ties[tie.key] if not tie.is_empty() else {"accuse": "Don't start.", "deny": "I didn't say anything."} # the words
-	accuser.speak(lines.accuse, sim.tick + 45)
-	other.speak(lines.deny, sim.tick + 45)
+	accuser.speak(lines.accuse, sim.tick + 45, other.id)
+	other.speak(lines.deny, sim.tick + 46, accuser.id)
 	for r in [p, q]:
 		r.remember("quarrel", "Argued with %s" % (q if r == p else p).name, -3, sim.tick + sim.ticks(0.4))
 	sim.note_first("quarrel", accuser, "%d_%d" % [mini(p.id, q.id), maxi(p.id, q.id)], other)

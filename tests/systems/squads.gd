@@ -78,6 +78,25 @@ func test_a_squad_goes_attacks_holds_and_stands_down(t: SceneTree) -> void:
 	t.check(loaded.fingerprint() == sim.fingerprint(), "a game with squads goes differently once loaded")
 
 
+func test_an_order_can_be_cancelled(t: SceneTree) -> void:
+	var sim: Sim = t.flat(2) # one who works, one who is already called up
+	var worker: Person = sim.living()[0] # the first
+	var guard: Person = sim.living()[1] # the second
+	for p in [worker, guard]:
+		sim.command({"do": "squad", "person": p.id, "squad": 1})
+	t.check(not Squads.tools(sim).any(func(tool: Array) -> bool: return tool[1].do == "cancel_order"), "there is nothing to cancel yet")
+	sim.command({"do": "draft", "people": [guard.id], "on": true})
+	sim.command({"do": "march", "squad": 1, "cells": [t.at(12, 6)]})
+	sim.command({"do": "march", "squad": 1, "cells": [t.at(12, 8)]}) # a second order changes nothing about who worked before
+	t.check(Squads.tools(sim).any(func(tool: Array) -> bool: return tool[1].do == "cancel_order"), "no button to cancel the order")
+	sim.command({"do": "cancel_order", "squad": 1})
+	t.check(not worker.drafted and guard.drafted and not Squads.sent(guard), "worker called up %s, guard called up %s with an order %s" % [worker.drafted, guard.drafted, Squads.sent(guard)])
+	sim.command({"do": "order", "person": worker.id, "cell": t.at(9, 9)})
+	t.check(worker.task.get("ordered", false), "the worker has no order")
+	sim.command({"do": "cancel_order", "people": [worker.id]})
+	t.check(not worker.task.get("ordered", false), "the worker still follows it")
+
+
 func test_people_without_weapons_get_away(t: SceneTree) -> void:
 	var sim: Sim = t.flat(1) # someone unarmed
 	sim.step()
