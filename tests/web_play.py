@@ -21,6 +21,8 @@ SITE, OUT = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 SAVE = (569, 587)
 # DAY_WAIT: longest wait for one game day at 6x speed on a slow computer. Unit: seconds.
 DAY_WAIT = 240
+# SAVE_WAIT: longest wait for the browser to store the autosave. A player who leaves sooner than it takes loses that day. Unit: seconds.
+SAVE_WAIT = 60
 
 
 def report(page, name, note):
@@ -87,11 +89,16 @@ with sync_playwright() as play:
         assert time.time() - began < DAY_WAIT, "a day never passed"
         page.keyboard.press("Space")
 
-    page.wait_for_timeout(3000)
-    kept = page.evaluate("""async () => { const out = []; for (const base of await indexedDB.databases()) {
+    until = time.time() + SAVE_WAIT  # when to give up on the autosave
+    while True:  # slow frames delay the browser's writes, so wait for the autosave itself
+        kept = page.evaluate("""async () => { const out = []; for (const base of await indexedDB.databases()) {
         const db = await new Promise(done => { const ask = indexedDB.open(base.name); ask.onsuccess = () => done(ask.result); });
         for (const store of db.objectStoreNames) out.push(...await new Promise(done => { const ask = db.transaction(store).objectStore(store).getAllKeys(); ask.onsuccess = () => done(ask.result); }));
         db.close(); } return out; }""")  # files the browser has kept, to tell a failed save from a failed load
+        if any("Autosave" in str(key) for key in kept) or time.time() > until:
+            break
+        page.wait_for_timeout(1000)
+    print(f"the autosave was waited for {time.time() - until + SAVE_WAIT:.0f} s")
     print("kept in the browser:", [key for key in kept if "saves" in str(key)])
     open_game(page, address)
     again = report(page, "again", "after reload")  # report on the game that comes back
