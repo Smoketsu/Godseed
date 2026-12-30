@@ -60,6 +60,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | People who can't stand each other sometimes come to blows | So that the law on wrongdoing has something to judge | `HATES`, `BLOW` (new) |
 | Ten random events, good and bad, about one a season | From the design document | `state.happenings` (`due`, `last`, `weather`, `blight`), `event_rate` (new) |
 | One trouble a year from the second year, announced a season ahead: a long winter, a dry summer, a blight or rats | So a village can't run itself | `trouble`, `before`, `DRY`, `SPREADS`, `RAT_DAYS`, `RATS_EAT`, `LONG_WINTER` (new) |
+| Four factions, each with a view of the village that moves with what it remembers. A trader comes most seasons, food can be sent as a gift, and a faction below -50 raids | From the design document | `state.factions` (`relations`, `due`, `trader`, `until`, `deals`, `gifts`), `trader_rate` (new) |
 
 ### The basic structure: the god
 

@@ -1,1 +1,157 @@
-{}
+{
+ "own": {
+  "worth": {
+   "wood": 1,
+   "stone": 1,
+   "scrap": 4,
+   "turnip": 1,
+   "berries": 1,
+   "meal": 3,
+   "hide": 5,
+   "cloth": 5,
+   "meat": 2,
+   "bandage": 6,
+   "spear": 12,
+   "coat": 20
+  },
+  "factions": {
+   "oath": {
+    "name": "the Last Oath",
+    "text": "They swore that no god would rise again. They think worse of you each season, and worse still once it has hatched.",
+    "start": -35,
+    "drift": -2,
+    "drift_god": -6,
+    "sells": {
+     "stone": 30,
+     "scrap": 8,
+     "spear": 2
+    },
+    "buys": [
+     "wood",
+     "meal",
+     "turnip"
+    ]
+   },
+   "husbandry": {
+    "name": "the Husbandry",
+    "text": "They keep gods as other people keep cattle, and trade with anyone who has something to sell.",
+    "start": 10,
+    "drift": 0,
+    "drift_god": 1,
+    "sells": {
+     "meal": 12,
+     "hide": 6,
+     "meat": 12,
+     "turnip": 40,
+     "wood": 40
+    },
+    "buys": [
+     "scrap",
+     "stone",
+     "berries",
+     "cloth"
+    ]
+   },
+   "sealed": {
+    "name": "the Sealed",
+    "text": "They want the old machines back, and no more worship. They respect people who study.",
+    "start": 0,
+    "drift": 0,
+    "drift_god": -1,
+    "sells": {
+     "scrap": 12,
+     "bandage": 5,
+     "cloth": 8,
+     "stone": 40
+    },
+    "buys": [
+     "wood",
+     "meal",
+     "turnip",
+     "berries"
+    ]
+   },
+   "lambent": {
+    "name": "the Lambent",
+    "text": "Their own god won its war. They are kind to those who take people in, and curious about yours.",
+    "start": 15,
+    "drift": 0,
+    "drift_god": 2,
+    "sells": {
+     "cloth": 8,
+     "berries": 40,
+     "meal": 12,
+     "coat": 1
+    },
+    "buys": [
+     "wood",
+     "stone",
+     "scrap",
+     "turnip"
+    ]
+   }
+  },
+  "acts": {
+   "joined": {
+    "lambent": 2
+   },
+   "newcomers_refused": {
+    "lambent": -4
+   },
+   "idea_known": {
+    "sealed": 6
+   },
+   "hatch": {
+    "oath": -10,
+    "lambent": 10,
+    "husbandry": 5
+   },
+   "prayer_granted": {
+    "lambent": 2,
+    "oath": -2
+   },
+   "banished": {
+    "lambent": -4,
+    "oath": 2
+   }
+  }
+ },
+ "events": {
+  "trader": {
+   "text": "A trader came from {what}, and put down a heavy pack.",
+   "notable": true
+  },
+  "trader_gone": {
+   "text": "The trader from {what} packed up and left.",
+   "notable": false
+  },
+  "traded": {
+   "text": "The village traded {what}.",
+   "notable": true
+  },
+  "gift_sent": {
+   "text": "The village sent food to {what}.",
+   "notable": true
+  },
+  "enemies": {
+   "text": "Word came that {what} no longer count this place as neighbours, but as prey.",
+   "notable": true
+  },
+  "not_enemies": {
+   "text": "Word came that {what} would leave this place alone, for now.",
+   "notable": true
+  }
+ },
+ "tuning": {
+  "trader_rate": {
+   "group": "The village",
+   "value": 0.9,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "unit": "chance per season",
+   "meaning": "Chance that a trader visits in a season, if any faction is friendly enough to send one.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}
