@@ -527,6 +527,26 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `PRIDE` | What that does to their mood. | mood points | mood points | Fixed |
 | `KEPT` | Most entries kept in "why". | entries | entries | Fixed |
 
+## sim/systems/government.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `ADULT` | Age from which people vote, lead and may leave by themselves. | years | years | Fixed |
+| `OLD` | Age from which people no longer count as workers under the food law. | years | years | Fixed |
+| `UNREST` | Approval below which people leave. | points | points | Fixed |
+| `IMPOSED` | Approval lost by putting someone in charge whom people didn't choose. | points | points | Fixed |
+| `HUNGER_COST` | Approval lost each time someone goes without food. | points | points | Fixed |
+| `SETTLES` | How much of the way approval moves in a day toward what mood, laws and leader give. | share | share | Fixed |
+| `SPEECH` | Approval for each level of the leader's speech above or below a middling 5. | points | points | Fixed |
+| `TALKS` | Practice in speaking that leading gives each day. | seconds | seconds | Fixed |
+| `SHORT_DAYS` | Food below which the food law applies. | days for everyone | days for everyone | Fixed |
+| `WAITS` | How much hungrier those who eat last must be before they eat. | multiplier | multiplier | Fixed |
+| `EARLY` | Time of day when work stops under short hours. | share of a day | share of a day | Fixed |
+| `LATE` | Time of day when work stops under long hours. | share of a day | share of a day | Fixed |
+| `CONFINED` | How long someone is confined. | days | days | Fixed |
+| `HATES` | Opinion below which an argument may end in a blow, and below which a hot temper needs less. | opinion points | opinion points | Fixed |
+| `BLOW` | Chance that such an argument does. | share | share | Fixed |
+
 ## sim/systems/migrants.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -805,6 +825,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/deeds.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/government.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
