@@ -62,6 +62,14 @@ var ties: Array = []
 var god_opinion: int = 0
 ## The last thing it did that changed god_opinion. Unit: none. Range: any text, "" if nothing has. Changed by: what it does to them.
 var god_reason: String = ""
+## The last wrong it did them: key (situation), stop (what they want it to do) and tick. Unit: see each field. Range: one, or empty. Changed by: what it does to them.
+var god_wrong: Dictionary = {}
+## Tick when it last came to sit, play or share with them. Unit: ticks. Range: 0 upward. Changed by: what it does to them.
+var god_came: int = 0
+## Kinds of small prayer they have already said. Unit: none. Range: keys of data/prayers.json. Changed by: Prayers.open().
+var asked: Array = []
+## Season in which they last prayed, counted from the start of the game. Unit: seasons. Range: -1 for never, upward. Changed by: Prayers.open().
+var asked_season: int = -1
 ## Tick before which they don't set out to help a friend again. Unit: ticks. Range: 0 upward. Changed by: setting out.
 var help_at: int = 0
 ## Work priorities, job key -> level. Unit: none. Range: 1 (first) to 4 (last), 0 for never. Changed by: the Work panel.

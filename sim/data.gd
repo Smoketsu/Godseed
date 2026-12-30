@@ -16,6 +16,8 @@ static var traits: Dictionary = read("traits")
 static var ties: Dictionary = read("ties")
 ## The hatchling: its actions, names, words and what teaches it. Unit: none. Range: data/god.json. Changed by: editing that file.
 static var god: Dictionary = read("god")
+## Small prayers: what people ask for and in which words. Unit: none. Range: data/prayers.json. Changed by: editing that file.
+static var prayers: Dictionary = read("prayers")
 ## Event templates, key -> text and whether it enters the Chronicle. Unit: none. Range: data/events.json. Changed by: editing that file.
 static var events: Dictionary = read("events")
 ## The egg's lessons in order. Unit: none. Range: data/lessons.json. Changed by: editing that file.

@@ -217,6 +217,7 @@ func _find_taken(sim: Sim, p: Person, other: Person) -> void:
 		if sim.tick >= p.trait_at.get("god_bed", 0): # it counts once a night
 			p.trait_at.god_bed = sim.tick + sim.ticks(0.5)
 			GodMind.feels(p, -8, "slept in my bed")
+			p.god_wrong = {"key": GodMind.situation("sleep_bed"), "stop": Data.god.acts.sleep_bed.stop, "tick": sim.tick}
 			p.remember("bed", "%s was in my bed" % other.name, -6, sim.tick + sim.ticks(0.8))
 			GodMind.lesson(sim, sim.god, GodMind.situation("sleep_bed"), -1.0, GodMind.PEOPLE_TEACH, p.name)
 		return

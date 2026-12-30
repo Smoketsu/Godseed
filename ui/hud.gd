@@ -560,10 +560,14 @@ func _inspect_person(p: Person) -> void:
 		Look.button(_inspector, "Have %s follow them" % god.name, func() -> void: commanded.emit({"do": "caretaker", "person": p.id}), "It stays close to its caretaker, copies them most, and slowly takes after them")
 	if god and p.god_reason:
 		Look.label(_inspector, "%s %+d: %s" % [god.name, p.god_opinion, p.god_reason], Art.LEAF if p.god_opinion >= 0 else Art.EMBER, 13, 270)
+	var prayer: Dictionary = world.sim.small_prayer # the open prayer
+	var asking: bool = prayer.get("who", 0) == p.id # whether it is theirs
+	if asking:
+		Look.label(_inspector, "They asked %s %s." % [god.name, prayer.want], Art.FROST, 13, 270)
 	Look.label(_inspector, "Why they feel this way", Art.GOLD, 13)
 	var parts := world.sim.mood_parts(p) # reasons for their mood
 	parts.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1]) > absf(b[1]))
-	for part in parts.slice(0, 3 if world.sim.god else 4):
+	for part in parts.slice(0, 2 if asking else (3 if world.sim.god else 4)):
 		if absf(part[1]) >= 1.0:
 			Look.label(_inspector, "%+d  %s" % [roundi(part[1]), part[0]], Art.LEAF if part[1] > 0 else Art.EMBER, 13)
 	Look.label(_inspector, "Right-click anything to order it done now.", Art.SLATE, 12, 250)

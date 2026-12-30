@@ -296,5 +296,13 @@
  "god_keeper": {
   "text": "{who} has a new caretaker: {whom}.",
   "notable": true
+ },
+ "prayer": {
+  "text": "{who} asked {egg} {what}.",
+  "notable": true
+ },
+ "prayer_granted": {
+  "text": "{who} had asked {egg} {what}, and it happened.",
+  "notable": true
  }
 }

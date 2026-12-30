@@ -1,0 +1,98 @@
+{
+ "wood": {
+  "want": "for a good stack of wood in before winter",
+  "ask": [
+   "I'm not asking for much. Wood. A lot of wood, before the snow.",
+   "Last winter's still in my hands. Could there be more wood this time?"
+  ],
+  "thanks": [
+   "Look at that woodpile. Look at it!",
+   "I counted the logs twice. Thank you."
+  ],
+  "memory": "There was wood enough for winter"
+ },
+ "food": {
+  "want": "for more than a day or two of food in the stores",
+  "ask": [
+   "I looked in the stores again. Could you look too?",
+   "I don't need a feast. I'd like to stop counting turnips."
+  ],
+  "thanks": [
+   "I stopped counting. I don't have to count.",
+   "There's food for days. I checked."
+  ],
+  "memory": "The stores were filled when I asked"
+ },
+ "bed": {
+  "want": "for a bed of their own",
+  "ask": [
+   "If you're listening: a bed. That's all. Just a bed.",
+   "Everyone's got somewhere to lie down. Well. Not everyone."
+  ],
+  "thanks": [
+   "It's mine? This one's mine?",
+   "I lay down on it in the middle of the day. Just to see."
+  ],
+  "memory": "I asked for a bed, and got one"
+ },
+ "room": {
+  "want": "for walls and a roof around their bed",
+  "ask": [
+   "I wake up with dew on my face. Could I have walls?",
+   "I'd like to sleep somewhere the wind can't find me."
+  ],
+  "thanks": [
+   "I shut the door last night. I shut a door!",
+   "I couldn't hear the wind at all."
+  ],
+  "memory": "I asked for walls, and got them"
+ },
+ "stove": {
+  "want": "for a stove, so they can have a hot meal",
+  "ask": [
+   "Do you know what a hot dinner is? I'd nearly forgotten.",
+   "A stove. I'd do the cooking myself. Probably."
+  ],
+  "thanks": [
+   "Smell that. Somebody's cooking!",
+   "Hot food. I burned my tongue. It was wonderful."
+  ],
+  "memory": "We got a stove when I asked"
+ },
+ "table": {
+  "want": "for a table to eat at",
+  "ask": [
+   "We eat like we're about to run. I'd like a table.",
+   "My mother would be ashamed. Could we have a table?"
+  ],
+  "thanks": [
+   "Elbows off the table! I've waited so long to say that.",
+   "We sat down. All of us, like people."
+  ],
+  "memory": "We got a table when I asked"
+ },
+ "manners": {
+  "want": "{stop}",
+  "ask": [
+   "It's about you, actually. You know what you did.",
+   "Please. Whoever's teaching you. Teach you to stop."
+  ],
+  "thanks": [
+   "It looked at me, and then it didn't do it.",
+   "Somebody had a word with you, didn't they?"
+  ],
+  "memory": "{god} stopped when I asked"
+ },
+ "visit": {
+  "want": "for a visit, because it has been a bad few days",
+  "ask": [
+   "You sit with the others. Would you sit with me?",
+   "It's been a bad few days. You could come by. If you like."
+  ],
+  "thanks": [
+   "You came. I didn't think you would.",
+   "There you are. There you are."
+  ],
+  "memory": "{god} came when I asked"
+ }
+}

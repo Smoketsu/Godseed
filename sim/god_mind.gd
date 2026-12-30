@@ -295,6 +295,8 @@ static func did(sim: Sim, g: God, act: String, key: String, who: Person = null, 
 	if info.has("naughty") and habit(g, key) < -0.05:
 		g.guilty_until = sim.tick + 60
 		g.sorry = {"text": text, "until": sim.tick + sim.ticks(0.2)}
+	if who and act in ["comfort", "play_person", "give"]:
+		who.god_came = sim.tick
 	var judge := who if who else _witness(sim, g, act) # who has something to say about it
 	if judge and info.has("feel"):
 		_react(sim, g, judge, info, words, key)
@@ -312,6 +314,8 @@ static func _witness(sim: Sim, g: God, act: String) -> Person:
 ## `judge` thinks better or worse of it for the action described by `info`, says so, and teaches it a little. `words` fills their words.
 static func _react(sim: Sim, g: God, judge: Person, info: Dictionary, words: Dictionary, key: String) -> void:
 	feels(judge, int(info.feel), info.deed.format(words))
+	if info.has("stop"):
+		judge.god_wrong = {"key": key, "stop": info.stop, "tick": sim.tick}
 	g.opinion[judge.id] = clampi(g.opinion.get(judge.id, 0) + (4 if info.feel > 0 else -3), -100, 100)
 	if info.has("mood"):
 		judge.remember("god", info.mood[0].format(words), info.mood[1], sim.tick + sim.ticks(0.8))
@@ -323,7 +327,8 @@ static func _react(sim: Sim, g: God, judge: Person, info: Dictionary, words: Dic
 ## `p` thinks `points` better or worse of it, because it `why`.
 static func feels(p: Person, points: int, why: String) -> void:
 	p.god_opinion = clampi(p.god_opinion + points, -100, 100)
-	p.god_reason = why
+	if p.god_reason == "" or points * p.god_opinion > 0: # the reason shown must explain the number beside it
+		p.god_reason = why
 
 
 ## Watches event `kind`, done by `who` to `whom`, and may learn to do the same.

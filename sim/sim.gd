@@ -54,6 +54,14 @@ var buildings: Dictionary = {}
 var egg := Egg.new()
 ## The hatchling. Unit: none. Range: one, or null while it is still in the egg. Changed by: hatching.
 var god: God
+## The one small prayer now open: who (person ID), kind, want, words, tick, season and key (what the hatchling should stop, if that is it). Unit: see each field. Range: one, or empty. Changed by: Prayers.
+var small_prayer: Dictionary = {}
+## Tick before which nobody prays again. Unit: ticks. Range: 0 upward. Changed by: a prayer ending.
+var next_prayer: int = 0
+## The last thing anyone prayed for, so the next prayer is about something else. Unit: none. Range: any text. Changed by: Prayers.open().
+var last_prayer: String = ""
+## Since when each person has gone without something, "person ID|kind" -> tick. Unit: ticks. Range: 0 upward. Changed by: Prayers.update().
+var needs_since: Dictionary = {}
 ## The tiles. Unit: none. Range: one map in the first game. Changed by: never replaced.
 var map := WorldMap.new()
 ## Things promised to one person, key -> person ID. Keys are "c" and a tile index, "b" and a building ID, or "egg0" and "egg1". Unit: person ID. Range: any number. Changed by: tasks starting and ending.
@@ -217,6 +225,8 @@ func step() -> void:
 			_update_person(p)
 	if god:
 		GodMind.update(self)
+	if tick % (SLOW * 6) == 0:
+		Prayers.update(self)
 	map.refresh()
 
 
