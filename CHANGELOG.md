@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what changed, why, and which variables it affects.
 
+## Unreleased
+
+| Change | Why | Variables affected |
+|---|---|---|
+| Browser version, tested, built, played in Chrome and published by GitHub on every change to `main` | To play without installing Godot | none |
+| In a browser, reports also download as a zip, and the menu has no Quit button | A web page can't open folders or close itself | none |
+
 ## 0.1.0: Milestone 1, the first colony (2026-12-30)
 
 First playable build, from design document draft 3.

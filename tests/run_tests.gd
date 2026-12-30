@@ -332,6 +332,11 @@ func test_report_replays_exactly() -> void:
 	while not replay.finished():
 		replay.step()
 	check(replay.sim.fingerprint() == sim.fingerprint(), "the replay ended differently")
+	var zip := folder.path_join("test.zip") # the packed report, written out to read it
+	FileAccess.open(zip, FileAccess.WRITE).store_buffer(Reports.pack(folder))
+	var reader := ZIPReader.new() # opens it
+	check(reader.open(zip) == OK and "replay.godseed" in reader.get_files() and "report.txt" in reader.get_files(), "the zip lacks its files")
+	reader.close()
 	for file in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(file))
 	DirAccess.remove_absolute(folder)

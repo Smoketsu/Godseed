@@ -217,9 +217,12 @@ func _fill_report(inside: VBoxContainer) -> void:
 		_note = ""
 		close()
 		asked.emit("report", note))
-	Look.button(line, "Open reports folder", func() -> void:
-		DirAccess.make_dir_recursive_absolute(Reports.REPORTS)
-		OS.shell_show_in_file_manager(ProjectSettings.globalize_path(Reports.REPORTS)))
+	if OS.has_feature("web"):
+		Look.label(line, "It also downloads as a zip you can send.", Art.SLATE, 13)
+	else:
+		Look.button(line, "Open reports folder", func() -> void:
+			DirAccess.make_dir_recursive_absolute(Reports.REPORTS)
+			OS.shell_show_in_file_manager(ProjectSettings.globalize_path(Reports.REPORTS)))
 	box.grab_focus.call_deferred()
 
 
@@ -256,6 +259,9 @@ func _fill_menu(inside: VBoxContainer) -> void:
 			asked.emit("replay", report), "Plays up to a day before the report, exactly as it went").alignment = HORIZONTAL_ALIGNMENT_LEFT
 	if Reports.report_names().is_empty():
 		Look.label(list, "No reports yet. Press F2 to make one.", Art.SLATE)
+	if OS.has_feature("web"):
+		Look.label(inside, "Saves stay in this browser. The game saves itself each morning, so save here before you close the tab.", Art.SLATE, 13, 440)
+		return
 	Look.button(inside, "Quit", func() -> void: asked.emit("quit", ""), "The game is autosaved first")
 
 

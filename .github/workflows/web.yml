@@ -1,0 +1,76 @@
+# Tests the game, builds the browser version and, from main, puts it on GitHub Pages.
+name: Web build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Godot release used for the tests and the build. Keep it the same as in project.godot.
+  GODOT: 4.8-stable
+  # Folder name Godot uses for that release's export templates.
+  TEMPLATES: 4.8.stable
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot and its web templates, and check them
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          # BASE: where the official release files are.
+          BASE=https://github.com/godotengine/godot/releases/download/$GODOT
+          curl -fsSLO "$BASE/Godot_v${GODOT}_linux.x86_64.zip"
+          curl -fsSLO "$BASE/Godot_v${GODOT}_export_templates.tpz"
+          curl -fsSLO "$BASE/SHA512-SUMS.txt"
+          sha512sum --check --ignore-missing --strict SHA512-SUMS.txt
+          unzip -q "Godot_v${GODOT}_linux.x86_64.zip"
+          sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates/$TEMPLATES
+          unzip -qj "Godot_v${GODOT}_export_templates.tpz" 'templates/web*' templates/version.txt -d ~/.local/share/godot/export_templates/$TEMPLATES
+      - name: Test
+        run: |
+          godot --headless --import
+          godot --headless --script tests/run_tests.gd
+      - name: Build
+        run: |
+          mkdir -p build/web
+          godot --headless --export-release Web build/web/index.html
+          test -s build/web/index.wasm && test -s build/web/index.pck
+      - name: Play it in Chrome
+        run: |
+          python3 -m venv ~/venv && ~/venv/bin/pip install -q playwright
+          ~/venv/bin/python tests/web_play.py build/web web_play
+      - name: Replay the browser's reports outside the browser
+        run: godot --headless --script tests/replay_zip.gd -- web_play/*.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-play
+          path: web_play
+          if-no-files-found: ignore
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

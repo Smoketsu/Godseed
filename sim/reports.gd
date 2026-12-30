@@ -101,6 +101,23 @@ static func write(sim: Sim, note: String, picture: Image) -> String:
 	return folder
 
 
+## Packs the files of the report in `folder` into one zip and returns its bytes, or none if it failed.
+static func pack(folder: String) -> PackedByteArray:
+	var path := folder.path_join("report.zip") # temporary zip
+	var files := DirAccess.get_files_at(folder) # what goes in it
+	var zip := ZIPPacker.new() # writes the zip
+	if zip.open(path) != OK:
+		return PackedByteArray()
+	for file in files:
+		zip.start_file(file)
+		zip.write_file(FileAccess.get_file_as_bytes(folder.path_join(file)))
+		zip.close_file()
+	zip.close()
+	var bytes := FileAccess.get_file_as_bytes(path) # the finished zip
+	DirAccess.remove_absolute(path)
+	return bytes
+
+
 ## Reads the report in `folder`, or returns an empty dictionary if it can't be read.
 static func open(folder: String) -> Dictionary:
 	return fetch(folder.path_join("replay" + ENDING))
