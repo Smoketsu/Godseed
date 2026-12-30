@@ -102,3 +102,18 @@ func test_archers_shoot_from_afar(t: SceneTree) -> void:
 	p.gear.weapon = {"kind": "bow", "wear": 0.0}
 	var wolf := sim.add_creature("wolf", p.cell + Vector3i(7, 0, 0)) # the target
 	t.check(Squads.chase(sim, p, wolf) != Doer.FAILED and p.strike_at > sim.tick and p.path.is_empty(), "they didn't shoot from seven tiles")
+
+
+func test_a_broken_wall_is_mended_first_in_the_cold(t: SceneTree) -> void:
+	var sim: Sim = t.flat(2) # two people in a deep winter
+	for key in ["spring_temp", "summer_temp", "autumn_temp", "winter_temp"]:
+		sim.tune[key] = -10.0
+	sim.drop("wood", 40, t.at(3, 3))
+	var wall := sim._add_building("wall", t.at(8, 8)) # what breaks
+	sim.finish_building(wall, t.first(sim))
+	for x in 4:
+		sim._add_building("table", t.at(3 + x, 5)) # other plans, closer by
+	wall.rebuild = true
+	sim.remove_building(wall)
+	t.check(t.until(sim, 600, func() -> bool: return sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "wall" and b.built)), "the hole is still there")
+	t.check(not sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "table" and b.built), "tables came before the wall")

@@ -988,7 +988,7 @@ func remove_building(b: Building, p: Person = null) -> void:
 		if back > 0:
 			drop(material, back, b.cell)
 	if b.rebuild:
-		_add_building(b.kind, b.cell)
+		_add_building(b.kind, b.cell).more.mend = true # what broke comes before other plans
 
 
 ## Why `kind` can't be planned on tile `c`, or "" if it can. The view shows this text.
@@ -1165,6 +1165,10 @@ func can_mark(kind: int, c: Vector3i) -> bool:
 	return false
 
 
+## Days of wood below which autumn brings a warning. Unit: days.
+const WINTER_WOOD := 6.0
+
+
 ## Problems the player should know about, most urgent first.
 func alerts() -> Array[String]:
 	var out: Array[String] = [] # lines to show
@@ -1172,6 +1176,9 @@ func alerts() -> Array[String]:
 	var trapped := alive.filter(func(p: Person) -> bool: return not map.can_reach(p.cell, doorstep())) # cut off from the egg
 	if not trapped.is_empty():
 		out.append("%s can't get back to the egg" % _names(trapped))
+	var cut_off := buildings.values().filter(func(b: Building) -> bool: return b.built and not b.removing and (b.kind == "bed" or Data.buildings[b.kind].has("fuel")) and map.spot_beside(doorstep(), b.cell, true) == Vector3i.MAX) # fires and beds nobody can use
+	if trapped.is_empty() and not alive.is_empty() and not cut_off.is_empty():
+		out.append("Nobody can get to the %s. Something blocks the way in" % Data.buildings[cut_off[0].kind].name.to_lower())
 	var starving := alive.filter(func(p: Person) -> bool: return p.hunger < 0.05) # nothing in their belly
 	if not starving.is_empty():
 		out.append("%s: starving" % _names(starving))
@@ -1188,6 +1195,10 @@ func alerts() -> Array[String]:
 		out.append("Less than a day of food left")
 	if outdoor < 10.0 and fires().is_empty():
 		out.append("No fire is burning")
+	var burning := fires().size() * tune.fuel_per_day as float # wood the fires eat in a day
+	var wood_days := (stock("wood") + map.mark_cells(WorldMap.Mark.CHOP).size() * Doer.TREE_WOOD) / maxf(burning, 1.0) # how long the wood lasts, with the trees marked
+	if burning > 0.0 and wood_days < (WINTER_WOOD if season() == 2 else 2.0):
+		out.append("Winter is coming and there is wood for %d days. Mark trees to chop" % int(wood_days) if season() == 2 else "Less than two days of wood left. Mark trees to chop")
 	if season() == 2 and map.all_rooms().keys().all(func(r: int) -> bool: return WorldMap.cell_of(r).z != 0):
 		out.append("Winter is coming and there is no closed room")
 	return out

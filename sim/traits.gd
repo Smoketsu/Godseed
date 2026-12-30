@@ -16,6 +16,8 @@ const FAMINE := 0.7
 const VIGIL_CHANCE := 0.45
 ## Wood that feels safe to a worrier. Unit: days of one fire.
 const WOOD_DAYS := 10.0
+## How long a worrier who felled a tree leaves it at that. They hint that wood is short; they can't keep a village warm. Unit: days.
+const FELL_REST := 3.0
 ## Distance at which another worker is too close for a loner. Unit: tiles.
 const ELBOW := 3.5
 ## Distance of a wanderer's walk from the egg. Unit: tiles.
@@ -168,6 +170,7 @@ static func _plan_fell(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 	if tree < 0:
 		return {}
 	say(sim, p, "worrier")
+	p.trait_at.worrier = sim.tick + sim.ticks(FELL_REST)
 	sim.note_first("worry_fell", p, str(p.id))
 	return brain._tile_task("chop", "Felling a tree nobody marked", "chop", tree)
 

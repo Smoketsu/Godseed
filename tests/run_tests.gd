@@ -537,11 +537,25 @@ func test_a_worrier_fells_unmarked_trees_at_dusk() -> void:
 	sim.day_time = 0.75
 	first(sim).hunger = 0.9
 	check(until(sim, 300, func() -> bool: return sim.stock("wood") > 0), "the tree still stands")
+	check(Traits.wants(sim, first(sim)) == "", "a worrier fells tree after tree and keeps a neglected village warm")
+	first(sim).trait_at.clear()
 	sim.map.set_feature(WorldMap.index(at(8, 8)), WorldMap.Feature.TREE)
 	sim.map.rebuild()
 	sim.drop("wood", 200, at(4, 4))
 	sim.day_time = 0.75
 	check(Traits.wants(sim, first(sim)) == "", "they worry with plenty of wood")
+
+
+func test_low_wood_brings_a_warning() -> void:
+	var sim := flat(1) # the world
+	sim.day = 11 # autumn
+	var fire := sim._add_building("campfire", at(6, 6)) # what burns the wood
+	sim.finish_building(fire, first(sim))
+	fire.lit = true
+	var warned := func() -> bool: return sim.alerts().any(func(line: String) -> bool: return line.contains("wood")) # whether the player is told
+	check(warned.call(), "no warning with a fire and no wood in autumn")
+	sim.drop("wood", 60, at(3, 3))
+	check(not warned.call(), "a warning with a week of wood")
 
 
 func test_the_generous_share_their_meal() -> void:
@@ -910,6 +924,18 @@ func test_speech_lasts_as_long_at_every_speed() -> void:
 		check(absf(shown - 4.5) < 0.15, "at %d× the words lasted %.1f seconds" % [int(speed), shown])
 		overlay.free()
 		world.free()
+
+
+func test_the_player_is_told_of_a_fire_nobody_can_reach() -> void:
+	var sim := flat(2) # two people
+	var c := sim.egg.cell + Vector3i(8, 0, 0) # where the fire is
+	var blocked := func() -> bool: return sim.alerts().any(func(line: String) -> bool: return line.begins_with("Nobody can get to the campfire")) # whether the player is told
+	sim.finish_building(sim._add_building("campfire", c), first(sim))
+	check(not blocked.call(), "it can be reached")
+	for wall in Bot.outline(c - Vector3i(2, 2, 0), 5, 5):
+		sim.finish_building(sim._add_building("wall", wall), first(sim))
+	sim.map.refresh()
+	check(blocked.call(), "nobody said that it is walled in: %s" % [sim.alerts()])
 
 
 func test_talk_is_in_the_chronicle_and_not_over_their_heads() -> void:
