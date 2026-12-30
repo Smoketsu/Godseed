@@ -56,6 +56,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `first_faith` | Faith in the first shrine when it is finished: enough for one Mend. | faith | 0.0 to 200.0 | 30.0 |
 | `first_ichor` | Ichor in the first shrine when it is finished: enough for one Mend. | ichor | 0.0 to 50.0 | 5.0 |
 | `belief_days` | How long one belief must lead before it starts to change the god, and how long the change then takes. | days | 2.0 to 100.0 | 20.0 |
+| `miracle_cost` | How much every miracle costs in faith and ichor, beside its normal price. | multiplier | 0.0 to 4.0 | 1.0 |
+| `miracle_mark` | How much Mark each miracle leaves, beside its normal amount. | multiplier | 0.0 to 4.0 | 1.0 |
 
 ## sim/brain.gd
 
@@ -476,6 +478,29 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SKILL_WORK` | How much each level of crafting adds. | share | share | Fixed |
 | `STARTLED` | Distance at which deer notice someone and run. | tiles | tiles | Fixed |
 
+## sim/systems/miracles.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TOP` | The most Mark anyone can have for now. | Mark points | Mark points | Fixed |
+| `REACH` | How far from the god or a shrine a miracle can work. | tiles | tiles | Fixed |
+| `DISTRUST` | The most that a lack of trust adds to a price. | share | share | Fixed |
+| `WILLING` | Devotion below which someone awake refuses to be touched. | share | share | Fixed |
+| `DYING_WILLING` | How much less devotion is enough for someone who is dying. | share | share | Fixed |
+| `DYING` | Health below which someone counts as dying. | share | share | Fixed |
+| `MENDED` | Health that Mend leaves someone with, at least. | share | share | Fixed |
+| `FORCED` | Rule lost by forcing a miracle on someone. | rule points | rule points | Fixed |
+| `SAVED` | Rule gained by saving someone who was dying and didn't refuse. | rule points | rule points | Fixed |
+| `MISREAD` | Chance that a dream is misread. | share | share | Fixed |
+| `FEAR` | Chance that someone who sees Fire fears the god from then on. | share | share | Fixed |
+| `BURN` | How large the burns from Fire are at most. | share of a body part | share of a body part | Fixed |
+| `RAIN_GROWS` | How much faster plants grow in the god's rain. | multiplier | multiplier | Fixed |
+| `LEVEL_HEALS` | Extra healing for each level of the Mark. | share of normal healing | share of normal healing | Fixed |
+| `BONDS_FADE` | How much of every opinion fades in a day for someone Changed. Bound people lose twice as much. | share | share | Fixed |
+| `BOUND_MOOD` | Mood below which someone Bound can't fall, so they never break down. | mood points | mood points | Fixed |
+| `DEAR` | Opinion above which a relationship can be taken by the Mark. | opinion points | opinion points | Fixed |
+| `FEAR_REACH` | How near the god someone who fears it is uneasy. | tiles | tiles | Fixed |
+
 ## sim/systems/skills.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -692,6 +717,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/craft.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/miracles.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
