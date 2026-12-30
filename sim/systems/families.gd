@@ -89,6 +89,7 @@ static func _born(sim: Sim, p: Person) -> void:
 	var baby := Founding.child(sim, p, other) # the child
 	_grow(baby)
 	sim.add_person(baby, p.cell)
+	Miracles.inherit(baby, p, other)
 	sim.note("born", baby, null, "%s and %s" % [p.name, other.name])
 
 
