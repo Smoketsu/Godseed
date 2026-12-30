@@ -50,6 +50,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `skill_rate` | How fast a beginner's skill rises with use. It slows as they get better. | levels per minute | 0.0 to 5.0 | 0.5 |
 | `skill_fade` | How much a skill fades each day once it hasn't been used for five days. | levels per day | 0.0 to 1.0 | 0.05 |
 | `newcomer_rate` | Chance that people come and ask to stay in a season, outside winter and from the second year. It falls to nothing between 12 and 20 people. | chance per season | 0.0 to 1.0 | 0.85 |
+| `study_work` | How much work every idea takes at the desk. | multiplier | 0.1 to 5.0 | 1.0 |
 | `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
 | `faith_cap` | Most faith the shrine holds. | faith | 30.0 to 1000.0 | 120.0 |
 | `ichor_per_day` | Ichor a well-fed, dog-sized god makes in a day once there is a shrine. | ichor per day | 0.0 to 10.0 | 0.5 |
@@ -513,6 +514,14 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `DEAR` | Opinion above which a relationship can be taken by the Mark. | opinion points | opinion points | Fixed |
 | `FEAR_REACH` | How near the god someone who fears it is uneasy. | tiles | tiles | Fixed |
 
+## sim/systems/research.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `SITTING` | Work in one sitting at the desk. | seconds | seconds | Fixed |
+| `WATERED` | How fast crops grow with irrigation. | multiplier | multiplier | Fixed |
+| `SMOKED` | How fast food spoils once people smoke it. | multiplier | multiplier | Fixed |
+
 ## sim/systems/skills.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -741,6 +750,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/miracles.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/research.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

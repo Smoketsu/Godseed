@@ -23,7 +23,7 @@ const CARD_BODY := Vector2i(388, 270)
 ## Width of one colonist in that row. Unit: pixels.
 const CARD := 58
 ## Width of the open group of tools. Unit: pixels.
-const TOOLS_WIDTH := 440
+const TOOLS_WIDTH := 560
 ## Zone tools: name, zone number and explanation.
 const ZONES := [["Storage", WorldMap.Zone.STORE, "Anything can be stored here."], ["Food store", WorldMap.Zone.LARDER, "Only food is stored here. Put it somewhere cold, such as a cellar."], ["Field", WorldMap.Zone.FIELD, "Turnips are sown here. Brown soil grows them fastest."], ["Keep clean", WorldMap.Zone.CLEAN, "Sweepers look after these tiles. With no such zone they sweep every room."]]
 ## Mark tools: name, mark number, explanation and atlas place.
