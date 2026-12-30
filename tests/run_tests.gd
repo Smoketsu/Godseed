@@ -838,6 +838,12 @@ func test_the_screen_is_laid_out_without_overlaps() -> void:
 	hud.skip_news()
 	long.god_wrong = {"key": GodMind.situation("snatch"), "stop": Data.god.acts.snatch.stop, "tick": sim.tick}
 	Prayers.open(sim, long, "manners")
+	for step in ["", "hand_slap", "hand_throw"]: # the first steps of raising it, as they are done
+		sim.tally[step] = 1
+		hud.refresh()
+		for k in 4:
+			await process_frame
+		check(hud._lessons_frame.size.y >= hud._lessons_frame.get_combined_minimum_size().y and hud._lessons_frame.get_global_rect().encloses(hud._lessons.get_global_rect()), "the lessons spill out of their panel, %s in %s" % [hud._lessons.size, hud._lessons_frame.size])
 	for page in [[g.id, false], [g.id, true], [long.id, false]]:
 		hud._story_open = page[1]
 		world.look_at_person(page[0])
