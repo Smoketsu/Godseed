@@ -5,6 +5,8 @@ extends RefCounted
 
 ## What someone fights with when they have no weapon.
 const FISTS := {"hit": 0.5, "harm": 0.08, "reach": 1.6, "pause": 1.4, "wound": "bruise"}
+## What one blow teaches, as if it were this much work. Unit: seconds.
+const PRACTICE := 6.0
 ## Health lost at once to a blow, beside what bleeding costs later. Unit: share of the wound's size.
 const SHOCK := 0.35
 
@@ -23,6 +25,7 @@ static func strike(sim: Sim, p: Person, q: Person) -> bool:
 	p.strike_at = sim.tick + int(arm.pause * Sim.TICKS_PER_SECOND / Body.work_pace(p))
 	if p.gear.has("weapon"):
 		Craft.wear(sim, p, "weapon", arm.get("wears", 0.0))
+	Skills.practise(sim, p, "fighting", PRACTICE)
 	if stream.randf() > arm.hit * (0.8 + Skills.level(p, "fighting") * 0.03):
 		return false
 	return hit(sim, q, arm.harm * stream.randf_range(0.6, 1.4), arm.wound, "")

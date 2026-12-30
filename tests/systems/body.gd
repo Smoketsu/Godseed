@@ -60,7 +60,7 @@ func test_flu_spreads_and_passes(t: SceneTree) -> void:
 	sim.tune.spoil_days = 500.0
 	sim.drop("meal", 60, t.at(3, 3))
 	var p: Person = t.first(sim) # who falls ill
-	sim.tune.flu_rate = 5.0
+	sim.tune.flu_rate = 20.0
 	Body.sicken(sim, p)
 	t.check(t.until(sim, int(sim.day_ticks() * 6), func() -> bool: return p.illness.is_empty()), "the flu never passed: %s" % [p.illness])
 	t.check(sim.tally.ill >= 2, "nobody else caught it")

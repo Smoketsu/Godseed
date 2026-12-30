@@ -66,6 +66,10 @@ var illness: Dictionary = {}
 var immune_until: int = 0
 ## What the systems in Data.SYSTEMS keep about this person, system -> plain data. Unit: see each system. Range: any. Changed by: those systems.
 var more: Dictionary = {}
+## What they are good at, key -> "level" and the day it was last "used". Unit: levels, days. Range: level 0 to 20; empty for creatures. Changed by: Skills.give(), work, time.
+var skills: Dictionary = {}
+## Skills they learn twice as fast. Unit: skill keys. Range: 1 or 2 of them. Changed by: Skills.give().
+var passions: Array = []
 ## What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear. Unit: wear is a share. Range: wear 0 (new) to 1 (worn out). Changed by: picking things up, blows, cold days.
 var gear: Dictionary = {}
 ## Tick before which they can't strike again. Unit: ticks. Range: 0 upward. Changed by: striking.

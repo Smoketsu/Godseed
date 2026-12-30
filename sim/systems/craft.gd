@@ -11,6 +11,10 @@ const COAT_KEEPS := 0.5
 const SHABBY := 0.8
 ## How far hunters look for deer. Unit: tiles.
 const HUNT_REACH := 60.0
+## How much of its life new gear has when a beginner made it; for gear, a stack's `fresh` is the life left. Unit: share.
+const PLAIN_WORK := 0.6
+## How much each level of crafting adds. Unit: share.
+const SKILL_WORK := 0.02
 ## Distance at which deer notice someone and run. Unit: tiles.
 const STARTLED := 4.0
 
@@ -127,7 +131,7 @@ static func do_make(sim: Sim, p: Person, step: Array) -> int:
 	for material in needs:
 		bench.more.craft[material] = _loaded(bench, material) - int(needs[material])
 	var made := int(Data.items[kind].get("makes", 1)) # pieces made
-	sim.drop(kind, made, p.cell)
+	sim.drop(kind, made, p.cell, clampf(PLAIN_WORK + Skills.level(p, "crafting") * SKILL_WORK, 0.0, 1.0) if Data.items[kind].has("slot") else 1.0)
 	sim.note_first("made", p, "a " + Data.items[kind].one if made == 1 else Data.items[kind].name)
 	return Doer.DONE
 
@@ -150,7 +154,7 @@ static func urgent(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 static func do_wear(_sim: Sim, p: Person, step: Array) -> int:
 	if p.carry_count <= 0:
 		return Doer.FAILED
-	p.gear[step[1]] = {"kind": p.carry_kind, "wear": 0.0}
+	p.gear[step[1]] = {"kind": p.carry_kind, "wear": 1.0 - p.carry_fresh}
 	p.carry_kind = ""
 	p.carry_count = 0
 	return Doer.DONE
@@ -170,6 +174,16 @@ static func wear(sim: Sim, p: Person, slot: String, by: float) -> void:
 ## How fast the cold gets to `p`, as a multiplier.
 static func cold_share(p: Person) -> float:
 	return 1.0 - COAT_KEEPS if p.gear.has("coat") else 1.0
+
+
+## The dead leave their gear for others. `event` is what was recorded.
+static func event(sim: Sim, event: Dictionary) -> void:
+	if event.kind != "death" or not sim.people.has(event.who):
+		return
+	var p: Person = sim.people[event.who] # who died
+	for slot in p.gear:
+		sim.drop(p.gear[slot].kind, 1, p.cell, 1.0 - p.gear[slot].wear)
+	p.gear = {}
 
 
 ## Coats wear on days cold enough to need them.

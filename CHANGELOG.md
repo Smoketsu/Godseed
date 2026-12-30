@@ -31,6 +31,9 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Bandages stop bleeding at once and keep wounds cleaner. Ruins give a piece of cloth when salvaged | A use for cloth, and a reason to prepare for a fight | `BANDAGE_CARE`, `bandage`, `cloth` (new) |
 | Crafting and hunting come before farming in the order of jobs | In bot games nobody ever got round to them, as there is always something to farm | `before` (new, in the job data) |
 | Blows: a chance to hit, a size, a reach and a pause, by weapon | The first piece of fighting, needed for hunting | `strike_at`, `FISTS`, `SHOCK`, `hit`, `harm`, `reach`, `pause` (new) |
+| Ten skills from 0 to 20, with one or two passions each. A person's past and age set where they start. They rise with work and fade when unused, and skilled people work faster. They show on the Work tab, on a Skills page in the Village window and in the hints of the Work window | From the design document; it also makes a death cost more | `skills`, `passions`, `skill_rate` (0.5 levels a minute), `skill_fade` (0.05 a day), `TOP`, `PLAIN`, `PACE`, `KEPT`, `MASTERIES` (new) |
+| Good crafters make spears and coats that last longer, good healers leave fewer infections, and good fighters hit more often | So that who does a job matters | `PLAIN_WORK`, `SKILL_WORK`, `SKILL_CARE`, `PRACTICE` (new); a stack of gear uses `fresh` for the life left in it |
+| The dead leave their spear and coat for others | They were lost before | `gear` |
 
 ### The basic structure: village and world
 
