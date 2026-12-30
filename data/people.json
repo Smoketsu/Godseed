@@ -1,64 +1,75 @@
 {
- "founders": [
+ "names": [
+  "Anselm",
+  "Aune",
+  "Bryn",
+  "Bede",
+  "Cato",
+  "Cressa",
+  "Desta",
+  "Dunmore",
+  "Edda",
+  "Elio",
+  "Fenn",
+  "Farah",
+  "Gita",
+  "Garrick",
+  "Hale",
+  "Hesper",
+  "Isolde",
+  "Imre",
+  "Jun",
+  "Jory",
+  "Kester",
+  "Kaya",
+  "Lior",
+  "Linnet",
+  "Maud",
+  "Marlo",
+  "Nils",
+  "Nadia",
+  "Orla",
+  "Osric",
+  "Petra",
+  "Pim",
+  "Quill",
+  "Quinby",
+  "Rook",
+  "Runa",
+  "Senna",
+  "Silas",
+  "Tov",
+  "Thea",
+  "Ulla",
+  "Umber",
+  "Vesna",
+  "Virgil",
+  "Wren",
+  "Wick",
+  "Yara",
+  "Yorick",
+  "Zeno",
+  "Zillah"
+ ],
+ "pasts": [
   {
-   "name": "Iva",
-   "age_years": 29,
-   "hair": "b5533c",
-   "cloth": "4f8a8b",
-   "skin": "e8b796",
-   "style": 0,
-   "bio": "Carried the maps, and her brother when he was too tired to walk.",
+   "bio": "Carried the maps, until the maps stopped matching the ground.",
    "priorities": {
     "build": 2,
     "chop": 2
    },
    "lines": [
-    "Joren never tells me when he's cold.",
     "I counted our steps for nine days. Then I stopped.",
-    "A roof first. Then we can argue."
+    "A roof first. Then we can argue.",
+    "North is that way. It usually is."
    ],
    "urgent": {
-    "cold": "I told Joren to wear the coat. I should have kept it.",
-    "hungry": "Joren eats first. That's the rule.",
+    "cold": "I packed two coats. I gave away the wrong one.",
+    "hungry": "There was always a village by now, on the maps.",
     "tired": "I'll sleep when the roof's on."
-   },
-   "kin": {
-    "Joren": "sister"
    }
   },
   {
-   "name": "Joren",
-   "age_years": 19,
-   "hair": "8a4b32",
-   "cloth": "c28a3a",
-   "skin": "e8b796",
-   "style": 1,
-   "bio": "Iva's younger brother. Talks to the egg when he thinks nobody hears.",
-   "priorities": {
-    "tend": 2,
-    "haul": 2
-   },
-   "lines": [
-    "It knocked back. I knocked, and it knocked back.",
-    "Iva thinks I'm still ten.",
-    "Do you think it dreams?"
-   ],
-   "urgent": {
-    "cold": "I'm not cold. Don't tell Iva.",
-    "hungry": "Iva gave me half of hers again. I can tell.",
-    "tired": "Wake me if it knocks."
-   },
-   "kin": {
-    "Iva": "brother"
-   }
-  },
-  {
-   "name": "Marrec",
-   "age_years": 58,
-   "hair": "c9c4b8",
-   "cloth": "6b5b7b",
-   "skin": "c98d6b",
-   "style": 2,
    "bio": "Baked bread in a city that no longer has a name.",
    "priorities": {
     "cook": 2,
@@ -76,13 +87,7 @@
    }
   },
   {
-   "name": "Sunniva",
-   "age_years": 34,
-   "hair": "e3c36b",
-   "cloth": "9c4a4a",
-   "skin": "f0c8a8",
-   "style": 0,
-   "bio": "Farmed ash for years and made it give. Hums while she works.",
+   "bio": "Farmed ash for years and made it give.",
    "priorities": {
     "farm": 2,
     "clean": 2
@@ -99,21 +104,15 @@
    }
   },
   {
-   "name": "Dov",
-   "age_years": 41,
-   "hair": "2b2430",
-   "cloth": "56724a",
-   "skin": "a86f4f",
-   "style": 3,
-   "bio": "Broke stone in the Husbandry's pits. Won't say how he left.",
+   "bio": "Broke stone in the Husbandry's pits. Won't say how it ended.",
    "priorities": {
     "mine": 2,
     "build": 2
    },
    "lines": [
     "Nobody owns this rock. I keep checking.",
-    "I don't sing. I'll listen, though.",
-    "Dig where it's quiet."
+    "Dig where it's quiet.",
+    "In the pits you'd get a number. I like the name better."
    ],
    "urgent": {
     "cold": "The pits were warmer. I won't say better.",
@@ -122,20 +121,14 @@
    }
   },
   {
-   "name": "Pell",
-   "age_years": 24,
-   "hair": "57412f",
-   "cloth": "b7a05a",
-   "skin": "8c5a3c",
-   "style": 1,
-   "bio": "A runner who never once arrived late, and never once stayed.",
+   "bio": "Ran messages, never once arrived late, and never once stayed.",
    "priorities": {
     "haul": 2,
     "chop": 2
    },
    "lines": [
     "I could be at the lake and back before you've finished that.",
-    "I've not slept two nights in one place since I was twelve.",
+    "Every message I carried was bad news. I ran anyway.",
     "Where does this go? And this?"
    ],
    "urgent": {
@@ -145,13 +138,7 @@
    }
   },
   {
-   "name": "Oda",
-   "age_years": 67,
-   "hair": "e6e2da",
-   "cloth": "3f5e7f",
-   "skin": "d9a583",
-   "style": 2,
-   "bio": "Remembers her grandmother's stories of the war, and doubts most of them.",
+   "bio": "Kept an old village's stories of the war, and doubts most of them.",
    "priorities": {
     "tend": 2,
     "clean": 2
@@ -163,55 +150,213 @@
    ],
    "urgent": {
     "cold": "I've been colder. I was also younger.",
-    "hungry": "Give mine to the young ones. No, wait. Half.",
+    "hungry": "Give mine to the others. No, wait. Half.",
     "tired": "I'm not asleep. I'm remembering."
    }
   },
   {
-   "name": "Tamsin",
-   "age_years": 37,
-   "hair": "1f1b24",
-   "cloth": "a5673f",
-   "skin": "6e4630",
-   "style": 0,
-   "bio": "Lost a village to a hard winter. Counts the woodpile twice.",
+   "bio": "Lost a village to a hard winter.",
    "priorities": {
     "chop": 2,
     "haul": 2
    },
    "lines": [
-    "That's three days of wood. It should be ten.",
     "When the birds go quiet, get inside.",
-    "I've buried enough people for one life."
+    "I've buried enough people for one life.",
+    "We had a good roof. It wasn't the roof."
    ],
    "urgent": {
     "cold": "This is how it started, last time.",
     "hungry": "Count it again. There must be more.",
-    "tired": "Someone else watch the woodpile."
+    "tired": "Someone else watch the fire."
+   }
+  },
+  {
+   "bio": "Swept a temple whose god never came back.",
+   "priorities": {
+    "tend": 2,
+    "clean": 2
+   },
+   "lines": [
+    "You sweep, and it listens. That's all it ever was.",
+    "I still leave the door open. Habit.",
+    "Ours was a mountain with teeth. This one's small. I like small."
+   ],
+   "urgent": {
+    "cold": "The temple was cold too. We called it holy.",
+    "hungry": "We used to leave bread out for it. Imagine.",
+    "tired": "Kneeling's easier than standing. That's the secret."
+   }
+  },
+  {
+   "bio": "Built bridges. Two of them are still up.",
+   "priorities": {
+    "build": 2,
+    "mine": 2
+   },
+   "lines": [
+    "It'll hold. I'd stand under it.",
+    "Measure it again. No, again.",
+    "A door is just a wall that changed its mind."
+   ],
+   "urgent": {
+    "cold": "There's a draught. There's always a draught.",
+    "hungry": "I've eaten glue before. Don't ask.",
+    "tired": "My hands are still working. The rest of me has gone."
+   }
+  },
+  {
+   "bio": "Fished a lake until it burned.",
+   "priorities": {
+    "cook": 2,
+    "haul": 2
+   },
+   "lines": [
+    "You wouldn't think a lake could burn.",
+    "Quiet. You'll scare the turnips.",
+    "My boat had better manners than this lot."
+   ],
+   "urgent": {
+    "cold": "At least the lake froze flat. You could walk home.",
+    "hungry": "One fish. One small, ugly fish.",
+    "tired": "The ground doesn't rock. I can't sleep when it doesn't rock."
+   }
+  },
+  {
+   "bio": "Set bones for a living, and once for a mule.",
+   "priorities": {
+    "cook": 2,
+    "tend": 2
+   },
+   "lines": [
+    "Show me your hands. No, the other side.",
+    "Boil it. Whatever it is.",
+    "The mule was a better patient."
+   ],
+   "urgent": {
+    "cold": "Tuck your fingers in. You only get ten.",
+    "hungry": "The stomach shrinks. That isn't good news.",
+    "tired": "I'd send me to bed, if I were my patient."
+   }
+  },
+  {
+   "bio": "Dug graves, and then wells. Prefers wells.",
+   "priorities": {
+    "mine": 2,
+    "farm": 2
+   },
+   "lines": [
+    "Same hole, happier ending.",
+    "Water's never where you want it. People neither.",
+    "Six feet is a lot of digging. Nobody thanks you."
+   ],
+   "urgent": {
+    "cold": "It's warmer further down. I'd know.",
+    "hungry": "I've an empty hole myself, thanks for asking.",
+    "tired": "I've dug better beds than this one."
+   }
+  },
+  {
+   "bio": "Herded goats over the husk hills, and misses the goats.",
+   "priorities": {
+    "farm": 2,
+    "haul": 2
+   },
+   "lines": [
+    "Goats complain less.",
+    "I had one called Bishop. Terrible animal.",
+    "You lot wander worse than the herd."
+   ],
+   "urgent": {
+    "cold": "A goat's the warmest thing there is. I had forty.",
+    "hungry": "Don't tell Bishop, but I'd eat him now.",
+    "tired": "Counting goats. Don't stop me."
+   }
+  },
+  {
+   "bio": "Rang the storm bell in a town that stopped listening.",
+   "priorities": {
+    "haul": 2,
+    "build": 2
+   },
+   "lines": [
+    "I rang it. Nobody can say I didn't ring it.",
+    "You hear that? Nothing. Good.",
+    "A bell's just a loud way of caring."
+   ],
+   "urgent": {
+    "cold": "The rope used to freeze to my hands.",
+    "hungry": "I'd ring for supper, if there was a bell. Or supper.",
+    "tired": "No bell tonight. Let me lie."
+   }
+  },
+  {
+   "bio": "Sold cloth from a cart, and most of the truth with it.",
+   "priorities": {
+    "clean": 2,
+    "haul": 2
+   },
+   "lines": [
+    "Finest crater in the region. Ask anyone.",
+    "I never lied about the wool.",
+    "For you? Half price."
+   ],
+   "urgent": {
+    "cold": "I sold winter coats. All of them. All of them!",
+    "hungry": "I'll trade you a story for that crust.",
+    "tired": "The cart had a mattress. I should have kept the cart."
+   }
+  },
+  {
+   "bio": "Cut timber beside things that used to be gods.",
+   "priorities": {
+    "chop": 2,
+    "build": 2
+   },
+   "lines": [
+    "That one'll fall left. Stand right.",
+    "Never lean on a hill that's breathing.",
+    "A tree tells you before it goes. Most things don't."
+   ],
+   "urgent": {
+    "cold": "Swing an axe. You'll be warm twice.",
+    "hungry": "I've chewed bark. The pine's better than the birch.",
+    "tired": "Even the axe is tired."
    }
   }
  ],
- "spare_names": [
-  "Anselm",
-  "Bryn",
-  "Cato",
-  "Desta",
-  "Edda",
-  "Fenn",
-  "Gita",
-  "Hale",
-  "Isolde",
-  "Jun",
-  "Kester",
-  "Lior",
-  "Maud",
-  "Nils",
-  "Orla",
-  "Petra",
-  "Quill",
-  "Rook",
-  "Senna",
-  "Tov"
+ "cloths": [
+  "4f8a8b",
+  "c28a3a",
+  "6b5b7b",
+  "9c4a4a",
+  "56724a",
+  "b7a05a",
+  "3f5e7f",
+  "a5673f"
+ ],
+ "skins": [
+  "f0c8a8",
+  "e8b796",
+  "d9a583",
+  "c98d6b",
+  "a86f4f",
+  "8c5a3c",
+  "6e4630"
+ ],
+ "hairs": [
+  "b5533c",
+  "8a4b32",
+  "e3c36b",
+  "2b2430",
+  "57412f",
+  "1f1b24",
+  "a9743f"
+ ],
+ "greys": [
+  "c9c4b8",
+  "e6e2da",
+  "8f8a86"
  ],
  "common_lines": {
   "cold": [
@@ -231,5 +376,93 @@
    "♪ Hush now, the mountain is sleeping ♪",
    "♪ Nine for the walkers, one for the shell ♪"
   ]
- }
+ },
+ "bed_lines": [
+  "That's my bed.",
+  "Out. Out!",
+  "Again? Really?"
+ ],
+ "tales": [
+  {
+   "title": "the god who swallowed a bell",
+   "lines": [
+    "This one's true. The person who told me swore it, and swore a lot.",
+    "There was a god so loud that a town hid its bells.",
+    "It found one, and swallowed it. After that you could hear it coming.",
+    "The town was never so safe. Now, who's putting wood on?"
+   ]
+  },
+  {
+   "title": "the bridge nobody finished",
+   "lines": [
+    "Two villages built a bridge from both ends, in the war.",
+    "The gods fought over the middle of it for nine days.",
+    "When they'd gone there was one plank missing. One.",
+    "Nobody would lay it. Each said it was the other's plank."
+   ]
+  },
+  {
+   "title": "the woman who sold a god her shadow",
+   "lines": [
+    "A woman sold a god her shadow for a sack of flour.",
+    "It was a good sack. It lasted three winters.",
+    "But dogs wouldn't come to her, and noon made her cry.",
+    "I don't believe it. I still don't step on yours."
+   ]
+  },
+  {
+   "title": "the day the giants lay down",
+   "lines": [
+    "The last day of the war was quiet. That's what frightened people.",
+    "One god sat down on a hill. Then all of them did, one by one.",
+    "Somebody brought one water, in a thimble, for a joke.",
+    "They said it thanked them. That part I believe."
+   ]
+  },
+  {
+   "title": "the boy who was late for the end of the world",
+   "lines": [
+    "A boy was sent for milk on the morning it all burned.",
+    "He dawdled. He looked at a frog.",
+    "He came home to no home, with milk, and he fed eleven people.",
+    "So dawdle, now and then. Not you."
+   ]
+  },
+  {
+   "title": "the well that answered back",
+   "lines": [
+    "There was a well that answered if you shouted down it.",
+    "It always said what you'd said, only kinder.",
+    "One day somebody climbed down to see who was there.",
+    "Now there are two voices. Go on, ask me where I'm from."
+   ]
+  }
+ ],
+ "finds": [
+  {
+   "item": "scrap",
+   "count": 8,
+   "text": "a cart wheel and eight pieces of scrap"
+  },
+  {
+   "item": "berries",
+   "count": 18,
+   "text": "a shirt full of berries"
+  },
+  {
+   "item": "turnip",
+   "count": 14,
+   "text": "turnips from a garden nobody has lived beside for years"
+  },
+  {
+   "item": "stone",
+   "count": 14,
+   "text": "cut stone with half a name carved in it"
+  },
+  {
+   "item": "wood",
+   "count": 20,
+   "text": "twenty good planks from a boat, nowhere near water"
+  }
+ ]
 }

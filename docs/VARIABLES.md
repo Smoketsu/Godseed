@@ -57,6 +57,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `fuel` | Wood left to burn. | wood | 0 to the kind's fuel capacity | refuelling, burning. |
 | `lit` | True while the fire burns. | none | true or false | fuel, cold and nightfall. |
 | `owner` | Person who sleeps in this bed, or who lies in this grave. | person ID | 0 for nobody, or an ID | going to bed, death. |
+| `rebuild` | True if someone shut in is taking it down to get out, so it is planned again once they have. | none | true or false | being shut in, the player's own orders. |
 
 ## sim/data.gd
 
@@ -65,7 +66,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `items` | Item kinds, key -> definition. | none | data/items.json | editing that file. |
 | `buildings` | Building kinds, key -> definition. | none | data/buildings.json | editing that file. |
 | `jobs` | Jobs, key -> name and description, in the order people try them. | none | data/jobs.json | editing that file. |
-| `people` | Founders, spare names and common lines. | none | data/people.json | editing that file. |
+| `people` | What people are made from: names, pasts, looks, stories and common lines. | none | data/people.json | editing that file. |
+| `traits` | Traits, key -> name, what they do and their words. | none | data/traits.json | editing that file. |
 | `events` | Event templates, key -> text and whether it enters the Chronicle. | none | data/events.json | editing that file. |
 | `lessons` | The egg's lessons in order. | none | data/lessons.json | editing that file. |
 | `tuning` | Tuning variables, key -> start value, limits, unit and meaning. | none | data/tuning.json | editing that file. |
@@ -97,6 +99,15 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `cold` | True while it is too cold. | none | true or false | warmth falling below 0.2 or rising past 0.5. |
 | `winter_warmth` | Warmth added up over the winter, to judge whether it stirs. | share of a day | 0 to 5 | winter days. |
 
+## sim/founding.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TRAITS` | Traits each founder gets. | traits | traits | Fixed |
+| `TRAIT_LIMIT` | Most founders who share one trait. | people | people | Fixed |
+| `CLASHES` | Trait pairs that work against each other, so nobody gets both. |  |  | Fixed |
+| `TRIES` | Tries at dealing traits before a rule is let go. | tries | tries | Fixed |
+
 ## sim/item.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -105,6 +116,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `kind` | Key into data/items.json. | none | any key there | set once. |
 | `count` | Pieces in the stack. | pieces | 1 to the kind's stack size, doubled on a shelf | hauling, eating, building, cooking, spoiling. |
 | `reserved` | Pieces already promised to someone's task. | pieces | 0 to count | tasks starting and ending. |
+| `keeper` | Person who hid it, so nobody else takes it. | person ID | 0 for anyone's, or a hoarder | hiding food, famine, their death. |
 | `map_id` | Map this lies on. | map ID | 0, the only map so far | nothing yet. |
 | `cell` | Tile and layer (z is -1 below, 0 ground, 1 above). | tiles | inside the map | hauling, buildings pushing it aside. |
 | `fresh` | How fresh food is; the stack is lost at 0. | share | 0 to 1 | time and temperature; averaged when stacks merge. |
@@ -128,6 +140,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `lines` | Things only this person says. | none | any lines | set once. |
 | `urgent` | What only this person says when "cold", "hungry" or "tired", need -> line. | none | those keys, or empty | set once. |
 | `kin` | Family, person ID -> what this person is to them, such as "sister". | none | any number | set once. |
+| `traits` | What they do that others wouldn't. | none | up to three keys of data/traits.json; none in saves from before traits | set once. |
+| `trait_at` | Tick before which they don't act on a trait again, trait key -> tick. | ticks | 0 upward | acting on it, or failing to. |
 | `pinned` | True if the player follows them. It changes nothing in the simulation. | none | true or false; three living people at most | the player. |
 | `mourned` | True once they have had their wake. | none | true or false; matters only after death | a wake. |
 | `eulogy` | What was said about them at their wake, and by whom. | none | any text, "" if nothing was | their wake. |
@@ -182,7 +196,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `ROUTINE_EVENTS` | Most routine events kept. Chronicle events are never dropped. | events | events | Fixed |
 | `MAX_PINS` | Most living people the player can pin. | people | people | Fixed |
 | `FELLOW_OPINION` | How much founders like each other after walking here together. | opinion points | opinion points | Fixed |
-| `KIN_OPINION` | How much brothers and sisters like each other at the start. | opinion points | opinion points | Fixed |
+| `KIN_OPINION` | How much family like each other at the start. | opinion points | opinion points | Fixed |
+| `RIVAL_OPINION` | How the two who arrive disliking each other feel. | opinion points | opinion points | Fixed |
 | `MOURNERS` | Most people at a wake. | people | people | Fixed |
 | `world_seed` | Seed the world was made from. | none | any whole number | set once. |
 | `tick` | Ticks since the start. | ticks | 0 upward | step(). |
@@ -213,6 +228,21 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_rng` | Live random streams, name -> generator. Rebuilt from rng_state on load. | none | names in STREAMS | every random choice. |
 | `_brain` | Finds people things to do. | none | one | never. |
 | `_doer` | Carries out what people decided. | none | one | never. |
+
+## sim/traits.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `HOARD` | Food a hoarder hides at once. | pieces | pieces | Fixed |
+| `HOARD_SPOILS` | How fast hidden food spoils, since hoarders wrap it well. | multiplier | multiplier | Fixed |
+| `FAMINE` | Health at which anyone starving makes hoarders give up what they hid. | share | share | Fixed |
+| `VIGIL_CHANCE` | Chance that someone drawn to the egg slips out on any one night. | share | share | Fixed |
+| `WOOD_DAYS` | Wood that feels safe to a worrier. | days of one fire | days of one fire | Fixed |
+| `ELBOW` | Distance at which another worker is too close for a loner. | tiles | tiles | Fixed |
+| `ROAM` | Distance of a wanderer's walk from the egg. | tiles | tiles | Fixed |
+| `SHARE_REACH` | How far a generous person looks for someone hungrier. | tiles | tiles | Fixed |
+| `MORNING_PACE` | Pace of a night owl in the morning. | multiplier | multiplier | Fixed |
+| `EARSHOT` | How far an argument carries. | tiles | tiles | Fixed |
 
 ## sim/world_map.gd
 

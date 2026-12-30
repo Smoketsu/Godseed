@@ -20,6 +20,10 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Wakes: on the next calm evening up to four people gather, the closest friend says one true thing, and all sing. Going halves their grief | From the design document | `mourned`, `eulogy`, `wake_song_at`, `MOURNERS` (new); grief in `memories` |
 | Up to three people can be pinned: first in the list, and their news stays up until closed. "Their story" lists the last eight things that happened to someone | From the design document | `pinned`, `MAX_PINS` (new) |
 | Clicking a grave shows the obituary, the friend's words and their story. Fixed: it offered "Take it down", which did nothing | From the design document | none |
+| Every new game makes eight new people from its seed: name, look, age, past, two traits, one pair of family and one pair who dislike each other. Names start with different letters. The eight written founders are gone; older saves keep theirs, without traits | Nate's playtest: nothing people did was interesting, and colonists should be generated | `traits`, `trait_at`, `TRAITS`, `TRAIT_LIMIT`, `CLASHES`, `TRIES`, `RIVAL_OPINION` (-30) (new); the "traits" random stream |
+| Ten traits that change what people do: hoarder, wanderer, sleeps anywhere, night owl, loner, storyteller, worrier, generous, egg-drawn and hot-tempered. Each helps, causes trouble and says why. Hunger, cold, tiredness and direct orders come first | From the design document | `keeper` (new, on items), `VIGIL_CHANCE`, `WOOD_DAYS`, `ELBOW`, `ROAM`, `SHARE_REACH`, `MORNING_PACE`, `EARSHOT`, `HOARD`, `HOARD_SPOILS`, `FAMINE` (new) |
+| Hidden food doesn't count as store, keeps four times as long, and goes back to everyone when someone is starving or its keeper dies | So that no trait can kill | `keeper`, `FAMINE` |
+| Fixed: people shut in by a wall before its door was built took a wall down and nobody put it back, which left a cabin open in winter | Found by playing twenty different games: in one, all eight froze beside a full woodpile | `rebuild` (new, on buildings) |
 
 ## 0.1.0: Milestone 1, the first colony (2026-12-30)
 

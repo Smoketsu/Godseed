@@ -35,7 +35,11 @@ func think(sim: Sim, p: Person) -> void:
 		plan = _eat(sim, p)
 	if plan.is_empty() and p.warmth < 0.35 and sim.temp_at(p.cell) < sim.tune.comfort_temp + 4.0:
 		plan = _warm(sim, p)
-	if plan.is_empty() and (p.rest < 0.15 or (sim.is_night() and p.rest < 0.85)):
+	var urge := Traits.wants(sim, p) if plan.is_empty() else "" # trait they would act on
+	if urge:
+		plan = Traits.plan(sim, p, self, urge)
+	var late := Traits.up_late(sim, p) # whether they work on after dark
+	if plan.is_empty() and not late and (p.rest < 0.15 or (sim.is_night() and p.rest < 0.85)):
 		plan = _sleep(sim, p)
 	if plan.is_empty() and sim.tick < p.break_until:
 		plan = _wander(sim, p, "Keeping to themself", 12)
@@ -45,6 +49,10 @@ func think(sim: Sim, p: Person) -> void:
 		plan = _break_out(sim, p)
 	if plan.is_empty():
 		plan = _work(sim, p)
+		if late and not plan.is_empty() and sim.tick >= p.trait_at.get("night_owl", 0):
+			p.trait_at.night_owl = sim.tick + sim.ticks(0.6) # one remark a night
+			Traits.say(sim, p, "night_owl")
+			sim.note_first("night_work", p, str(p.id))
 	if plan.is_empty():
 		plan = _wander(sim, p, "Nothing to do", 5)
 	begin(sim, p, plan)
@@ -58,6 +66,7 @@ func _break_out(sim: Sim, p: Person) -> Dictionary:
 	if wall == null:
 		return {}
 	wall.removing = true
+	wall.rebuild = true
 	sim.note("wall_in", p)
 	return _build_task(sim, wall)
 
@@ -89,7 +98,7 @@ func _nearest_item(sim: Sim, p: Person, wanted: Callable, least: int = 1) -> Ite
 	var best: Item = null # best stack so far
 	var best_distance := INF # its distance
 	for item in sim.items.values():
-		if item.count - item.reserved < least or not wanted.call(item.kind):
+		if item.count - item.reserved < least or item.keeper or not wanted.call(item.kind):
 			continue
 		var d := WorldMap.distance(p.cell, item.cell) # how far it is
 		if d < best_distance and sim.map.can_reach(p.cell, item.cell):
@@ -117,7 +126,12 @@ func _nearest_cell(sim: Sim, p: Person, cells: Dictionary, beside: bool, test: C
 ## Food `p` would eat now: a meal if there is one, else the nearest raw food. Null when there is none in reach.
 func food_for(sim: Sim, p: Person) -> Item:
 	var meal := _nearest_item(sim, p, func(kind: String) -> bool: return kind == "meal") # cooked food
-	return meal if meal else _nearest_item(sim, p, func(kind: String) -> bool: return Data.items[kind].food > 0)
+	var found := meal if meal else _nearest_item(sim, p, func(kind: String) -> bool: return Data.items[kind].food > 0) # anything else to eat
+	if found == null:
+		for item in sim.items.values():
+			if item.keeper == p.id and item.count > item.reserved and sim.map.can_reach(p.cell, item.cell):
+				return item # what they hid
+	return found
 
 
 ## Task: fetch food and eat it, at a table if one is near. Empty when there is no food.
@@ -169,18 +183,36 @@ func _warm(sim: Sim, p: Person) -> Dictionary:
 ## Task: sleep in their own bed, a free one, or beside a fire.
 func _sleep(sim: Sim, p: Person) -> Dictionary:
 	var bed: Building = null # where to sleep
+	var anywhere := Traits.has(p, "sleeps_anywhere") and not sim.storm # whether any empty bed will do
 	for b in sim.buildings.values():
+		if anywhere and b.owner == p.id and b.kind == "bed":
+			b.owner = 0
 		if b.built and b.kind == "bed" and not b.removing and sim.map.can_reach(p.cell, b.cell):
+			var other := Traits.sleeper(sim, p, b) # someone already in it
+			if other:
+				if b.owner == p.id:
+					_find_taken(sim, p, other)
+				continue
 			if b.owner == p.id:
 				bed = b
 				break
-			if b.owner == 0 and (bed == null or WorldMap.distance(p.cell, b.cell) < WorldMap.distance(p.cell, bed.cell)):
+			if (b.owner == 0 or anywhere) and (bed == null or WorldMap.distance(p.cell, b.cell) < WorldMap.distance(p.cell, bed.cell)):
 				bed = b
 	if bed and sim.temp_at(bed.cell) > -4.0:
-		bed.owner = p.id
+		if not anywhere and not sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "bed" and b.owner == p.id):
+			bed.owner = p.id
 		return task("sleep", "Sleeping", [["go", bed.cell], ["sleep", bed.id]])
 	var spot := _by_fire(sim, p, 1) # a tile beside a fire
 	return task("sleep", "Sleeping rough", [["go", spot], ["sleep", 0]])
+
+
+## `p` finds `other` in their bed, and says so.
+func _find_taken(sim: Sim, p: Person, other: Person) -> void:
+	p.speak(Data.people.bed_lines[sim.rng("traits").randi() % Data.people.bed_lines.size()], sim.tick + 45)
+	if Traits.has(other, "sleeps_anywhere"):
+		Traits.say(sim, other, "sleeps_anywhere")
+	sim.note_first("bed_taken", p, str(other.id), other)
+	Traits.wrong(sim, p, other, "bed", "%s took my bed" % other.name)
 
 
 ## The nearest burning fire `p` can reach that is warm enough beside, or the warmest if none is. Null when no fire burns.
@@ -216,7 +248,7 @@ func _by_fire(sim: Sim, p: Person, gap: int) -> Vector3i:
 func _gather(sim: Sim, p: Person) -> Dictionary:
 	if sim.fires().is_empty() or (p.company > 0.97 and not sim.is_evening()):
 		return {}
-	return task("gather", "By the fire", [["go", _by_fire(sim, p, 2)], ["gather"]])
+	return task("gather", "By the fire", [["go", _by_fire(sim, p, 4 if Traits.has(p, "loner") else 2)], ["gather"]])
 
 
 ## Task: walk somewhere near the egg and stay `seconds`. `label` says why.
@@ -399,7 +431,7 @@ func _nearest_loose(sim: Sim, p: Person) -> Item:
 	var best: Item = null # best stack so far
 	var best_distance := INF # its distance
 	for item in sim.items.values():
-		if item.count - item.reserved <= 0:
+		if item.count - item.reserved <= 0 or item.keeper:
 			continue
 		var d := WorldMap.distance(p.cell, item.cell) # how far it is
 		if d >= best_distance:
