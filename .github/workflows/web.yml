@@ -44,6 +44,18 @@ jobs:
           mkdir -p build/web
           godot --headless --export-release Web build/web/index.html
           test -s build/web/index.wasm && test -s build/web/index.pck
+      - name: Play it in Chrome
+        run: |
+          python3 -m venv ~/venv && ~/venv/bin/pip install -q playwright
+          ~/venv/bin/python tests/web_play.py build/web web_play
+      - name: Replay the browser's reports outside the browser
+        run: godot --headless --script tests/replay_zip.gd -- web_play/*.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-play
+          path: web_play
+          if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
