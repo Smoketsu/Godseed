@@ -1,12 +1,12 @@
 {
  "year_minutes": {
   "group": "Time",
-  "value": 20,
-  "min": 5,
-  "max": 60,
-  "step": 1,
+  "value": 50,
+  "min": 12.5,
+  "max": 150,
+  "step": 2.5,
   "unit": "real minutes at normal speed",
-  "meaning": "How long one year of eight days lasts. A longer year gives people more waking time each day.",
+  "meaning": "How long one year of twenty days lasts. A longer year gives people more waking time each day.",
   "changed_by": "Tuning panel only"
  },
  "walk_speed": {

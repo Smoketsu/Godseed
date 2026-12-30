@@ -52,7 +52,7 @@ Everything the player does goes through `Sim.command()`. That is what makes save
 Open the project in Godot once first, so it can import the art. Then, from this folder:
 
 ```
-godot --headless --script tests/run_tests.gd            # every rule, about 20 seconds
+godot --headless --script tests/run_tests.gd            # every rule, about 40 seconds
 godot --headless --script tests/run_tests.gd -- egg     # only tests with "egg" in the name
 godot --headless --script tests/bench.gd -- 50          # speed with 50 people
 godot --headless --script tests/write_docs.gd           # rewrite docs/VARIABLES.md

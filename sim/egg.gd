@@ -22,7 +22,7 @@ var feeling_until: int = 0
 var lessons: Dictionary = {}
 ## True while it is too cold. Unit: none. Range: true or false. Changed by: warmth falling below 0.2 or rising past 0.5.
 var cold: bool = false
-## Warmth added up over the winter, to judge whether it stirs. Unit: share of a day. Range: 0 to 2. Changed by: winter days.
+## Warmth added up over the winter, to judge whether it stirs. Unit: share of a day. Range: 0 to 5. Changed by: winter days.
 var winter_warmth: float = 0.0
 
 

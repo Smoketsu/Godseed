@@ -94,21 +94,36 @@ func test_same_seed_and_commands_give_same_result() -> void:
 
 
 func test_save_and_load_continue_identically() -> void:
-	var sim := Sim.start(5) # the original game
-	Bot.new().play(sim, 2)
-	var bytes := var_to_bytes(sim.snapshot()) # what a save file holds
-	var loaded := Sim.restore(bytes_to_var(bytes)) # the loaded copy
-	check(loaded.fingerprint() == sim.fingerprint(), "the loaded game differs at once")
-	for k in 2500:
-		sim.step()
-		loaded.step()
-	check(loaded.fingerprint() == sim.fingerprint(), "the loaded game drifts apart later")
+	for seed_value in [5, 6, 7]:
+		var sim := Sim.start(seed_value) # the original game
+		Bot.new().play(sim, 2)
+		var bytes := var_to_bytes(sim.snapshot()) # what a save file holds
+		var loaded := Sim.restore(bytes_to_var(bytes)) # the loaded copy
+		check(loaded.fingerprint() == sim.fingerprint(), "seed %d: the loaded game differs at once" % seed_value)
+		for k in 6000:
+			sim.step()
+			loaded.step()
+		check(loaded.fingerprint() == sim.fingerprint(), "seed %d: the loaded game drifts apart later" % seed_value)
 
 
 func test_newer_save_is_refused() -> void:
 	var data := Sim.start(1).snapshot() # a save
 	data.version = Sim.SAVE_VERSION + 1
 	check(Sim.restore(data) == null, "a save from a newer version was opened")
+
+
+func test_saves_from_the_short_year_still_open() -> void:
+	var data := Sim.start(1).snapshot() # made to look like a save from when seasons had two days
+	data.version = 1
+	data.day = 15 # year 2, winter, day 2
+	data.tune.year_minutes = 20.0
+	data.storm_start = 14.75
+	data.events[0].day = 6 # the first winter day of year 1
+	var sim := Sim.restore(data) # the opened save
+	check(Sim.date(sim.day) == "Year 2, winter, day 2", "the date became " + Sim.date(sim.day))
+	check(is_equal_approx(sim.storm_start, 35.75), "the storm moved to %f" % sim.storm_start)
+	check(Sim.date(sim.events[0].day) == "Year 1, winter, day 1", "an event moved to " + Sim.date(sim.events[0].day))
+	check(is_equal_approx(sim.day_ticks(), 1500.0), "days changed length")
 
 
 func test_random_streams_are_separate() -> void:
@@ -310,8 +325,8 @@ func test_tuning_changes_the_rules() -> void:
 	var before := first(sim).hunger # hunger before
 	sim.step()
 	check(absf(before - first(sim).hunger - sim.tune.hunger_per_day / sim.day_ticks()) < 0.00001, "hunger doesn't follow the tuning value")
-	sim.command({"do": "tune", "name": "year_minutes", "value": 40})
-	check(is_equal_approx(sim.day_ticks(), 3000.0), "a 40 minute year should have 3000 ticks a day")
+	sim.command({"do": "tune", "name": "year_minutes", "value": 100})
+	check(is_equal_approx(sim.day_ticks(), 3000.0), "a 100 minute year should have 3000 ticks a day")
 
 
 func test_report_replays_exactly() -> void:
