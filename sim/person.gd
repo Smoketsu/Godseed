@@ -14,6 +14,16 @@ var age_years: int = 30
 var look: Dictionary = {}
 ## Things only this person says. Unit: none. Range: any lines. Changed by: set once.
 var lines: Array = []
+## What only this person says when "cold", "hungry" or "tired", need -> line. Unit: none. Range: those keys, or empty. Changed by: set once.
+var urgent: Dictionary = {}
+## Family, person ID -> what this person is to them, such as "sister". Unit: none. Range: any number. Changed by: set once.
+var kin: Dictionary = {}
+## True if the player follows them. It changes nothing in the simulation. Unit: none. Range: true or false; three living people at most. Changed by: the player.
+var pinned: bool = false
+## True once they have had their wake. Unit: none. Range: true or false; matters only after death. Changed by: a wake.
+var mourned: bool = false
+## What was said about them at their wake, and by whom. Unit: none. Range: any text, "" if nothing was. Changed by: their wake.
+var eulogy: String = ""
 ## How closely they are simulated. Unit: none. Range: "full", "simple" or "record"; the first game uses only "full". Changed by: nothing yet.
 var detail: String = "full"
 ## False once they have died. Unit: none. Range: true or false. Changed by: condition reaching 0.

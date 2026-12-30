@@ -358,6 +358,181 @@ func test_report_replays_exactly() -> void:
 	DirAccess.remove_absolute(folder)
 
 
+func test_founders_know_each_other() -> void:
+	var sim := Sim.start(1) # a new game
+	var sister: Person = sim.people.values().filter(func(p: Person) -> bool: return p.name == "Iva")[0] # one of the pair
+	var brother: Person = sim.people.values().filter(func(p: Person) -> bool: return p.name == "Joren")[0] # the other
+	check(sim.kin_line(sister) == "Joren's sister" and sim.kin_line(brother) == "Iva's brother", "the siblings are strangers")
+	check(sister.opinion[brother.id] == Sim.KIN_OPINION, "the sister is not fond of her brother")
+	for p in sim.living():
+		check(p.opinion.size() == 7, "%s doesn't know everyone" % p.name)
+		check(p.urgent.size() == 3, "%s has no words of their own for cold, hunger or tiredness" % p.name)
+	sister.warmth = 0.1
+	sim._chat(sister, brother)
+	check(sister.say == sister.urgent.cold, "a cold person says " + sister.say)
+
+
+## A flat world with four people round a fire. The first has just died, late in the morning.
+func bereaved() -> Sim:
+	var sim := flat(4) # the world
+	var fire := sim._add_building("campfire", at(0, 5)) # where they will gather
+	fire.built = true
+	fire.fuel = 40.0
+	sim.map.touch(WorldMap.index(fire.cell))
+	for p in sim.living():
+		p.hunger = 1.0
+		p.rest = 1.0
+	sim._die(first(sim), "cold")
+	return sim
+
+
+func test_a_wake_halves_grief() -> void:
+	var sim := bereaved() # the game
+	var lost: Person = sim.people.values()[0] # who died
+	var grief := func(p: Person) -> float: # mood points p's grief costs
+		return p.memories.reduce(func(total: float, m: Dictionary) -> float: return total + (m.value if m.key == "grief%d" % lost.id else 0.0), 0.0)
+	var all := func(p: Person) -> float: # mood points from every memory p has
+		return p.memories.reduce(func(total: float, m: Dictionary) -> float: return total + m.value, 0.0)
+	var before := {} # person ID -> [grief, all memories] just before the wake
+	check(until(sim, int(sim.day_ticks()), func() -> bool:
+		if not lost.mourned:
+			for p in sim.living():
+				before[p.id] = [grief.call(p), all.call(p)]
+		return lost.mourned), "nobody held a wake")
+	check(sim.is_evening(), "the wake was not in the evening")
+	check(lost.eulogy.contains(lost.name), "nobody said anything about them: " + lost.eulogy)
+	check(sim.singers.size() >= 2, "only %d came" % sim.singers.size())
+	for id in sim.singers:
+		var p: Person = sim.people[id] # a mourner
+		check(before[id][0] < 0.0 and is_equal_approx(grief.call(p), before[id][0] * 0.5), "%s's grief went from %.1f to %.1f" % [p.name, before[id][0], grief.call(p)])
+		check(is_equal_approx(all.call(p) - before[id][1], grief.call(p) - before[id][0]), "the wake gave %s some other good mood" % p.name)
+	check(sim.tally.wake == 1, "there were %d wakes" % sim.tally.wake)
+	for k in 100:
+		sim.step()
+	check(not sim.singers.is_empty() and sim.people[sim.singers[0]].say.contains("♪"), "nobody sang")
+
+
+func test_a_storm_delays_the_wake() -> void:
+	var sim := bereaved() # the game
+	sim.storm_start = 0.0
+	sim.storm_end = 0.99
+	while sim.day == 0:
+		sim.step()
+	check(not sim.people.values()[0].mourned, "the wake was held in the storm")
+	check(until(sim, int(sim.day_ticks()), func() -> bool: return sim.people.values()[0].mourned), "the wake was never held")
+
+
+func test_no_wake_when_nobody_is_left() -> void:
+	var sim := bereaved() # the game
+	for p in sim.living():
+		sim._die(p, "cold")
+	for k in int(sim.day_ticks()):
+		sim.step()
+	check(sim.tally.get("wake", 0) == 0, "the dead held a wake")
+
+
+func test_eulogies_are_true() -> void:
+	var sim := flat(3) # the game
+	var lost := first(sim) # who will be spoken of
+	var friend: Person = sim.living()[1] # saw it
+	var absent: Person = sim.living()[2] # was far away
+	sim.events.clear()
+	absent.cell = at(20, 20)
+	sim.note("built_first", lost, null, "door")
+	check(sim._recall(friend, lost) == "%s built our first door. I was there." % lost.name, "the friend says " + sim._recall(friend, lost))
+	check(sim._recall(absent, lost).begins_with("I wish"), "someone who wasn't there says " + sim._recall(absent, lost))
+
+
+func test_only_three_can_be_pinned() -> void:
+	var sim := Sim.start(1) # the game
+	for p in sim.living().slice(0, 4):
+		sim.command({"do": "pin", "person": p.id, "on": true})
+	check(sim.pinned().size() == 3, "%d are pinned" % sim.pinned().size())
+	check(Sim.restore(sim.snapshot()).pinned().size() == 3, "pins are not saved")
+	sim.command({"do": "pin", "person": sim.pinned()[0].id, "on": false})
+	check(sim.pinned().size() == 2, "nobody was unpinned")
+
+
+func test_deaths_stay_on_screen() -> void:
+	var world := WorldView.new() # the world on screen
+	var hud := Hud.new() # the menus
+	hud.world = world
+	root.add_child(world)
+	root.add_child(hud)
+	var sim := Sim.start(1) # the game
+	world.show_game(sim)
+	hud.show_people()
+	hud.skip_news()
+	var speeds: Array = [] # speeds the menus asked for
+	hud.speed_chosen.connect(func(value: int) -> void:
+		speeds.append(value)
+		world.speed = value)
+	world.speed = 6.0
+	var lost := first(sim) # the first to die
+	sim._die(lost, "cold")
+	hud.refresh()
+	check(hud._news.visible and hud._obituaries == [lost.id], "the obituary is not shown")
+	check(speeds == [1], "speeds asked for: %s" % [speeds])
+	world.speed = 6.0
+	sim._die(first(sim), "cold")
+	hud.refresh()
+	check(speeds == [1] and hud._obituaries.size() == 2, "a second death slowed the game again, or is not waiting")
+	var button := hud._news.find_children("*", "Button", true, false)[0] as Button # closes the first one
+	button.pressed.emit()
+	check(hud._news.visible and hud._obituaries.size() == 1, "closing one obituary closed both")
+	var friend := first(sim) # someone the player follows
+	sim.command({"do": "pin", "person": friend.id, "on": true})
+	sim.note("break", friend)
+	hud.refresh()
+	check(hud._pinned_news.size() == 1, "news of a pinned person is not kept")
+	hud.free()
+	world.free()
+
+
+func test_speech_lasts_as_long_at_every_speed() -> void:
+	for speed: float in [1.0, 3.0, 6.0]:
+		var sim := flat() # one person
+		var world := WorldView.new() # holds the game and its speed
+		world.sim = sim
+		world.speed = speed
+		var overlay := Overlay.new() # shows speech
+		overlay.world = world
+		var p := first(sim) # who speaks
+		p.speak("Hello", sim.tick + 45)
+		var shown := 0.0 # seconds the words were up
+		for k in 100:
+			overlay.listen(0.1)
+			shown += 0.1 if overlay.speech(p.id) == "Hello" else 0.0
+			sim.tick += int(speed)
+		check(absf(shown - 4.5) < 0.15, "at %d× the words lasted %.1f seconds" % [int(speed), shown])
+		overlay.free()
+		world.free()
+
+
+func test_words_at_a_wake_are_seen_at_full_speed() -> void:
+	var sim := bereaved() # the game
+	var world := WorldView.new() # holds the game and its speed
+	world.sim = sim
+	world.speed = 6.0
+	var overlay := Overlay.new() # shows speech
+	overlay.world = world
+	var shown := 0.0 # seconds the friend's words were up
+	var song := false # whether they sang after
+	var lost: Person = sim.people.values()[0] # who died
+	for k in 1500:
+		overlay.listen(0.1)
+		for p in sim.living():
+			if lost.mourned and lost.eulogy.contains(p.name + " said") and overlay.speech(p.id):
+				shown += 0.1 if lost.eulogy.contains(overlay.speech(p.id)) else 0.0
+				song = song or (shown > 0.0 and overlay.speech(p.id).contains("♪"))
+		for step in 6:
+			sim.step()
+	check(shown > 5.0, "the words were up for %.1f seconds" % shown)
+	check(song, "the song never showed")
+	overlay.free()
+	world.free()
+
+
 func test_every_symbol_can_be_drawn() -> void:
 	var fonts: Array = [Look.theme().default_font.base_font] + Look.theme().default_font.fallbacks # everything a browser has to draw with
 	for folder in ["sim", "view", "ui", "data"]:

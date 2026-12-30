@@ -14,6 +14,12 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Saves from the shorter year still open, at the same season and day of the season | To keep games already started | `SAVE_VERSION` 1 to 2 |
 | Fixed: a loaded game could go differently from the one that was saved, because a tie between two equally near tiles depended on the order they were marked in | Found by the save test. It could also make a report replay differently | none |
 | Fixed: the music notes in songs and the tick on finished lessons showed as boxes in a browser. Added `fonts/symbols.ttf` with just those two | Nate's playtest | none |
+| An obituary stays up until closed, and the first death on screen slows the game to normal speed once | Nate's playtest: no names were remembered. The egg's message used to cover the death | none |
+| Speech stays up as long at 3× and 6× as at normal speed | At 6× it lasted under a second | none |
+| Founders arrive knowing each other, with one brother and sister among them, and each has their own words for cold, hunger and tiredness | So they are people, not strangers | `opinion` starts at 10, or 60 for family; `kin`, `urgent`, `FELLOW_OPINION`, `KIN_OPINION` (new) |
+| Wakes: on the next calm evening up to four people gather, the closest friend says one true thing, and all sing. Going halves their grief | From the design document | `mourned`, `eulogy`, `wake_song_at`, `MOURNERS` (new); grief in `memories` |
+| Up to three people can be pinned: first in the list, and their news stays up until closed. "Their story" lists the last eight things that happened to someone | From the design document | `pinned`, `MAX_PINS` (new) |
+| Clicking a grave shows the obituary, the friend's words and their story. Fixed: it offered "Take it down", which did nothing | From the design document | none |
 
 ## 0.1.0: Milestone 1, the first colony (2026-12-30)
 

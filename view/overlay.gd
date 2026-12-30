@@ -11,6 +11,10 @@ var world: WorldView
 var show_names: bool = true
 ## Seconds of play shown, for falling snow. Unit: seconds. Range: 0 upward. Changed by: every frame.
 var _clock: float = 0.0
+## Speech on screen, person ID -> "text", "left" (seconds), "until" (the line's closing tick, to tell a new line from an old one) and "next" (a line that waits its turn, or empty). Unit: see each field. Range: the living. Changed by: listen().
+var _speech: Dictionary = {}
+## Game the speech belongs to. Unit: none. Range: one, or null. Changed by: listen().
+var _heard: Sim
 
 
 ## Lets clicks through to the world.
@@ -22,7 +26,39 @@ func _ready() -> void:
 ## Draws again every frame. `delta` is seconds since the last one.
 func _process(delta: float) -> void:
 	_clock += delta * minf(2.0, world.speed)
+	listen(delta)
 	queue_redraw()
+
+
+## Keeps each line of speech up for as long as it lasts at normal speed, however fast the game runs. `delta` is seconds since the last frame.
+## A line said while another is up waits; if several are, only the newest is kept. Nothing runs out while paused.
+func listen(delta: float) -> void:
+	if world.sim != _heard:
+		_heard = world.sim
+		_speech = {}
+	if _heard == null:
+		return
+	for p in _heard.living():
+		var now: Dictionary = _speech.get(p.id, {"text": "", "left": 0.0, "until": 0, "next": []}) # their speech
+		if world.speed > 0.0:
+			now.left -= delta
+		if p.say_until > _heard.tick and p.say_until != now.until:
+			now.until = p.say_until
+			now.next = [p.say, float(p.say_until - _heard.tick) / Sim.TICKS_PER_SECOND]
+			if _heard.wake_song_at > _heard.tick and p.id == _heard.singers[0]:
+				now.left = 0.0 # words at a wake don't wait, or the song would push them out
+		if now.left <= 0.0:
+			now.text = ""
+			if not now.next.is_empty():
+				now.text = now.next[0]
+				now.left = now.next[1]
+				now.next = []
+		_speech[p.id] = now
+
+
+## Words person `id` is saying on screen, or "".
+func speech(id: int) -> String:
+	return _speech.get(id, {}).get("text", "")
 
 
 ## Draws weather, the tool preview, names and speech.
@@ -45,8 +81,8 @@ func _draw() -> void:
 			_draw_path(p)
 		if show_names or chosen:
 			_text(font, at + Vector2(0, 12), p.name, 13, Art.GOLD if chosen else Art.BONE)
-		if world.sim.tick < p.say_until:
-			_bubble(font, world.to_screen(world.shown[p.id] + Vector2(0, -16)), p.say)
+		if speech(p.id):
+			_bubble(font, world.to_screen(world.shown[p.id] + Vector2(0, -16)), speech(p.id))
 		elif chosen and not p.task.is_empty():
 			_text(font, world.to_screen(world.shown[p.id] + Vector2(0, -15)), p.task.label, 12, Art.BONE)
 

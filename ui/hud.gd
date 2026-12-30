@@ -60,6 +60,16 @@ var _message: Label
 var _message_left: float = 0.0
 ## Newest event already announced. Unit: event ID. Range: 0 upward. Changed by: _announce().
 var _announced: int = 0
+## Panel for deaths and for news of pinned people. Unit: none. Range: one, hidden when there is nothing to read. Changed by: _show_news().
+var _news := PanelContainer.new()
+## Dead people whose obituary is still to be dismissed, oldest first. Unit: person ID. Range: any number. Changed by: _announce(), dismissing.
+var _obituaries: Array = []
+## News of pinned people still to be dismissed, oldest first. Unit: none. Range: any lines. Changed by: _announce(), dismissing.
+var _pinned_news: Array = []
+## True while the person panel shows "Their story" instead of their needs. Unit: none. Range: true or false. Changed by: its button.
+var _story_open: bool = false
+## IDs the people list was last built from, in order, with pins. Unit: none. Range: any text. Changed by: show_people().
+var _people_key: String = ""
 ## Text the lessons panel was last built from, so it is rebuilt only on change. Unit: none. Range: any text. Changed by: _show_lessons().
 var _lessons_key: String = ""
 
@@ -75,6 +85,10 @@ func _ready() -> void:
 	_build_top()
 	_build_sides()
 	_build_bottom()
+	root.add_child(_news)
+	_place(_news, Control.PRESET_CENTER_TOP, 8)
+	_news.offset_top = 60
+	_news.visible = false
 	world.picked.connect(func(what: Dictionary) -> void:
 		picked = what
 		_inspect())
@@ -258,7 +272,7 @@ func refresh() -> void:
 	for kind in _stores:
 		_stores[kind].text = str(sim.stock(kind))
 	var living := sim.living() # everyone here
-	if living.size() != _people.size():
+	if _list_key() != _people_key:
 		show_people()
 	for p in living:
 		_people[p.id].mood.value = p.mood / 100.0
@@ -269,28 +283,94 @@ func refresh() -> void:
 	_inspect()
 
 
-## Shows the newest Chronicle event as a message, once.
+## Shows the newest Chronicle event as a message, once. Deaths and news of pinned people also stay up until dismissed.
+## The first death on screen slows the game to normal speed, once.
 func _announce() -> void:
-	var events := world.sim.events # shorthand
-	for k in range(events.size() - 1, -1, -1):
-		if events[k].id <= _announced:
+	var sim := world.sim # shorthand
+	var fresh: Array = [] # Chronicle events since the last look, newest first
+	for k in range(sim.events.size() - 1, -1, -1):
+		if sim.events[k].id <= _announced:
 			break
-		if events[k].notable:
-			tell(events[k].text)
-			break
-	_announced = events[-1].id if not events.is_empty() else 0
+		if sim.events[k].notable:
+			fresh.append(sim.events[k])
+	_announced = sim.events[-1].id if not sim.events.is_empty() else 0
+	if fresh.is_empty():
+		return
+	tell(fresh[0].text)
+	var quiet := _obituaries.is_empty() # whether no death was on screen
+	var before := _obituaries.size() + _pinned_news.size() # news waiting until now
+	fresh.reverse()
+	for event in fresh:
+		if event.kind == "death":
+			_obituaries.append(event.who)
+		elif [event.who, event.whom].any(func(id: int) -> bool: return id != 0 and sim.people[id].pinned):
+			_pinned_news.append(event.text)
+	if quiet and not _obituaries.is_empty() and world.speed > 1.0:
+		speed_chosen.emit(1)
+	if _obituaries.size() + _pinned_news.size() != before:
+		_show_news()
+
+
+## Shows the oldest obituary still unread, else the last five lines of news about pinned people, else nothing.
+func _show_news() -> void:
+	Look.clear(_news)
+	_news.visible = not (_obituaries.is_empty() and _pinned_news.is_empty())
+	if not _news.visible:
+		return
+	var inside := VBoxContainer.new() # the words and the button
+	_news.add_child(inside)
+	if not _obituaries.is_empty():
+		var p: Person = world.sim.people[_obituaries[0]] # who died
+		_name_card(inside, p)
+		Look.label(inside, world.sim.obituary(p), Art.EMBER, 14, 340)
+		Look.button(inside, "Close" if _obituaries.size() == 1 else "Next", func() -> void:
+			_obituaries.pop_front()
+			_show_news())
+	else:
+		for line in _pinned_news.slice(-5):
+			Look.label(inside, line, Art.BONE, 14, 340)
+		Look.button(inside, "Close", func() -> void:
+			_pinned_news = []
+			_show_news())
+	_news.reset_size()
+
+
+## Adds person `p`'s picture, name, age, family and past to `parent`.
+func _name_card(parent: Node, p: Person) -> void:
+	var top := Look.row(parent) # picture beside name
+	top.add_child(Portrait.new(p, 2.5))
+	var words := VBoxContainer.new() # name and past
+	top.add_child(words)
+	Look.label(words, "%s, %d" % [p.name, p.age_years], Art.GOLD, 17)
+	if not p.kin.is_empty():
+		Look.label(words, world.sim.kin_line(p), Art.BONE, 13)
+	Look.label(words, p.bio, Art.SLATE, 12, 200)
 
 
 ## Treats everything so far as already announced, for a game just opened.
 func skip_news() -> void:
+	_obituaries = []
+	_pinned_news = []
+	_show_news()
 	_announced = world.sim.events[-1].id if not world.sim.events.is_empty() else 0
 
 
-## Builds the people list again, for a new game or after a death. More than ten people show only the first ten.
+## The living in the order the list shows them: pinned people first.
+func _listed() -> Array:
+	return world.sim.pinned() + world.sim.living().filter(func(p: Person) -> bool: return not p.pinned)
+
+
+## What the people list depends on, as text.
+func _list_key() -> String:
+	return str(_listed().map(func(p: Person) -> Array: return [p.id, p.pinned]))
+
+
+## Builds the people list again, for a new game, a pin or a death. More than ten people show only the first ten.
 func show_people() -> void:
 	Look.clear(_people_box)
 	_people = {}
-	for p in world.sim.living():
+	_people_key = _list_key()
+	for p in _listed():
 		var button := Button.new() # one person's row
 		button.custom_minimum_size = Vector2(196, 38)
 		button.tooltip_text = "%s, %d. %s\nClick to find them; right-click the ground to give an order." % [p.name, p.age_years, p.bio]
@@ -306,7 +386,7 @@ func show_people() -> void:
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inside.add_child(words)
-		Look.label(words, p.name)
+		Look.label(words, p.name, Art.GOLD if p.pinned else Art.BONE)
 		var doing := Look.label(words, "", Art.SLATE, 11) # what they are doing
 		doing.clip_text = true
 		_people[p.id] = {"mood": Look.bar(inside, 0.5, Art.LEAF, 36), "doing": doing}
@@ -366,14 +446,20 @@ func _inspect() -> void:
 
 ## Shows person `p`: what they are doing, needs, what moves their mood, and recent memories.
 func _inspect_person(p: Person) -> void:
-	var top := Look.row(_inspector) # picture beside name
-	top.add_child(Portrait.new(p, 2.5))
-	var words := VBoxContainer.new() # name and past
-	top.add_child(words)
-	Look.label(words, "%s, %d" % [p.name, p.age_years], Art.GOLD, 17)
-	Look.label(words, p.bio, Art.SLATE, 12, 200)
+	_name_card(_inspector, p)
 	if not p.alive:
-		Look.label(_inspector, "Died here.", Art.EMBER)
+		Look.label(_inspector, world.sim.obituary(p), Art.EMBER, 13, 270)
+		if p.eulogy:
+			Look.label(_inspector, p.eulogy, Art.BONE, 13, 270)
+		_show_story(p)
+		return
+	var buttons := Look.row(_inspector) # what the player can do
+	Look.button(buttons, "Stop following" if world.following else "Follow", func() -> void: world.look_at_person(p.id, not world.following), "Keep the camera on them")
+	if p.pinned or world.sim.pinned().size() < Sim.MAX_PINS:
+		Look.button(buttons, "Unpin" if p.pinned else "Pin", func() -> void: commanded.emit({"do": "pin", "person": p.id, "on": not p.pinned}), "Pinned people come first in the list, and their news stays up until you close it. Three at most")
+	Look.button(buttons, "How they are" if _story_open else "Their story", func() -> void: _story_open = not _story_open)
+	if _story_open:
+		_show_story(p)
 		return
 	Look.label(_inspector, p.task.get("label", "Thinking") + (" (your order)" if p.task.get("ordered", false) else ""))
 	for need in [["Mood", p.mood / 100.0], ["Food", p.hunger], ["Rest", p.rest], ["Warmth", p.warmth], ["Company", p.company], ["Health", p.condition]]:
@@ -388,12 +474,18 @@ func _inspect_person(p: Person) -> void:
 			Look.label(_inspector, "%+d  %s" % [roundi(part[1]), part[0]], Art.LEAF if part[1] > 0 else Art.EMBER, 13)
 	var friend := 0 # ID of the person they like best
 	for id in p.opinion:
-		if world.sim.people[id].alive and p.opinion[id] > p.opinion.get(friend, 4):
+		if world.sim.people[id].alive and p.opinion[id] > p.opinion.get(friend, Sim.FELLOW_OPINION):
 			friend = id
 	if friend:
 		Look.label(_inspector, "Closest to %s" % world.sim.people[friend].name, Art.BONE, 13)
-	Look.button(_inspector, "Stop following" if world.following else "Follow", func() -> void: world.look_at_person(p.id, not world.following), "Keep the camera on them")
 	Look.label(_inspector, "Right-click anything to order it done now.", Art.SLATE, 12, 250)
+
+
+## Lists the last things that happened to person `p`, newest first.
+func _show_story(p: Person) -> void:
+	Look.label(_inspector, "Their story", Art.GOLD, 13)
+	for event in world.sim.story(p):
+		Look.label(_inspector, "%s: %s" % [Sim.date(event.day), event.text], Art.BONE, 12, 270)
 
 
 ## Shows how the egg is.
@@ -415,6 +507,10 @@ func _inspect_tile(c: Vector3i) -> void:
 	var i := WorldMap.index(c) # the tile
 	Look.label(_inspector, ["Grass", "Soil", "Rock", "Water", "Earth", "Dug ground", "Open air", "Crater ash", "Old stone"][map.terrain[i]] if map.floor_at[i] == 0 else "Wooden floor", Art.GOLD, 16)
 	var b: Building = sim.buildings.get(map.building_at[i], sim.buildings.get(map.floor_plan_at[i])) # building or plan there
+	if b and b.kind == "grave":
+		Look.clear(_inspector)
+		_inspect_person(sim.people[b.owner])
+		return
 	if b:
 		_inspect_building(b)
 	var item: Item = sim.items.get(map.item_at[i]) # stack there
@@ -443,7 +539,7 @@ func _inspect_building(b: Building) -> void:
 	if info.has("fuel"):
 		Look.label(_inspector, ("Burning" if b.lit else "Not burning") + ", %d of %d wood" % [roundi(b.fuel), info.fuel], Art.BONE, 13)
 	if b.owner:
-		Look.label(_inspector, ("%s's bed" if b.kind == "bed" else "%s lies here") % world.sim.people[b.owner].name, Art.BONE, 13)
+		Look.label(_inspector, "%s's bed" % world.sim.people[b.owner].name, Art.BONE, 13)
 	Look.button(_inspector, "Keep it" if b.removing else "Take it down", func() -> void: commanded.emit({"do": "cancel" if b.removing else "remove", "cells": [b.cell]}), "Half the materials come back")
 
 

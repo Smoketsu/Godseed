@@ -19,6 +19,7 @@ You start paused with 100 wood and about a day of food. A good first morning: a 
 | WASD or arrows, middle drag, wheel | Move and zoom |
 | Tab | Next layer: below, ground, above |
 | Left click | Select a person, the egg or a tile |
+| Pin, on someone's panel | Keep up to three people first in the list, with their news on screen until you close it |
 | Right click with someone selected | Order them to do whatever suits that tile, now |
 | B, Z, M | Build, zones, marks. Drag for walls, floors, zones and marks |
 | X, C | Take down buildings; clear plans, zones and marks |

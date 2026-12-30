@@ -16,7 +16,15 @@
     "Joren never tells me when he's cold.",
     "I counted our steps for nine days. Then I stopped.",
     "A roof first. Then we can argue."
-   ]
+   ],
+   "urgent": {
+    "cold": "I told Joren to wear the coat. I should have kept it.",
+    "hungry": "Joren eats first. That's the rule.",
+    "tired": "I'll sleep when the roof's on."
+   },
+   "kin": {
+    "Joren": "sister"
+   }
   },
   {
    "name": "Joren",
@@ -34,7 +42,15 @@
     "It knocked back. I knocked, and it knocked back.",
     "Iva thinks I'm still ten.",
     "Do you think it dreams?"
-   ]
+   ],
+   "urgent": {
+    "cold": "I'm not cold. Don't tell Iva.",
+    "hungry": "Iva gave me half of hers again. I can tell.",
+    "tired": "Wake me if it knocks."
+   },
+   "kin": {
+    "Iva": "brother"
+   }
   },
   {
    "name": "Marrec",
@@ -52,7 +68,12 @@
     "Salt. I would trade a boot for salt.",
     "Everything's better hot. Even bad news.",
     "My oven had a blue door."
-   ]
+   ],
+   "urgent": {
+    "cold": "An oven. My left hand for an oven.",
+    "hungry": "I could bake a stone, if someone finds me flour.",
+    "tired": "Bakers are up before dawn. I never got used to it."
+   }
   },
   {
    "name": "Sunniva",
@@ -70,7 +91,12 @@
     "This soil's better than it looks. Most things are.",
     "Winter isn't cruel. It's just early, always.",
     "Turnips don't care about gods."
-   ]
+   ],
+   "urgent": {
+    "cold": "Even seeds know to stay under in this.",
+    "hungry": "You don't eat the seed turnips. You don't.",
+    "tired": "The field can wait. It's waited before."
+   }
   },
   {
    "name": "Dov",
@@ -88,7 +114,12 @@
     "Nobody owns this rock. I keep checking.",
     "I don't sing. I'll listen, though.",
     "Dig where it's quiet."
-   ]
+   ],
+   "urgent": {
+    "cold": "The pits were warmer. I won't say better.",
+    "hungry": "They fed us twice a day in the pits. Twice.",
+    "tired": "In the pits, tired meant bad air. Here it's only tired."
+   }
   },
   {
    "name": "Pell",
@@ -106,7 +137,12 @@
     "I could be at the lake and back before you've finished that.",
     "I've not slept two nights in one place since I was twelve.",
     "Where does this go? And this?"
-   ]
+   ],
+   "urgent": {
+    "cold": "Keep moving. That's all I know about cold.",
+    "hungry": "I can't run on this. I can't even walk on it.",
+    "tired": "So this is what stopping feels like."
+   }
   },
   {
    "name": "Oda",
@@ -124,7 +160,12 @@
     "The old gods were loud. This one listens.",
     "I'm not slow. I'm thorough.",
     "Someone has to remember how the song goes."
-   ]
+   ],
+   "urgent": {
+    "cold": "I've been colder. I was also younger.",
+    "hungry": "Give mine to the young ones. No, wait. Half.",
+    "tired": "I'm not asleep. I'm remembering."
+   }
   },
   {
    "name": "Tamsin",
@@ -142,7 +183,12 @@
     "That's three days of wood. It should be ten.",
     "When the birds go quiet, get inside.",
     "I've buried enough people for one life."
-   ]
+   ],
+   "urgent": {
+    "cold": "This is how it started, last time.",
+    "hungry": "Count it again. There must be more.",
+    "tired": "Someone else watch the woodpile."
+   }
   }
  ],
  "spare_names": [

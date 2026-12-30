@@ -19,6 +19,14 @@ const SLOW := 20
 const STREAMS: Array[String] = ["map", "weather", "people", "social", "egg"]
 ## Most routine events kept. Chronicle events are never dropped. Unit: events.
 const ROUTINE_EVENTS := 1500
+## Most living people the player can pin. Unit: people.
+const MAX_PINS := 3
+## How much founders like each other after walking here together. Unit: opinion points.
+const FELLOW_OPINION := 10
+## How much brothers and sisters like each other at the start. Unit: opinion points.
+const KIN_OPINION := 60
+## Most people at a wake. Unit: people.
+const MOURNERS := 4
 
 ## Seed the world was made from. Unit: none. Range: any whole number. Changed by: set once.
 var world_seed: int = 0
@@ -70,6 +78,8 @@ var meals_eaten: int = 0
 var singers: Array = []
 ## Tick at which the song ends. Unit: ticks. Range: 0 upward. Changed by: starting a song.
 var song_until: int = 0
+## Tick at which mourners stop listening and sing. Unit: ticks. Range: 0 when no wake is on, or a tick soon. Changed by: _hold_wake(), _socialise().
+var wake_song_at: int = 0
 
 ## Live random streams, name -> generator. Rebuilt from rng_state on load. Unit: none. Range: names in STREAMS. Changed by: every random choice.
 var _rng: Dictionary = {}
@@ -119,6 +129,7 @@ func _settle_founders(count: int) -> void:
 		p.age_years = int(source.age_years)
 		p.look = {"hair": source.hair, "cloth": source.cloth, "skin": source.skin, "style": int(source.style)}
 		p.lines = source.lines.duplicate()
+		p.urgent = source.urgent.duplicate()
 		for job in Data.jobs:
 			p.priorities[job] = int(source.priorities.get(job, 3))
 		p.cell = map.nearest_where(egg.cell + Vector3i(k % 4 * 2 - 3, 4 + k % 8 / 4 * 2, 0), 12, func(c: Vector3i) -> bool: return map.can_stand(c) and living().all(func(q: Person) -> bool: return q.cell != c))
@@ -127,6 +138,17 @@ func _settle_founders(count: int) -> void:
 		p.warmth = 0.7
 		p.company = 0.6
 		people[p.id] = p
+	for p in people.values():
+		for q in people.values():
+			if p != q:
+				p.opinion[q.id] = FELLOW_OPINION
+	var founders := people.values().slice(0, 8) # the ones with a past
+	for k in founders.size():
+		var family: Dictionary = Data.people.founders[k].get("kin", {}) # name -> what they are to them
+		for q in founders:
+			if family.has(q.name):
+				founders[k].kin[q.id] = family[q.name]
+				founders[k].opinion[q.id] = KIN_OPINION
 
 
 ## Gives out the next permanent ID.
@@ -380,11 +402,21 @@ func _socialise() -> void:
 			q.company = minf(1.0, q.company + 0.012)
 			if tick > p.say_until + 60 and tick > q.say_until + 60 and stream.randf() < 0.06:
 				_chat(p, q)
+	if wake_song_at and tick >= wake_song_at:
+		wake_song_at = 0
+		for id in singers:
+			if people[id].alive:
+				people[id].speak(Data.people.common_lines.song[stream.randi() % 3], song_until)
 	if tick >= song_until:
 		singers = []
 	if not singers.is_empty() or not is_evening():
 		return
 	var gathered := awake.filter(func(p: Person) -> bool: return p.task.get("job", "") == "gather" and p.path.is_empty()) # people already at a fire
+	var unmourned := people.values().filter(func(p: Person) -> bool: return not p.alive and not p.mourned) # the dead still waiting for a wake
+	if not unmourned.is_empty() and not storm:
+		if not gathered.is_empty() and (gathered.size() >= mini(3, living().size()) or day_time > 0.84): # give people time to arrive
+			_hold_wake(unmourned, gathered)
+		return
 	if gathered.size() >= 3 and stream.randf() < 0.12:
 		_sing(gathered)
 
@@ -395,11 +427,11 @@ func _chat(p: Person, q: Person) -> void:
 	var common: Dictionary = Data.people.common_lines # lines anyone may say
 	var choices: Array = p.lines # what they might say
 	if p.warmth < 0.35:
-		choices = common.cold
+		choices = [p.urgent.cold] if p.urgent.has("cold") else common.cold
 	elif p.hunger < 0.3:
-		choices = common.hungry
+		choices = [p.urgent.hungry] if p.urgent.has("hungry") else common.hungry
 	elif p.rest < 0.25:
-		choices = common.tired
+		choices = [p.urgent.tired] if p.urgent.has("tired") else common.tired
 	p.speak(choices[stream.randi() % choices.size()], tick + 45)
 	for pair in [[p, q], [q, p]]:
 		pair[0].opinion[pair[1].id] = clampi(pair[0].opinion.get(pair[1].id, 0) + 1, -100, 100)
@@ -435,6 +467,78 @@ func _sing(group: Array) -> void:
 		egg.attention = 1.0
 		_learn("songs")
 		egg.feel("glow", tick, song_until + 20)
+
+
+## Holds one wake for everyone in `dead`, among people from `gathered` who share a fire. The closest friend says one true thing,
+## then all sing. Going halves the grief each has left. It gives no good mood, so a death can never pay.
+func _hold_wake(dead: Array, gathered: Array) -> void:
+	var speaker: Person = null # the closest friend here
+	var lost: Person = null # who they speak about
+	for p in gathered:
+		for d in dead:
+			if speaker == null or p.opinion.get(d.id, 0) > speaker.opinion.get(lost.id, 0):
+				speaker = p
+				lost = d
+	var near := gathered.filter(func(p: Person) -> bool: return p != speaker and p.cell.z == speaker.cell.z and WorldMap.distance(p.cell, speaker.cell) < 9.0) # others at the same fire
+	near.sort_custom(func(a: Person, b: Person) -> bool: return a.opinion.get(lost.id, 0) > b.opinion.get(lost.id, 0) or (a.opinion.get(lost.id, 0) == b.opinion.get(lost.id, 0) and a.id < b.id))
+	var group: Array = [speaker] + near.slice(0, MOURNERS - 1) # everyone at the wake
+	var line := _recall(speaker, lost) # what the friend says
+	wake_song_at = tick + 60
+	song_until = tick + 140
+	singers = group.map(func(p: Person) -> int: return p.id)
+	speaker.speak(line, wake_song_at)
+	lost.eulogy = "%s said: “%s”" % [speaker.name, line]
+	for d in dead:
+		d.mourned = true
+		var event := note("wake", speaker, d) # the Chronicle's record
+		if d == lost:
+			event.text += " “%s”" % line
+		for p in group:
+			for m in p.memories:
+				if m.key == "grief%d" % d.id:
+					m.value *= 0.5
+
+
+## Something true that `p` and the dead `lost` lived through together, as `p` would say it.
+func _recall(p: Person, lost: Person) -> String:
+	var own := {} # lines about what `lost` did while `p` watched; as keys, so a common event is no likelier than a rare one
+	var shared := {} # lines about what both of them saw
+	for event in events:
+		var template: Dictionary = Data.events[event.kind] # how people speak of it
+		if not p.id in event.saw:
+			continue
+		if event.who == lost.id and template.has("recall"):
+			own[template.recall.format({"dead": lost.name, "what": event.what})] = true
+		elif lost.id in event.saw and event.who != p.id and template.has("recall_both"):
+			shared[template.recall_both.format({"dead": lost.name, "who": people[event.who].name if event.who else ""})] = true
+	if own.size() < 3: # too few to choose among, so wakes would all sound alike
+		own.merge(shared)
+	return own.keys()[rng("social").randi() % own.size()] if not own.is_empty() else "I wish I had known %s better." % lost.name
+
+
+## Living people the player has pinned, in ID order.
+func pinned() -> Array:
+	return living().filter(func(p: Person) -> bool: return p.pinned)
+
+
+## What person `p` is to their family, such as "Joren's sister", or "".
+func kin_line(p: Person) -> String:
+	return ", ".join(p.kin.keys().map(func(id: int) -> String: return "%s's %s" % [people[id].name, p.kin[id]]))
+
+
+## How and when the dead person `p` died, and who they left behind.
+func obituary(p: Person) -> String:
+	for event in events:
+		if event.kind == "death" and event.who == p.id:
+			return "%s (%s)" % [event.text, date(event.day)]
+	return ""
+
+
+## The last `count` Chronicle events that happened to person `p`, newest first.
+func story(p: Person, count: int = 8) -> Array:
+	var mine := events.filter(func(e: Dictionary) -> bool: return e.notable and (p.id in [e.who, e.whom] or (e.kind == "arrive" and p.id in e.saw))) # their own events
+	mine.reverse()
+	return mine.slice(0, count)
 
 
 ## Updates person `p`'s needs, mood, health and current task.
@@ -782,7 +886,7 @@ func _supported(c: Vector3i) -> bool:
 
 ## Carries out a player command and records it, so a report can replay it. `order` holds "do" and that command's fields:
 ## build (kind, cells), zone (zone, cells), mark (mark, cells), remove (cells), cancel (cells),
-## priority (person, job, level), order (person, cell), tune (name, value), meals (count).
+## priority (person, job, level), order (person, cell), tune (name, value), meals (count), pin (person, on).
 func command(order: Dictionary) -> void:
 	commands.append({"tick": tick, "order": order.duplicate(true)})
 	match order.do:
@@ -819,6 +923,9 @@ func command(order: Dictionary) -> void:
 			if p.alive:
 				_doer.stop(self, p)
 				_brain.obey(self, p, order.cell)
+		"pin":
+			var p: Person = people[order.person] # who to follow or let go
+			p.pinned = order.on and (p.pinned or pinned().size() < MAX_PINS)
 		"tune":
 			tune[order.name] = clampf(order.value, Data.tuning[order.name].min, Data.tuning[order.name].max)
 		"meals":

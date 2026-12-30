@@ -126,6 +126,11 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `age_years` | Age. | years | 0 to 100 | nothing in Milestone 1, which leaves ageing out. |
 | `look` | Look: hair, cloth and skin colours as hex text, and style, the hair shape number. | none | style 0 to 3 | set once. |
 | `lines` | Things only this person says. | none | any lines | set once. |
+| `urgent` | What only this person says when "cold", "hungry" or "tired", need -> line. | none | those keys, or empty | set once. |
+| `kin` | Family, person ID -> what this person is to them, such as "sister". | none | any number | set once. |
+| `pinned` | True if the player follows them. It changes nothing in the simulation. | none | true or false; three living people at most | the player. |
+| `mourned` | True once they have had their wake. | none | true or false; matters only after death | a wake. |
+| `eulogy` | What was said about them at their wake, and by whom. | none | any text, "" if nothing was | their wake. |
 | `detail` | How closely they are simulated. | none | "full", "simple" or "record"; the first game uses only "full" | nothing yet. |
 | `alive` | False once they have died. | none | true or false | condition reaching 0. |
 | `map_id` | Map they are on. | map ID | 0, the only map so far | nothing yet. |
@@ -175,6 +180,10 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SLOW` | Ticks between slow updates: plants, rooms, spoiling and the egg. | ticks | ticks | Fixed |
 | `STREAMS` | Independent random streams. A new system gets its own, so it can't disturb the others. |  |  | Fixed |
 | `ROUTINE_EVENTS` | Most routine events kept. Chronicle events are never dropped. | events | events | Fixed |
+| `MAX_PINS` | Most living people the player can pin. | people | people | Fixed |
+| `FELLOW_OPINION` | How much founders like each other after walking here together. | opinion points | opinion points | Fixed |
+| `KIN_OPINION` | How much brothers and sisters like each other at the start. | opinion points | opinion points | Fixed |
+| `MOURNERS` | Most people at a wake. | people | people | Fixed |
 | `world_seed` | Seed the world was made from. | none | any whole number | set once. |
 | `tick` | Ticks since the start. | ticks | 0 upward | step(). |
 | `day` | Whole days since the start. | days | 0 upward | day_time passing 1. |
@@ -200,6 +209,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `meals_eaten` | Meals eaten since the first one was cooked here. | meals | 0 upward | eating. |
 | `singers` | IDs of people singing now. | person ID | any living people | evenings at the fire. |
 | `song_until` | Tick at which the song ends. | ticks | 0 upward | starting a song. |
+| `wake_song_at` | Tick at which mourners stop listening and sing. | ticks | 0 when no wake is on, or a tick soon | _hold_wake(), _socialise(). |
 | `_rng` | Live random streams, name -> generator. Rebuilt from rng_state on load. | none | names in STREAMS | every random choice. |
 | `_brain` | Finds people things to do. | none | one | never. |
 | `_doer` | Carries out what people decided. | none | one | never. |
@@ -301,6 +311,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `world` | World being labelled. | none | one | set once by Main. |
 | `show_names` | True to show everyone's name. | none | true or false | the Names key. |
 | `_clock` | Seconds of play shown, for falling snow. | seconds | 0 upward | every frame. |
+| `_speech` | Speech on screen, person ID -> "text", "left" (seconds), "until" (the line's closing tick, to tell a new line from an old one) and "next" (a line that waits its turn, or empty). | see each field | the living | listen(). |
+| `_heard` | Game the speech belongs to. | none | one, or null | listen(). |
 
 ## view/world_view.gd
 
@@ -363,6 +375,11 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_message` | Short message to the player. | none | any text | tell(). |
 | `_message_left` | Time left for the message. | seconds | 0 to 4 | tell(), every frame. |
 | `_announced` | Newest event already announced. | event ID | 0 upward | _announce(). |
+| `_news` | Panel for deaths and for news of pinned people. | none | one, hidden when there is nothing to read | _show_news(). |
+| `_obituaries` | Dead people whose obituary is still to be dismissed, oldest first. | person ID | any number | _announce(), dismissing. |
+| `_pinned_news` | News of pinned people still to be dismissed, oldest first. | none | any lines | _announce(), dismissing. |
+| `_story_open` | True while the person panel shows "Their story" instead of their needs. | none | true or false | its button. |
+| `_people_key` | IDs the people list was last built from, in order, with pins. | none | any text | show_people(). |
 | `_lessons_key` | Text the lessons panel was last built from, so it is rebuilt only on change. | none | any text | _show_lessons(). |
 
 ## ui/portrait.gd
