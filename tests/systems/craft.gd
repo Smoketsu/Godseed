@@ -14,6 +14,8 @@ func play(sim: Sim, bot: Bot) -> void:
 		var wanted := {"spear": 2, "bandage": 6, "coat": 1, "hide": 3} # what to keep
 		for kind in wanted:
 			sim.command({"do": "keep", "kind": kind, "count": wanted[kind]})
+	if sim.day == 21:
+		sim.command({"do": "keep", "kind": "bow", "count": 2})
 	if sim.day > 2 and sim.stock("cloth") < 8 and sim.map.mark_cells(WorldMap.Mark.MINE).is_empty():
 		sim.command({"do": "mark", "mark": WorldMap.Mark.MINE, "cells": Bot.nearest(sim, WorldMap.Feature.RUIN, 4)})
 

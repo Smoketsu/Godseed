@@ -7,3 +7,8 @@ extends RefCounted
 ## How faction `key` sees the village in `sim`, from -100 to 100.
 static func relation(_sim: Sim, _key: String) -> float:
 	return 0.0
+
+
+## The faction angry enough to raid now, or "". Raiders from no faction come either way.
+static func raider(_sim: Sim) -> String:
+	return ""
