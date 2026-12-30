@@ -20,7 +20,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `mood_speed` | How fast mood moves toward what needs and memories say it should be. | share of the gap closed per day | 1.0 to 24.0 | 6.0 |
 | `starve_harm` | How fast condition falls while hunger is empty. | condition points per day | 0.1 to 3.0 | 0.6 |
 | `cold_harm` | How fast condition falls while warmth is empty. | condition points per day | 0.1 to 6.0 | 2.0 |
-| `crop_days` | Time for a crop on good soil to ripen. | days | 0.5 to 6.0 | 2.2 |
+| `crop_days` | Time for a crop on good soil to ripen. | days | 0.5 to 6.0 | 3.0 |
 | `crop_yield` | Food harvested from one ripe tile. | turnips per tile | 1.0 to 20.0 | 3.0 |
 | `spoil_days` | How long raw food keeps at 15 degrees C on bare ground. Meals keep half as long. Cold and shelves slow it. | days | 1.0 to 20.0 | 5.0 |
 | `spring_temp` | Average outdoor temperature in mid spring. | degrees C | -20.0 to 30.0 | 12.0 |
@@ -97,7 +97,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `fuel` | Wood left to burn. | wood | 0 to the kind's fuel capacity | refuelling, burning. |
 | `lit` | True while the fire burns. | none | true or false | fuel, cold and nightfall. |
 | `owner` | Person who sleeps in this bed, or who lies in this grave. | person ID | 0 for nobody, or an ID | going to bed, death. |
-| `rebuild` | True if someone shut in is taking it down to get out, so it is planned again once they have. | none | true or false | being shut in, the player's own orders. |
+| `rebuild` | True if it is planned again once it is gone, because someone shut in is taking it down or something broke it. | none | true or false | being shut in, raiders, falling walls, the player's own orders. |
 | `more` | What the systems in Data.SYSTEMS keep about this building, system -> plain data. | see each system | any | those systems. |
 
 ## sim/creature.gd
@@ -377,6 +377,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_brain` | Finds people things to do. | none | one | never. |
 | `_doer` | Carries out what people decided. | none | one | never. |
 | `_god_doer` | Carries out what the hatchling decided. | none | one | never. |
+| `WINTER_WOOD` | Days of wood below which autumn brings a warning. | days | days | Fixed |
 
 ## sim/systems.gd
 
@@ -407,6 +408,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `FAMINE` | Health at which anyone starving makes hoarders give up what they hid. | share | share | Fixed |
 | `VIGIL_CHANCE` | Chance that someone drawn to the egg slips out on any one night. | share | share | Fixed |
 | `WOOD_DAYS` | Wood that feels safe to a worrier. | days of one fire | days of one fire | Fixed |
+| `FELL_REST` | How long a worrier who felled a tree leaves it at that. They hint that wood is short; they can't keep a village warm. | days | days | Fixed |
 | `ELBOW` | Distance at which another worker is too close for a loner. | tiles | tiles | Fixed |
 | `ROAM` | Distance of a wanderer's walk from the egg. | tiles | tiles | Fixed |
 | `SHARE_REACH` | How far a generous person looks for someone hungrier. | tiles | tiles | Fixed |
@@ -648,6 +650,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TURNS` | How near someone awake must be for a raider to turn on them. | tiles | tiles | Fixed |
 | `LOAD` | Pieces one raider carries off. | pieces | pieces | Fixed |
 | `BLED` | Health at which the hatchling counts as beaten, and they leave with its blood. | share | share | Fixed |
+| `MEND_BELOW` | Outdoor temperature below which broken walls are mended at once. | degrees C | degrees C | Fixed |
 | `THIEVES` | Share of attacks after the first that are one thief at night. | share | share | Fixed |
 
 ## sim/systems/research.gd
