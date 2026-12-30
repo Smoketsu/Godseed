@@ -1,1 +1,127 @@
-{}
+{
+ "own": {
+  "crimes": {
+   "hoard_given": "hiding food while others starved",
+   "brawl": "hitting someone"
+  },
+  "laws": {
+   "food": {
+    "name": "When food is short, who eats first?",
+    "settings": {
+     "everyone": {
+      "name": "Everyone alike",
+      "said": "Food would be shared alike, however little there was",
+      "text": "Anyone hungry eats.",
+      "approval": 0
+     },
+     "workers": {
+      "name": "Workers",
+      "said": "Those who work would eat first when food was short",
+      "text": "With less than a day and a half of food, children, the old and the sick wait until they are very hungry.",
+      "approval": -5
+     },
+     "children": {
+      "name": "Children",
+      "said": "Children would eat first when food was short",
+      "text": "With less than a day and a half of food, adults wait until they are very hungry.",
+      "approval": 3
+     }
+    }
+   },
+   "hours": {
+    "name": "How long do people work?",
+    "settings": {
+     "short": {
+      "name": "Short hours",
+      "said": "Work would stop in the afternoon",
+      "text": "Work stops in the afternoon, and everyone goes to the fire. People are happier, and less gets done.",
+      "approval": 8,
+      "mood": 4
+     },
+     "normal": {
+      "name": "Normal hours",
+      "said": "Work would stop at dusk",
+      "text": "Work stops at dusk.",
+      "approval": 0,
+      "mood": 0
+     },
+     "long": {
+      "name": "Long hours",
+      "said": "Work would go on after dusk",
+      "text": "Work goes on after dusk, so more gets done. People resent it.",
+      "approval": -12,
+      "mood": -4
+     }
+    }
+   },
+   "crime": {
+    "name": "What happens to someone who steals or attacks?",
+    "settings": {
+     "forgive": {
+      "name": "Forgive",
+      "said": "Whoever stole or struck another would be forgiven",
+      "text": "Nothing. Each time costs a little approval.",
+      "approval": 0
+     },
+     "confine": {
+      "name": "Confine",
+      "said": "Whoever stole or struck another would be shut away for a day",
+      "text": "They are kept from work for a day.",
+      "approval": 0
+     },
+     "banish": {
+      "name": "Banish",
+      "said": "Whoever stole or struck another would be sent away",
+      "text": "They leave for good. Their friends don't forget it.",
+      "approval": -6
+     }
+    }
+   }
+  }
+ },
+ "ties": {
+  "struck": {
+   "points": -20,
+   "text": "Hit me",
+   "accuse": "You hit me. In front of everyone.",
+   "deny": "You should have stopped talking.",
+   "tell": "{who} hit me. Look at this. Look."
+  }
+ },
+ "events": {
+  "leader_chosen": {
+   "text": "The village chose {who} to lead it.",
+   "notable": true,
+   "recall": "We chose {dead} to lead us, and I would again."
+  },
+  "leader_imposed": {
+   "text": "{who} was put in charge of the village.",
+   "notable": true
+  },
+  "law_set": {
+   "text": "It was agreed: {what}.",
+   "notable": true
+  },
+  "brawl": {
+   "text": "An argument ended with {who} hitting {whom}.",
+   "notable": true,
+   "recall": "{dead} threw a punch once. I've never seen anyone so sorry after."
+  },
+  "forgiven": {
+   "text": "{who} was forgiven for {what}.",
+   "notable": true
+  },
+  "confined": {
+   "text": "{who} was shut away for a day for {what}.",
+   "notable": true
+  },
+  "banished": {
+   "text": "{who} was sent away for good, for {what}.",
+   "notable": true
+  },
+  "left_unhappy": {
+   "text": "{who} had had enough of how the village was run, and left.",
+   "notable": true
+  }
+ }
+}
