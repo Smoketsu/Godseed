@@ -22,6 +22,9 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 		var kin := group.filter(func(q: Person) -> bool: return p.kin.has(q.id)).map(func(q: Person) -> String: return ", %s's %s" % [q.name, p.kin[q.id]]) # family in the group
 		Look.label(words, "%s, %d%s" % [p.name, p.age_years, "".join(kin)], Art.GOLD, 15)
 		Look.label(words, p.bio, Art.BONE, 13, 560)
+		Skills.give(p) # the same as they will have
+		var best := Skills.ranked(p).slice(0, 2) # what they do best
+		Look.label(words, "Best at %s" % " and ".join(best.map(func(key: String) -> String: return "%s, %d" % [Data.more.skills.own.skills[key].name.to_lower(), int(Skills.level(p, key))])), Art.LEAF, 13, 560)
 		for key in p.traits:
 			Look.label(words, "%s: %s" % [Data.traits[key].name, Data.traits[key].does.left(1).to_lower() + Data.traits[key].does.substr(1)], Art.FROST, 13, 560)
 	var answers := Look.row(box) # the two answers

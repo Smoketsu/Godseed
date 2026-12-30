@@ -46,6 +46,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | What raiders break is planned again by itself, and the fallen leave cloth, scrap and sometimes their weapon | So a lost fight costs work but not clicks | `more.raids` on a building holds its damage |
 | Fixed: a wake stopped with an error when a friend remembered the hatching with the dead | Found by the village thread in bot games | none |
 | A Marked person learns skills more slowly | The price of a miracle, from the design document; asked for by the god thread | `Miracles.learns` |
+| The open group of tools is wider, so all buildings fit without covering the lessons | The build list has grown | `TOOLS_WIDTH` 440 to 740 |
 | A song sung only by loners no longer stops the game | Found by the village thread | none |
 | The scripted player gives its opening orders once per game, even when a test plays in steps. It used to build a new cabin at each step and run out of wood | Earlier balance figures from stepped games were too harsh | `Bot.day` |
 
@@ -54,6 +55,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Change | Why | Variables affected |
 |---|---|---|
 | Newcomers: one to three people ask to stay, most seasons from the second spring but never in winter. The Village window shows their traits and past, and the player answers the whole group within two days. Fewer come as the village nears 20 | To replace the dead and fill the walls, from the design document | `state.migrants` (`due`, `group`, `until`, `why`), `newcomer_rate`, `FULL`, `ROOMY`, `WAIT`, `MOST`, `FAMILY`, `EDGE` (new) |
+| Research: a desk, a Study job and eight ideas, one at a time, chosen in the Village window. Irrigation, smoked food and brick walls work now; the other five open things in crafting, fighting and treatment | From the design document | `state.research` (`idea`, `done`, `known`), `study_work`, `SITTING`, `WATERED`, `SMOKED` (new) |
 
 ### The basic structure: the god
 
