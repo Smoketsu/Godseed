@@ -26,6 +26,8 @@ const CLOTS := 0.5
 const BAD_HARM := 0.9
 ## How well a wound can be treated with bare hands and clean water. Unit: share.
 const PLAIN_CARE := 0.5
+## How much better each level of medicine makes it. Unit: share.
+const SKILL_CARE := 0.02
 ## How well a wound is treated with a bandage. Unit: share.
 const BANDAGE_CARE := 0.9
 ## How well people treat themselves, beside being treated by someone else. Unit: multiplier.
@@ -341,7 +343,8 @@ static func treat(sim: Sim, medic: Person, p: Person) -> void:
 	if bound:
 		medic.carry_kind = ""
 		medic.carry_count = 0
-	var care := (BANDAGE_CARE if bound else PLAIN_CARE) * (ALONE if medic == p else 1.0) # how well it is done
+	var care := (BANDAGE_CARE if bound else PLAIN_CARE) * (ALONE if medic == p else 1.0) + (Skills.level(medic, "medicine") - Skills.PLAIN) * SKILL_CARE # how well it is done
+	care = clampf(care, 0.1, 1.0)
 	for w in p.wounds:
 		if w.care == 0.0:
 			w.care = care
