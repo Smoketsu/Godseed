@@ -121,7 +121,7 @@ static func quarrel(sim: Sim, p: Person, q: Person) -> void:
 
 ## Something `p` would say to `q` about what `q`, or someone else living, has done, or "" if nothing comes to mind.
 static func gossip(sim: Sim, p: Person, q: Person) -> String:
-	var ties := p.ties.filter(func(tie: Dictionary) -> bool: return sim.people[tie.who].alive and tie.points != 0) # what they could bring up
+	var ties := p.ties.filter(func(tie: Dictionary) -> bool: return not sim.people[tie.who].gone and sim.people[tie.who].alive and tie.points != 0) # what they could bring up
 	if ties.is_empty() or sim.rng("traits").randf() > GOSSIP_CHANCE:
 		return ""
 	var tie: Dictionary = ties[sim.rng("traits").randi() % ties.size()] # what they do
@@ -146,7 +146,7 @@ static func friend_in_need(sim: Sim, p: Person) -> Person:
 		return null
 	for id in p.opinion:
 		var q: Person = sim.people[id] # one of the others
-		if p.opinion[id] > FOND and q.alive and not sim.held.has("h%d" % id) and not q.task.get("ordered", false) and (_cold(sim, q) or _hungry(q)) and sim.map.can_reach(p.cell, q.cell):
+		if p.opinion[id] > FOND and q.here() and not sim.held.has("h%d" % id) and not q.task.get("ordered", false) and (_cold(sim, q) or _hungry(q)) and sim.map.can_reach(p.cell, q.cell):
 			return q
 	return null
 
@@ -158,7 +158,7 @@ static func _cold(sim: Sim, q: Person) -> bool:
 
 ## True if `q` is very hungry and not already eating.
 static func _hungry(q: Person) -> bool:
-	return q.hunger < FRIEND_HUNGRY and q.task.get("job", "") not in ["eat", "sleep"]
+	return q.hunger < FRIEND_HUNGRY and q.task.get("job", "") not in ["eat", "sleep", "rest", "down"]
 
 
 ## Task: help `p`'s friend, planned with `brain`. Empty if nobody needs it or there is nothing to help with.

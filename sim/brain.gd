@@ -38,6 +38,8 @@ func think(sim: Sim, p: Person) -> void:
 	if plan.is_empty() and p.warmth < 0.35 and sim.temp_at(p.cell) < sim.tune.comfort_temp + 4.0:
 		plan = _warm(sim, p)
 	if plan.is_empty():
+		plan = Systems.first_task("urgent", [sim, p, self])
+	if plan.is_empty():
 		plan = Ties.plan(sim, p, self)
 	var urge := Traits.wants(sim, p) if plan.is_empty() else "" # trait they would act on
 	if urge:
@@ -91,7 +93,7 @@ func _work(sim: Sim, p: Person) -> Dictionary:
 	for level in LEVELS:
 		for job in Data.jobs:
 			if p.priorities.get(job, 0) == level:
-				var plan: Dictionary = call("_job_" + job, sim, p) # a task for this job, or empty
+				var plan: Dictionary = call("_job_" + job, sim, p) if has_method("_job_" + job) else Systems.first_task("job", [sim, p, self, job]) # a task for this job, or empty
 				if not plan.is_empty():
 					return plan
 	return {}
@@ -588,6 +590,9 @@ func _order_at(sim: Sim, p: Person, c: Vector3i) -> Dictionary:
 		if b.built and Data.buildings[b.kind].has("fuel"):
 			var plan := _refuel(sim, p, 0.9, func(f: Building) -> bool: return f == b) # bring it wood
 			return plan if not plan.is_empty() else _cook_at(sim, p, b if b.fuel > 0.5 else null)
+	var special := Systems.first_task("order_at", [sim, p, self, c]) # what a system makes of it
+	if not special.is_empty():
+		return special
 	var item: Item = sim.items.get(map.item_at[i]) # stack there
 	if item and item.count > item.reserved and map.can_reach(p.cell, c):
 		if Data.items[item.kind].food > 0 and p.hunger < 0.7:

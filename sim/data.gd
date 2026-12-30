@@ -2,6 +2,11 @@ class_name Data
 extends RefCounted
 ## Loads the content files in res://data once. Content lives there so new items, buildings and events need no code.
 
+## Systems that join the game through Systems, in the order they are called. Each has sim/systems/NAME.gd and data/more/NAME.json.
+const SYSTEMS: Array[String] = ["body", "woods", "craft", "skills", "squads", "raids", "migrants", "research", "government", "happenings", "factions", "expeditions", "families", "worship", "belief", "miracles", "deeds", "missions", "growing"]
+
+## The data file of each system, name -> sections. Unit: none. Range: data/more/NAME.json for each of SYSTEMS. Changed by: editing those files.
+static var more: Dictionary = _read_more()
 ## Item kinds, key -> definition. Unit: none. Range: data/items.json. Changed by: editing that file.
 static var items: Dictionary = read("items")
 ## Building kinds, key -> definition. Unit: none. Range: data/buildings.json. Changed by: editing that file.
@@ -26,8 +31,28 @@ static var lessons: Array = read("lessons")
 static var tuning: Dictionary = read("tuning")
 
 
-## Reads res://data/`file`.json and returns its contents.
+## Reads the data file of every system.
+static func _read_more() -> Dictionary:
+	var out := {} # name -> contents
+	for name in SYSTEMS:
+		out[name] = _parse("more/" + name)
+	return out
+
+
+## Reads res://data/`file`.json, adds what the systems have for it, and returns it all.
 static func read(file: String) -> Variant:
+	var out: Variant = _parse(file) # the shared part
+	for name in SYSTEMS:
+		if more[name].has(file):
+			if out is Array:
+				out.append_array(more[name][file])
+			else:
+				out.merge(more[name][file])
+	return out
+
+
+## Reads res://data/`file`.json and returns its contents.
+static func _parse(file: String) -> Variant:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file)) # file contents
 	assert(parsed != null, "data/%s.json is missing or is not valid JSON" % file)
 	return parsed

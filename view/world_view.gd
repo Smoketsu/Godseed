@@ -361,10 +361,11 @@ func _draw_egg() -> void:
 func _draw_person(p: Person) -> void:
 	var at: Vector2 = shown[p.id] + Vector2(0, 7) # where their feet are
 	var job: String = p.task.get("job", "") # what they are doing
-	if job == "sleep" and p.path.is_empty() and p.task.at > 0:
+	if (job == "sleep" and p.path.is_empty() and p.task.at > 0) or p.fallen or (job == "rest" and p.path.is_empty() and p.task.steps[p.task.at][0] == "lie"):
 		_actors.draw_set_transform(at + Vector2(0, 4), 0.0, Vector2.ONE)
 		Art.draw_person(_actors, Vector2.ZERO, p.look, 0, 0)
-		_actors.draw_rect(Rect2(-5, -10, 10, 12), Color("488a84") if p.task.steps[1][1] else Color("56603f"))
+		_actors.draw_rect(Rect2(-5, -10, 10, 12), Color("488a84") if p.task.steps[-1][-1] else Color("56603f"))
+		_draw_wounds(p, Vector2(0, -8))
 		_actors.draw_set_transform(Vector2.ZERO)
 		return
 	var walking := not p.path.is_empty() # whether to move their legs
@@ -373,8 +374,16 @@ func _draw_person(p: Person) -> void:
 		at.y -= absf(sin(_clock * 8.0 + p.id)) * 1.5
 	_actors.draw_circle(at, 4.5, Color(0.08, 0.07, 0.11, 0.35))
 	Art.draw_person(_actors, at, p.look, facing.get(p.id, 0), frame)
+	_draw_wounds(p, at)
 	if p.carry_count > 0:
 		_actors.draw_texture_rect_region(Art.ATLAS, Rect2(at + Vector2(-5, -11), Vector2(10, 10)), Art.region(Art.item_place(p.carry_kind)))
+
+
+## Marks the wounds of person `p`, whose feet are at `at`: red while untreated, white once bound.
+func _draw_wounds(p: Person, at: Vector2) -> void:
+	for w in p.wounds:
+		var spot: Vector2 = {"head": Vector2(-2, -16), "torso": Vector2(-2, -8), "arms": Vector2(-5, -8), "hands": Vector2(3, -6), "legs": Vector2(-3, -3), "feet": Vector2(1, -2)}[w.part] # where it shows
+		_actors.draw_rect(Rect2(at + spot, Vector2(4, 2)), Color("a8322d") if w.care == 0.0 else Art.BONE)
 
 
 ## Draws the house-sized stand-in: a plain resting shape five tiles wide.
@@ -405,7 +414,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_tool({})
 		elif sim.god and selected == sim.god.id:
 			commanded.emit({"do": "hand", "act": "point", "cell": mouse_tile()})
-		elif selected and sim.people[selected].alive:
+		elif selected and sim.people[selected].here():
 			commanded.emit({"do": "order", "person": selected, "cell": mouse_tile()})
 	elif event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -488,6 +497,10 @@ func why_not(c: Vector3i) -> String:
 		"zone": return "" if sim.can_zone(tool.zone, c) else "That zone can't go here"
 		"mark": return "" if sim.can_mark(tool.mark, c) else "Nothing here to mark"
 		"hand": return "" if sim.god and WorldMap.inside(c) and (GodMind.can_go(sim, c) if tool.act == "point" else sim.map.can_reach(sim.god.cell, c)) else "It can't get there"
+	for pair in Systems.having("why_not"): # tools from the systems
+		var why: String = pair[1].why_not(sim, tool, c) # its answer
+		if why:
+			return why
 	return "" if WorldMap.inside(c) else "Outside the map"
 
 

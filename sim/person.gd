@@ -32,6 +32,10 @@ var eulogy: String = ""
 var detail: String = "full"
 ## False once they have died. Unit: none. Range: true or false. Changed by: condition reaching 0.
 var alive: bool = true
+## True while they are off the map, such as on an expedition. Unit: none. Range: true or false. Changed by: Sim.go_away(), Sim.come_back().
+var away: bool = false
+## True once they have left for good. Unit: none. Range: true or false. Changed by: Sim.leave().
+var gone: bool = false
 ## Map they are on. Unit: map ID. Range: 0, the only map so far. Changed by: nothing yet.
 var map_id: int = 0
 ## Tile and layer (z is -1 below, 0 ground, 1 above). Unit: tiles. Range: inside the map. Changed by: walking, stairs.
@@ -50,8 +54,20 @@ var warmth: float = 1.0
 var company: float = 1.0
 ## Overall state of mind. Unit: points. Range: 0 to 100. Changed by: needs, memories, the egg.
 var mood: float = 50.0
-## Overall health of the body. Milestone 3 replaces it with part_health. Unit: share. Range: 0 (dead) to 1. Changed by: starving, freezing, recovery.
+## Overall health. At 0 they die. Unit: share. Range: 0 to 1. Changed by: starving, freezing, bleeding, wounds gone bad, recovery.
 var condition: float = 1.0
+## Their wounds. Each has part, kind, size, worst, bleeding, care and bad; see Body. Unit: see Body. Range: any number. Changed by: accidents, attacks, treatment, healing.
+var wounds: Array = []
+## What old wounds have cost for good, body part -> loss. Unit: share. Range: 0 to 0.5 for each part. Changed by: large wounds healing badly.
+var scars: Dictionary = {}
+## The illness they have: kind, sick (how far it has gone), fight (how far they have fought it off) and care (how well they were looked after). Unit: share. Range: one, or empty; 0 to 1 each. Changed by: catching it, Body, treatment.
+var illness: Dictionary = {}
+## Day until which they can't catch flu again. Unit: days. Range: 0 upward. Changed by: getting over it.
+var immune_until: int = 0
+## What the systems in Data.SYSTEMS keep about this person, system -> plain data. Unit: see each system. Range: any. Changed by: those systems.
+var more: Dictionary = {}
+## True while they have collapsed: they can't move, eat or refuse anything. Unit: none. Range: true or false. Changed by: condition passing Body.COLLAPSE and Body.GET_UP.
+var fallen: bool = false
 ## Recent memories that move mood: key, text, value (mood points) and until (tick). Unit: see each field. Range: value -30 to 30. Changed by: events; each fades when its time is up.
 var memories: Array = []
 ## How they feel about others, person ID -> opinion. Unit: points. Range: -100 to 100. Changed by: talking and singing together, and every entry of ties.
@@ -103,3 +119,13 @@ func remember(key: String, text: String, value: float, until: int) -> void:
 func speak(text: String, until: int) -> void:
 	say = text
 	say_until = until
+
+
+## False while they are asleep or have collapsed.
+func awake() -> bool:
+	return not fallen and task.get("job", "") != "sleep"
+
+
+## True if they are alive and on the map.
+func here() -> bool:
+	return alive and not away and not gone

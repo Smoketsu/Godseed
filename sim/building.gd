@@ -24,3 +24,5 @@ var lit: bool = false
 var owner: int = 0
 ## True if someone shut in is taking it down to get out, so it is planned again once they have. Unit: none. Range: true or false. Changed by: being shut in, the player's own orders.
 var rebuild: bool = false
+## What the systems in Data.SYSTEMS keep about this building, system -> plain data. Unit: see each system. Range: any. Changed by: those systems.
+var more: Dictionary = {}

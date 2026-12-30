@@ -116,7 +116,7 @@ func _draw_things(c: Vector3i, at: Vector2) -> void:
 
 ## Draws building or plan `b` on tile `c` at `at` (pixels). Plans are pale; the bar shows materials brought.
 func _draw_building(b: Building, c: Vector3i, at: Vector2) -> void:
-	var place: int = Art.BUILDING[b.kind] # its picture
+	var place: int = Art.building_place(b.kind) # its picture
 	if b.kind in ["wall", "stone_wall"]:
 		var south := c + Vector3i(0, 1, 0) # tile in front of it
 		if not WorldMap.inside(south) or sim.map.sealed[WorldMap.index(south)] == 0:
