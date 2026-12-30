@@ -1,1 +1,131 @@
-{}
+{
+ "own": {
+  "kinds": {
+   "life": {
+    "name": "A prayer over life and death",
+    "text": "{who} begs you to save {whom}. Mend or Cleanse would do it, and so would good care.",
+    "days": 3
+   },
+   "vial": {
+    "name": "The Husbandry",
+    "text": "The Husbandry breed beasts out on the plain, and want to breed something better. They will pay well for one vial of the god's blood.",
+    "days": 4,
+    "button": "Give them a vial",
+    "hint": "Costs 3 ichor. They leave a load of cloth, hides and food."
+   },
+   "sea": {
+    "name": "What the god wants",
+    "text": "{god} keeps staring out past the edge of the crater. It wants to see what is over there. Point it to the edge of the map (G).",
+    "days": 3
+   },
+   "murals": {
+    "name": "The mystery",
+    "text": "There are murals inside a dead god two days' walk from here. Someone could go and look.",
+    "days": 8,
+    "trip": 2.0,
+    "button": "Send",
+    "hint": "They are away for two days, and may come back hurt."
+   },
+   "records": {
+    "name": "The mystery",
+    "text": "The Last Oath kept records all through the war, and they let one visitor in at a time. It is three days there and back.",
+    "days": 8,
+    "trip": 3.0,
+    "button": "Send",
+    "hint": "They are away for three days, and may come back hurt."
+   }
+  },
+  "clues": [
+   {
+    "id": "egg",
+    "title": "The egg",
+    "text": "As the shell cracked, the light threw shapes on the crater wall. One was brighter than the rest: {shape}. Nobody had thought of that shape before. Or everybody had."
+   },
+   {
+    "id": "idol",
+    "title": "The idol",
+    "text": "{carver} carved the idol's face before the god had one like it. It is a very good likeness."
+   },
+   {
+    "id": "change",
+    "title": "The change",
+    "text": "The god has {feature} now. It is exactly what people were saying about it."
+   },
+   {
+    "id": "murals",
+    "title": "The murals",
+    "text": "{who} found the same god painted nine times. In the first it has kind eyes, and the people below it are singing. In the last they are running, and praying, and it is all teeth. It is the same god. Only the people changed."
+   },
+   {
+    "id": "records",
+    "title": "The records",
+    "text": "{who} read the Last Oath's records. On the left, what people prayed for each night of the war. On the right, what their god had become by morning. What they believed, it became. So will this one."
+   }
+  ],
+  "waiting": [
+   "Something will happen when the egg hatches.",
+   "People have not yet agreed on a face for the shrine's idol.",
+   "Watch the god. It is still what it always was.",
+   "Someone should hear of the murals before long.",
+   "Someone should hear of the Last Oath's records before long."
+  ],
+  "shapes": {
+   "guardian": "something broad, standing over smaller things",
+   "devourer": "a jaw",
+   "healer": "two hands, held open",
+   "judge": "a still, watching face",
+   "": "a shape with no face"
+  },
+  "pay": {
+   "cloth": 4,
+   "hide": 4,
+   "meal": 12
+  }
+ },
+ "events": {
+  "mission": {
+   "text": "{what}",
+   "notable": true
+  },
+  "mission_done": {
+   "text": "{what}",
+   "notable": true
+  },
+  "mission_missed": {
+   "text": "{what}",
+   "notable": true
+  },
+  "godbitter": {
+   "text": "{who} prayed and nobody answered. {who} will never pray to {egg} again.",
+   "notable": true
+  },
+  "clue": {
+   "text": "{what}",
+   "notable": true
+  },
+  "truth": {
+   "text": "What people believe, {egg} becomes. It always worked that way, and now the village knows.",
+   "notable": true
+  },
+  "trip_out": {
+   "text": "{who} set out with three days of food and no idea what to expect.",
+   "notable": true
+  },
+  "trip_back": {
+   "text": "{who} came back, and couldn't sit down until it was told.",
+   "notable": true
+  }
+ },
+ "tuning": {
+  "mission_gap": {
+   "group": "Missions",
+   "value": 4,
+   "min": 1,
+   "max": 40,
+   "step": 1,
+   "unit": "days",
+   "meaning": "Days between one new mission and the next. Prayers over life and death come whenever they are needed.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}

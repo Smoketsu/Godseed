@@ -72,6 +72,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `allow_blood` | Whether the game offers this act at all: draw the god's blood. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `allow_tithe` | Whether the game offers this act at all: blood tithe. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `allow_eat` | Whether the game offers this act at all: eat the dead. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
+| `mission_gap` | Days between one new mission and the next. Prayers over life and death come whenever they are needed. | days | 1.0 to 40.0 | 4.0 |
 
 ## sim/brain.gd
 
@@ -613,6 +614,20 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `DEAR` | Opinion above which a relationship can be taken by the Mark. | opinion points | opinion points | Fixed |
 | `FEAR_REACH` | How near the god someone who fears it is uneasy. | tiles | tiles | Fixed |
 
+## sim/systems/missions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `MOST` | The most missions open at once. | missions | missions | Fixed |
+| `PLEAD` | Health below which someone who loves them prays for a life. | share | share | Fixed |
+| `SAVED` | Health at which that prayer is answered. | share | share | Fixed |
+| `LOVES` | Opinion from which someone prays for another. | opinion points | opinion points | Fixed |
+| `VIAL` | Ichor in a vial. | ichor | ichor | Fixed |
+| `HURT` | Chance that someone sent away comes back hurt. | share | share | Fixed |
+| `EDGE` | How near the edge of the map the god must get to see over it. | tiles | tiles | Fixed |
+| `SHOWN` | Trust won by showing the god what it wants to see. | share | share | Fixed |
+| `ADULT` | Age from which someone can be sent away alone. | years | years | Fixed |
+
 ## sim/systems/raids.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -900,6 +915,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/miracles.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/missions.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

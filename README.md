@@ -77,6 +77,12 @@ The Rule page of the Village window shows how good or evil you have been, and wh
 
 Colonists carry them out and may refuse. **Dread** keeps those who saw it quiet for a while, but it wears off each season, and when it is gone everything it held back is said at once. Nobody under 16 can be chosen or made to take part. Each act can be turned off in the tuning panel under "Dark acts". The rules are in `sim/systems/deeds.gd`.
 
+## Missions and the mystery
+
+The Missions page of the Village window lists what is open, at most three at once. Someone may pray for the life of a person they love, a faction may want something, the god may want to see something, or there may be a trail to follow. Each has a last day, and ignoring it has a cost.
+
+The mystery is found in five steps. The first three show themselves as the egg, the idol and the god change. For the last two you send someone away for a few days. After the fifth, the Idol page explains what belief does. The rules are in `sim/systems/missions.gd` and the words in `data/more/missions.json`.
+
 ## How the code is laid out
 
 | Folder | Holds |
