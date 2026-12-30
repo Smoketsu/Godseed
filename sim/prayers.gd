@@ -46,7 +46,7 @@ static func update(sim: Sim) -> void:
 		return
 	var pick: Array = ready[sim.rng("god").randi() % ready.size()] # who asks, and for what
 	var who: Person = pick[0] # who asks
-	if who.task.get("ordered", false) or who.task.get("job", "") in ["sleep", "eat", "warm", "help", "pray"] or who.carry_count > 0 or who.hunger < 0.3 or who.warmth < 0.4 or who.id in sim.singers or not sim.map.can_reach(who.cell, sim.god.cell):
+	if who.task.get("ordered", false) or who.task.get("job", "") in ["sleep", "eat", "warm", "help", "pray", "heal", "rest", "down"] or who.carry_count > 0 or who.hunger < 0.3 or who.warmth < 0.4 or who.id in sim.singers or not sim.map.can_reach(who.cell, sim.god.cell):
 		return
 	sim._doer.stop(sim, who)
 	sim._brain.begin(sim, who, Brain.task("pray", "Going to ask %s for something" % sim.god.name, [["meet", sim.god.id], ["pray", pick[1]]]))
@@ -110,14 +110,14 @@ static func _granted(sim: Sim, p: Person) -> bool:
 static func _follow_up(sim: Sim) -> void:
 	var prayer := sim.small_prayer # shorthand
 	var p: Person = sim.people[prayer.who] # who asked
-	if p.alive and _granted(sim, p):
-		if p.task.get("job", "") == "sleep":
+	if p.here() and _granted(sim, p):
+		if not p.awake():
 			return # they find out in the morning
 		var info: Dictionary = Data.prayers[prayer.kind] # its words
 		p.remember("prayer_" + prayer.kind, info.memory.format({"god": sim.god.name}), JOY, sim.tick + sim.ticks(REMEMBERED))
 		p.speak(info.thanks[sim.rng("god").randi() % info.thanks.size()], sim.tick + 70)
 		sim.note("prayer_granted", p, sim.god, prayer.want)
-	elif p.alive and prayer.season == season_number(sim):
+	elif p.alive and not p.gone and prayer.season == season_number(sim):
 		return
 	sim.small_prayer = {}
 	sim.next_prayer = sim.tick + sim.ticks(1.0)

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Automatic tests of the rules. Run them all from the project folder with:
 ##   godot --headless --script tests/run_tests.gd
+## Systems in Data.SYSTEMS have their tests in tests/systems, one file each.
 ## Add  -- name  to run only tests whose name contains that word. The exit code is the number of failures.
 
 ## Failed checks so far. Unit: checks. Range: 0 upward. Changed by: check().
@@ -21,6 +22,17 @@ func _initialize() -> void:
 		var began := Time.get_ticks_msec() # when it started
 		await call(current) # some tests wait for the screen
 		print("%s  %s  (%.1f s)" % ["ok  " if failures == before else "FAIL", current, (Time.get_ticks_msec() - began) / 1000.0])
+	for name in Data.SYSTEMS: # each system's own tests
+		if not ResourceLoader.exists("res://tests/systems/%s.gd" % name):
+			continue
+		var group: RefCounted = load("res://tests/systems/%s.gd" % name).new() # its tests
+		for method in group.get_method_list():
+			current = method.name
+			if not current.begins_with("test_") or not (only.is_empty() or Array(only).any(func(word: String) -> bool: return word in current or word == name)):
+				continue
+			var before := failures # failures before this test
+			await group.call(current, self)
+			print("%s  %s: %s" % ["ok  " if failures == before else "FAIL", name, current])
 	print("%d failed" % failures)
 	quit(failures)
 
@@ -802,7 +814,7 @@ func test_the_screen_is_laid_out_without_overlaps() -> void:
 	hud.refresh()
 	for k in 4: # the layout settles over a few frames
 		await process_frame
-	var parts := {"bar": hud._date.get_parent().get_parent(), "colonists": hud._people_box.get_parent(), "commands": hud._tools_frame.get_parent(), "pop-out": hud._inspector_frame, "lessons": hud._lessons_frame} # what must not overlap
+	var parts := {"bar": hud._date.get_parent().get_parent(), "colonists": hud._people_scroll.get_parent(), "commands": hud._tools_frame.get_parent(), "pop-out": hud._inspector_frame, "lessons": hud._lessons_frame} # what must not overlap
 	var names := parts.keys() # their names
 	for a in names.size():
 		var box: Rect2 = parts[names[a]].get_global_rect() # where this one is
@@ -852,8 +864,8 @@ func test_the_screen_is_laid_out_without_overlaps() -> void:
 			await process_frame
 		var popped := hud._inspector_frame.get_global_rect() # where the pop-out is
 		check(popped.position.y >= 52 and popped.size.y >= hud._inspector_frame.get_combined_minimum_size().y, "page %s covers the bar, at %s" % [page, popped])
-		check(not popped.intersects(hud._people_box.get_parent().get_global_rect()), "page %s covers the colonists" % [page])
-	check(not hud._people_box.get_parent().get_global_rect().intersects(hud._tools_frame.get_parent().get_global_rect()), "the row with the hatchling covers the commands")
+		check(not popped.intersects(hud._people_scroll.get_parent().get_global_rect()), "page %s covers the colonists" % [page])
+	check(not hud._people_scroll.get_parent().get_global_rect().intersects(hud._tools_frame.get_parent().get_global_rect()), "the row with the hatchling covers the commands")
 	screen.free()
 
 
@@ -1171,7 +1183,7 @@ func test_a_careful_player_survives_the_year() -> void:
 		sim.step()
 		alive.append(sim.living().size())
 		check(sim.living().size() >= 7, "seed %d: only %d of 8 lived" % [seed_value, sim.living().size()])
-		check(sim.egg.lessons.size() == 4, "seed %d: the egg learned only %s" % [seed_value, sim.egg.lessons.keys()])
+		check(sim.egg.lessons.size() == Data.lessons.size(), "seed %d: the egg learned only %s" % [seed_value, sim.egg.lessons.keys()])
 
 
 func test_winter_without_walls_is_dangerous() -> void:
@@ -1197,3 +1209,56 @@ func test_every_variable_is_documented() -> void:
 	var problems := DocCheck.problems() # undocumented things
 	for line in problems:
 		check(false, line)
+
+
+func test_every_system_has_its_files() -> void:
+	for name in Data.SYSTEMS:
+		for path in ["res://sim/systems/%s.gd", "res://data/more/%s.json"]:
+			check(FileAccess.file_exists(path % name), "%s is missing" % (path % name))
+		for section in Data.more[name]:
+			check(section in ["own", "events", "tuning", "items", "buildings", "jobs", "ties", "lessons", "traits", "prayers"], "data/more/%s.json has an unknown section, %s" % [name, section])
+
+
+func test_people_can_join_go_away_and_leave() -> void:
+	var sim := Sim.start(5) # a normal game
+	var p := Founding.newcomer(sim) # someone new
+	sim.add_person(p, at(6, 6))
+	check(sim.living().size() == 9 and p.opinion.size() == 8 and first(sim).opinion.has(p.id), "the newcomer didn't join properly")
+	for k in 500:
+		sim.step()
+	sim.go_away(p)
+	var hunger := p.hunger # before the trip
+	for k in 500:
+		sim.step()
+	check(p.hunger == hunger and p not in sim.living() and p in sim.residents(), "someone away still lives by the clock")
+	var loaded := Sim.restore(sim.snapshot()) # the same, saved and loaded
+	check(loaded.fingerprint() == sim.fingerprint() and loaded.people[p.id].away, "a save forgot who is away")
+	sim.come_back(p, at(6, 6))
+	check(p in sim.living() and sim.map.can_reach(p.cell, sim.doorstep()), "they came back somewhere shut in")
+	sim.leave(p)
+	check(p not in sim.residents() and p.alive, "someone who left still lives here")
+	for k in 500:
+		sim.step()
+
+
+func test_twenty_people_fit_the_screen() -> void:
+	var screen := SubViewport.new() # the smallest screen the game is drawn at
+	screen.size = Vector2i(1280, 720)
+	root.add_child(screen)
+	var world := WorldView.new() # the world on screen
+	var hud := Hud.new() # the menus
+	hud.world = world
+	screen.add_child(world)
+	screen.add_child(hud)
+	var sim := Sim.start(1) # the game
+	for k in 12:
+		sim.add_person(Founding.newcomer(sim), at(5, 5))
+	GodMind.hatch(sim)
+	world.show_game(sim)
+	hud.show_people()
+	for k in 4:
+		await process_frame
+	var row: Rect2 = hud._people_scroll.get_parent().get_global_rect() # the row of colonists
+	check(hud._people.size() == 21, "the row has %d of 21" % hud._people.size())
+	check(Rect2(0, 0, 1280, 720).encloses(row) and not row.intersects(hud._tools_frame.get_parent().get_global_rect()), "the row is at %s" % row)
+	screen.free()

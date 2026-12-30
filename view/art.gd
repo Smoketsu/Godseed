@@ -4,8 +4,17 @@ extends RefCounted
 
 ## Pixels along one side of a tile. Unit: pixels.
 const TILE := 16
-## Sheet of 16-pixel tiles, eight to a row.
-const ATLAS: Texture2D = preload("res://art/atlas.png")
+## The drawn sheet of 16-pixel tiles, eight to a row.
+const DRAWN: Texture2D = preload("res://art/atlas.png")
+## Place of the first picture made from "pixels" in the data files, below everything in the drawn sheet.
+const EXTRA := 80
+## Letters for "pixels" in the data files, letter -> colour. Any other letter is clear. "pixels" is a list of text lines, one letter to a pixel;
+## a picture smaller than 16 by 16 is drawn as large as fits, in the middle, at the foot of its tile.
+const PAINT := {"k": Color("18161f"), "n": Color("2b2a3d"), "s": Color("7d8098"), "p": Color("a9acbb"), "b": Color("ded6c4"), "y": Color("f6c45e"), "e": Color("e67a36"), "r": Color("8e3b32"), "u": Color("a4593a"), "l": Color("8fae62"), "m": Color("4c6b46"), "w": Color("8a6242"), "d": Color("5b4033"), "f": Color("9fbcd8"), "t": Color("488a84"), "v": Color("7b5a86")}
+## Place of each picture made from "pixels", item or building kind -> atlas place. Unit: none. Range: EXTRA upward. Changed by: loading, once.
+static var painted: Dictionary = {}
+## Sheet of 16-pixel tiles: the drawn ones, then those from the data files. Unit: none. Range: one. Changed by: loading, once.
+static var ATLAS: Texture2D = _paint_atlas()
 ## Sheet of people: columns are front, back and side, three frames each; rows are skin, cloth and four hair shapes.
 const PEOPLE: Texture2D = preload("res://art/people.png")
 ## Sheet of the egg at four stages of waking.
@@ -51,8 +60,37 @@ static func draw(canvas: CanvasItem, place: int, at: Vector2, tint: Color = Colo
 
 ## Atlas place of item `kind`.
 static func item_place(kind: String) -> int:
-	return ITEM + int(Data.items[kind].icon)
+	return painted[kind] if painted.has(kind) else ITEM + int(Data.items[kind].icon)
 
+
+## Atlas place of building `kind`.
+static func building_place(kind: String) -> int:
+	return painted[kind] if painted.has(kind) else BUILDING[kind]
+
+
+## Makes the whole sheet: the drawn tiles, with a tile below them for every item and building that has "pixels".
+static func _paint_atlas() -> Texture2D:
+	var kinds: Array = [] # those with pixels
+	for group in [Data.items, Data.buildings]:
+		for kind in group:
+			if group[kind].has("pixels"):
+				painted[kind] = EXTRA + kinds.size()
+				kinds.append(group[kind].pixels)
+	var from := DRAWN.get_image() # the drawn part, or null without a screen
+	if from == null or kinds.is_empty():
+		return DRAWN
+	from.convert(Image.FORMAT_RGBA8)
+	var sheet := Image.create_empty(8 * TILE, (ceili(kinds.size() / 8.0) + 10) * TILE, false, Image.FORMAT_RGBA8) # the new sheet
+	sheet.blit_rect(from, Rect2i(Vector2i.ZERO, from.get_size()), Vector2i.ZERO)
+	for k in kinds.size():
+		var rows: Array = kinds[k] # one picture
+		var scale := maxi(1, floori(16.0 / maxi(rows.size(), rows[0].length()))) # how large its pixels are
+		var corner := Vector2i(region(EXTRA + k).position) + Vector2i(roundi((16 - rows[0].length() * scale) / 2.0), 16 - rows.size() * scale) # its top left
+		for y in rows.size():
+			for x in rows[y].length():
+				if PAINT.has(rows[y][x]):
+					sheet.fill_rect(Rect2i(corner + Vector2i(x, y) * scale, Vector2i.ONE * scale), PAINT[rows[y][x]])
+	return ImageTexture.create_from_image(sheet)
 
 ## Draws the hatchling on `canvas` in `pose`, feet at `at` (pixels), looking left if `left`. `size` is how many times larger to draw it.
 static func draw_god(canvas: CanvasItem, at: Vector2, pose: String, left: bool, size: float = 1.0) -> void:

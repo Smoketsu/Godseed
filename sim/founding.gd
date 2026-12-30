@@ -114,3 +114,28 @@ static func _make_family(stream: RandomNumberGenerator, a: Person, b: Person) ->
 	younger.kin[older.id] = "child" if kind == "parent" else kind
 	older.opinion[younger.id] = Sim.KIN_OPINION
 	younger.opinion[older.id] = Sim.KIN_OPINION
+
+
+## Someone new who isn't one of the founders, with a name nobody here has had, a past, two traits and no ties. Give them to Sim.add_person().
+static func newcomer(sim: Sim) -> Person:
+	var stream := sim.rng("traits") # random numbers for making people
+	var words: Dictionary = Data.people # what people are made from
+	var past: Dictionary = words.pasts[stream.randi() % words.pasts.size()] # what they did before
+	var used := sim.people.values().map(func(q: Person) -> String: return q.name) # names already taken
+	var names := pick_names(stream, words.names.size()).filter(func(name: String) -> bool: return name not in used) # names left
+	var p := Person.new() # the new person
+	p.id = sim.new_id()
+	p.name = names[0] if not names.is_empty() else "%s %d" % [words.names[stream.randi() % words.names.size()], p.id]
+	p.bio = past.bio
+	p.age_years = stream.randi_range(18, 60)
+	var hairs: Array = words.greys if p.age_years > 54 else words.hairs # colours for their age
+	p.look = {"cloth": words.cloths[stream.randi() % words.cloths.size()], "skin": words.skins[stream.randi() % words.skins.size()], "style": stream.randi_range(0, 3), "hair": hairs[stream.randi() % hairs.size()]}
+	p.lines = past.lines.duplicate()
+	p.urgent = past.urgent.duplicate()
+	p.traits = deal_traits(stream, 1)[0]
+	for key in p.traits:
+		p.lines.append_array(Data.traits[key].lines)
+		p.trait_at[key] = sim.tick + sim.ticks(0.9)
+	for job in Data.jobs:
+		p.priorities[job] = int(past.priorities.get(job, 3))
+	return p

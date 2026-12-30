@@ -304,5 +304,9 @@
  "prayer_granted": {
   "text": "{who} had asked {egg} {what}, and it happened.",
   "notable": true
+ },
+ "all_gone": {
+  "text": "Nobody lives here any more.",
+  "notable": true
  }
 }

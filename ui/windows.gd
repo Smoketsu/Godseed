@@ -11,7 +11,7 @@ signal toggled(open: bool)
 
 ## World in view. Unit: none. Range: one. Changed by: set once by Main.
 var world: WorldView
-## Name of the open window. Unit: none. Range: "" for none, "work", "chronicle", "tuning", "report", "menu" or "year". Changed by: open(), close().
+## Name of the open window. Unit: none. Range: "" for none, "work", "village", "chronicle", "tuning", "report", "menu" or "year". Changed by: open(), close().
 var current: String = ""
 ## True while a report is being replayed. Unit: none. Range: true or false. Changed by: Main.
 var replaying: bool = false
@@ -20,6 +20,8 @@ var replaying: bool = false
 var _root := Control.new()
 ## Frame of the open window. Unit: none. Range: one, or null when closed. Changed by: open(), close().
 var _frame: PanelContainer
+## Page of the Village window that is open. Unit: none. Range: a system with a script in ui/pages. Changed by: choosing one.
+var _page: String = "body"
 ## Words typed in the report window, kept if it is closed by mistake. Unit: none. Range: any text. Changed by: typing, sending.
 var _note: String = ""
 
@@ -46,7 +48,7 @@ func open(name: String) -> void:
 	var inside := VBoxContainer.new() # the window's contents
 	_frame.add_child(inside)
 	var top := Look.row(inside) # title and close button
-	var title := Look.label(top, {"work": "Work", "chronicle": "The Chronicle", "tuning": "Tuning", "report": "Report this moment", "menu": "Godseed", "year": "A year at the crater"}[name], Art.GOLD, 20) # window title
+	var title := Look.label(top, {"work": "Work", "village": "The village", "chronicle": "The Chronicle", "tuning": "Tuning", "report": "Report this moment", "menu": "Godseed", "year": "A year at the crater"}[name], Art.GOLD, 20) # window title
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Look.button(top, "Close", close, "Esc")
 	call("_fill_" + name, inside)
@@ -84,6 +86,31 @@ func _scroll(parent: Node, wide: int, high: int) -> VBoxContainer:
 	out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	area.add_child(out)
 	return out
+
+
+## Fills `inside` with the Village window: a button for each page, then the open page.
+func _fill_village(inside: VBoxContainer) -> void:
+	var tabs := HFlowContainer.new() # the buttons
+	tabs.custom_minimum_size.x = 640
+	inside.add_child(tabs)
+	var body := _scroll(inside, 660, 420) # the open page
+	var show := func() -> void: # draws the open page again
+		Look.clear(body)
+		load("res://ui/pages/%s.gd" % _page).fill(body, world.sim, func(order: Dictionary) -> void: commanded.emit(order))
+	for name in Data.SYSTEMS:
+		if ResourceLoader.exists("res://ui/pages/%s.gd" % name):
+			Look.button(tabs, load("res://ui/pages/%s.gd" % name).TITLE, func() -> void:
+				_page = name
+				show.call())
+	show.call()
+	var timer := Timer.new() # keeps it up to date, except while something on it is in use
+	timer.wait_time = 1.0
+	timer.autostart = true
+	timer.timeout.connect(func() -> void:
+		var focus := get_viewport().gui_get_focus_owner() # what the player is using
+		if not body.get_global_rect().has_point(get_viewport().get_mouse_position()) and (focus == null or not body.is_ancestor_of(focus)):
+			show.call())
+	inside.add_child(timer)
 
 
 ## Fills `inside` with the work grid: one row for each person, one column for each job.

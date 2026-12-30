@@ -1,0 +1,238 @@
+{
+ "own": {
+  "parts": {
+   "head": {
+    "name": "head",
+    "weight": 1,
+    "scar": "scar across the face"
+   },
+   "torso": {
+    "name": "side",
+    "weight": 3,
+    "scar": "scar down one side"
+   },
+   "arms": {
+    "name": "arm",
+    "weight": 3,
+    "scar": "weak arm"
+   },
+   "hands": {
+    "name": "hand",
+    "weight": 2,
+    "scar": "stiff hand"
+   },
+   "legs": {
+    "name": "leg",
+    "weight": 3,
+    "scar": "limp"
+   },
+   "feet": {
+    "name": "foot",
+    "weight": 1,
+    "scar": "limp"
+   }
+  },
+  "kinds": {
+   "crush": {
+    "name": "Crushed",
+    "bleeds": 0.6
+   },
+   "cut": {
+    "name": "Cut",
+    "bleeds": 1.0
+   },
+   "burn": {
+    "name": "Burnt",
+    "bleeds": 0.0
+   },
+   "bite": {
+    "name": "Bitten",
+    "bleeds": 1.2
+   }
+  },
+  "accidents": {
+   "chop": {
+    "chance": 0.012,
+    "kind": "crush",
+    "parts": [
+     "head",
+     "torso",
+     "arms",
+     "legs"
+    ],
+    "text": "a tree came down on their {part}"
+   },
+   "mine": {
+    "chance": 0.015,
+    "kind": "crush",
+    "parts": [
+     "hands",
+     "legs",
+     "feet"
+    ],
+    "text": "loose rock fell on their {part}"
+   },
+   "build": {
+    "chance": 0.005,
+    "kind": "cut",
+    "parts": [
+     "hands",
+     "arms",
+     "legs"
+    ],
+    "text": "the saw slipped and caught their {part}"
+   },
+   "cook": {
+    "chance": 0.008,
+    "kind": "burn",
+    "parts": [
+     "hands",
+     "arms"
+    ],
+    "text": "a pan of fat went over their {part}"
+   }
+  },
+  "ouch": [
+   "Ah! No. No, that's bad.",
+   "Somebody! Over here!",
+   "It's nothing. It's quite a lot of nothing."
+  ],
+  "treat": [
+   "Hold still. Look at me, not at it.",
+   "This is the part where you swear.",
+   "I've done this before. Once."
+  ],
+  "thanks": [
+   "You've got steady hands.",
+   "Is it meant to look like that?",
+   "Thank you. Don't tell me what you saw."
+  ],
+  "illness": {
+   "flu": {
+    "name": "Flu",
+    "starts": 0.15,
+    "grows": 0.5,
+    "fights": 0.4,
+    "harm": 0.8,
+    "season_chance": 0.3,
+    "catch": 0.5
+   }
+  }
+ },
+ "jobs": {
+  "heal": {
+   "name": "Treat",
+   "desc": "Treats wounds and illness, carries people who can't walk to a bed, and feeds them there. It goes before other work when somebody is hurt"
+  }
+ },
+ "events": {
+  "hurt": {
+   "text": "{who} was hurt when {what}.",
+   "notable": true,
+   "recall": "{dead} was hurt once, when {what}, and never made a fuss of it."
+  },
+  "fell": {
+   "text": "{who} has collapsed.",
+   "notable": true,
+   "recall": "I saw {dead} fall. I thought that was the end, that time."
+  },
+  "treated": {
+   "text": "{who} treated {whom}.",
+   "notable": false
+  },
+  "treated_first": {
+   "text": "{who} treated {whom}.",
+   "notable": true,
+   "recall": "{dead} saw to the first of us who was hurt, and their hands never shook."
+  },
+  "carried": {
+   "text": "{who} carried {whom} to bed.",
+   "notable": true,
+   "recall": "{dead} carried somebody home who couldn't walk."
+  },
+  "wound_bad": {
+   "text": "{who}'s {what} has gone bad.",
+   "notable": true
+  },
+  "scar": {
+   "text": "{who} is on the mend, but will always have a {what}.",
+   "notable": true
+  },
+  "ill": {
+   "text": "{who} has the flu.",
+   "notable": true
+  },
+  "egg_wound": {
+   "text": "The egg stirred while somebody's wounds were bound, as if it felt them too.",
+   "notable": true
+  }
+ },
+ "lessons": [
+  {
+   "id": "wound",
+   "title": "First injury",
+   "goal": "Treat somebody who has been hurt",
+   "help": "Work is dangerous. Whoever is nearest drops what they are doing to help. A bed heals people faster than the ground."
+  }
+ ],
+ "ties": {
+  "tended": {
+   "points": 10,
+   "text": "Looked after me when I was hurt",
+   "thank": "It's healing. You should see it. No? All right.",
+   "tell": "{who} patched me up. Never once said it would hurt, and it did."
+  }
+ },
+ "tuning": {
+  "accident_rate": {
+   "group": "Health",
+   "value": 1,
+   "min": 0,
+   "max": 10,
+   "step": 0.25,
+   "unit": "multiplier",
+   "meaning": "How often work hurts people. 0 turns accidents off.",
+   "changed_by": "Tuning panel only"
+  },
+  "bleed_harm": {
+   "group": "Health",
+   "value": 1.5,
+   "min": 0,
+   "max": 6,
+   "step": 0.1,
+   "unit": "health per day",
+   "meaning": "Health lost in a day to one fully open wound as large as the part it is on. Bleeding slows by itself over two days.",
+   "changed_by": "Tuning panel only"
+  },
+  "heal_per_day": {
+   "group": "Health",
+   "value": 0.1,
+   "min": 0.02,
+   "max": 1,
+   "step": 0.01,
+   "unit": "share per day",
+   "meaning": "How much a treated wound shrinks in a day. A bed makes it half as fast again, and an untreated wound heals at half speed.",
+   "changed_by": "Tuning panel only"
+  },
+  "infection_rate": {
+   "group": "Health",
+   "value": 0.8,
+   "min": 0,
+   "max": 5,
+   "step": 0.1,
+   "unit": "chance per day",
+   "meaning": "Chance that a large, untreated wound goes bad in a day. Small and treated wounds are safer.",
+   "changed_by": "Tuning panel only"
+  },
+  "flu_rate": {
+   "group": "Health",
+   "value": 1,
+   "min": 0,
+   "max": 5,
+   "step": 0.1,
+   "unit": "multiplier",
+   "meaning": "How often flu arrives and how easily it spreads. 0 turns it off.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}

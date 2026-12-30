@@ -1,0 +1,24 @@
+extends RefCounted
+## The Health page of the Village window: who is hurt or ill, and how it is going.
+
+## Name on the page's button.
+const TITLE := "Health"
+
+
+## Fills `box` with the page about `sim`. Orders would go through `_send`, but there are none here.
+static func fill(box: VBoxContainer, sim: Sim, _send: Callable) -> void:
+	Look.label(box, "Whoever is nearest treats the wounded. A bed heals people half as fast again.", Art.SLATE, 13, 620)
+	var well: Array = [] # names of people with nothing wrong
+	for p in sim.living():
+		if p.wounds.is_empty() and p.illness.is_empty() and p.scars.is_empty():
+			well.append(p.name)
+			continue
+		Look.label(box, "%s: %d%% health%s" % [p.name, roundi(p.condition * 100), ", collapsed" if p.fallen else ""], Art.GOLD, 14)
+		for w in p.wounds:
+			Look.label(box, "    %s, %d%%, %s" % [Body.words(w), roundi(w.size * 100), "gone bad" if w.bad else ("treated" if w.care > 0.0 else "untreated")], Art.BONE if w.care > 0.0 else Art.EMBER, 13)
+		if not p.illness.is_empty():
+			Look.label(box, "    Flu: %d%% ill, %d%% fought off, %s" % [roundi(p.illness.sick * 100), mini(99, roundi(p.illness.fight * 100)), "looked after" if p.illness.care > 0.0 else "nobody has seen to it"], Art.BONE if p.illness.care > 0.0 else Art.EMBER, 13)
+		for key in p.scars:
+			Look.label(box, "    Has a %s" % Data.more.body.own.parts[key].scar, Art.SLATE, 13)
+	if not well.is_empty():
+		Look.label(box, "Well: %s" % ", ".join(well), Art.LEAF, 13, 620)

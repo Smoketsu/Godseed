@@ -4,6 +4,37 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### The basic structure: shared by all systems
+
+| Change | Why | Variables affected |
+|---|---|---|
+| Each new system has three files of its own: `sim/systems/NAME.gd` for rules, `data/more/NAME.json` for content and `ui/pages/NAME.gd` for a page in the new Village window (V). `sim/systems.gd` lists the functions a system may have | So several threads can build at once without changing the same files | `SYSTEMS`, `more` (new, in Data, Person and Building); `state` (new) |
+| People can join, go away for a while and leave for good | For migrants and expeditions | `away`, `gone` (new) |
+| The row of colonists scrolls sideways instead of stopping at ten | More people are coming | `_people_scroll` (new) |
+| Items and buildings can carry their own small picture in the data files | To add things without redrawing the picture sheet | `PAINT`, `EXTRA`, `painted` (new) |
+
+### The basic structure: survival
+
+| Change | Why | Variables affected |
+|---|---|---|
+| Wounds: a part is hurt, bleeds, heals, may go bad and may leave a scar. A hurt leg slows walking and a hurt hand slows work. Work now causes a few accidents | Fighting needs them, and so do bandages | `wounds`, `scars`, `accident_rate`, `bleed_harm`, `heal_per_day`, `infection_rate` (new); `condition` now also falls from bleeding |
+| People treat each other, carry those who collapse to a bed and feed them there. The new Treat job turns this off for someone | The same | `fallen`, `COLLAPSE`, `GET_UP`, `BED_WOUNDS`, `BED_HEALTH`, `PLAIN_CARE`, `ALONE` (new) |
+| Flu comes in autumn and winter and spreads between people near each other. Rest and care shorten it | One illness, from the design document | `illness`, `immune_until`, `flu_rate` (new) |
+| A fifth lesson for the egg, First injury | From the design document. The first accident always comes on the second day and is small | `lessons`, `wake` rises by a fifth for each lesson |
+| Trees seed new ones slowly | In bot games, wood ran out for good and everyone froze in the third winter | `tree_reseed` (new, 0.01 a day) |
+
+### The basic structure: village and world
+
+| Change | Why | Variables affected |
+|---|---|---|
+
+### The basic structure: the god
+
+| Change | Why | Variables affected |
+|---|---|---|
+
+### Before the basic structure
+
 | Change | Why | Variables affected |
 |---|---|---|
 | Browser version, tested, built, played in Chrome and published by GitHub on every change to `main` | To play without installing Godot | none |

@@ -4,7 +4,7 @@ extends RefCounted
 ## Write the file with:  godot --headless --script tests/write_docs.gd
 
 ## Folders whose scripts are checked.
-const FOLDERS: Array[String] = ["sim", "view", "ui", "tests"]
+const FOLDERS: Array[String] = ["sim", "sim/systems", "view", "ui", "ui/pages", "tests", "tests/systems"]
 
 
 ## Every script in FOLDERS.

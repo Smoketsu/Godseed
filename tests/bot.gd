@@ -78,6 +78,15 @@ func morning(sim: Sim) -> void:
 		sim.command({"do": "mark", "mark": WorldMap.Mark.CHOP, "cells": nearest(sim, WorldMap.Feature.TREE, ceili((want - sim.stock("wood") - standing) / 12.0))})
 
 
+## Gives each system's orders for the day in `sim`, from play() in its test file.
+func systems(sim: Sim) -> void:
+	for name in Data.SYSTEMS:
+		if ResourceLoader.exists("res://tests/systems/%s.gd" % name):
+			var group: Object = load("res://tests/systems/%s.gd" % name).new() # its tests
+			if group.has_method("play"):
+				group.play(sim, self)
+
+
 ## Plays `sim` until day `until`. `watch` (sim -> void) is called once each slow update.
 func play(sim: Sim, until: int, watch: Callable = Callable()) -> void:
 	var day := -1 # last day orders were given
@@ -87,6 +96,7 @@ func play(sim: Sim, until: int, watch: Callable = Callable()) -> void:
 				open(sim)
 			else:
 				morning(sim)
+			systems(sim)
 			day = sim.day
 		sim.step()
 		if watch.is_valid() and sim.tick % Sim.SLOW == 0:

@@ -7,7 +7,7 @@ extends Doer
 ## The being that `step` names, if it is close enough to touch, else null.
 func _touch(sim: Sim, p: Person, step: Array) -> Person:
 	var q := sim.being(step[1]) # who it reached for
-	return q if q and q.alive and q.cell.z == p.cell.z and WorldMap.distance(p.cell, q.cell) < 2.5 else null
+	return q if q and q.here() and q.cell.z == p.cell.z and WorldMap.distance(p.cell, q.cell) < 2.5 else null
 
 
 ## Step ["deed", what]: the thing is done; now it can be praised or scolded. `what` is optional and fills {what} in the words.
@@ -104,7 +104,7 @@ func _do_nuzzle(sim: Sim, p: Person, step: Array) -> int:
 ## Step ["trot", person ID, seconds]: keeps close to someone wherever they go.
 func _do_trot(sim: Sim, p: Person, step: Array) -> int:
 	var q := sim.being(step[1]) # who to follow
-	if q == null or not q.alive or _spend(p, step[2]):
+	if q == null or not q.here() or _spend(p, step[2]):
 		return DONE
 	if WorldMap.distance(p.cell, q.cell) > 2.5 or q.cell.z != p.cell.z or not p.path.is_empty():
 		if not p.path.is_empty() and WorldMap.distance(p.path.back(), q.cell) > 3.0:

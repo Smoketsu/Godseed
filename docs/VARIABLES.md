@@ -39,6 +39,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `god_play_per_day` | How fast it gets bored. | need points per day | 0.0 to 4.0 | 1.1 |
 | `god_company_per_day` | How fast it gets lonely when nobody is near. | need points per day | 0.0 to 4.0 | 1.4 |
 | `god_calm_per_day` | How fast it feels safe again after a fright. | need points per day | 0.5 to 20.0 | 4.0 |
+| `accident_rate` | How often work hurts people. 0 turns accidents off. | multiplier | 0.0 to 10.0 | 1.0 |
+| `bleed_harm` | Health lost in a day to one fully open wound as large as the part it is on. Bleeding slows by itself over two days. | health per day | 0.0 to 6.0 | 1.5 |
+| `heal_per_day` | How much a treated wound shrinks in a day. A bed makes it half as fast again, and an untreated wound heals at half speed. | share per day | 0.02 to 1.0 | 0.1 |
+| `infection_rate` | Chance that a large, untreated wound goes bad in a day. Small and treated wounds are safer. | chance per day | 0.0 to 5.0 | 0.8 |
+| `flu_rate` | How often flu arrives and how easily it spreads. 0 turns it off. | multiplier | 0.0 to 5.0 | 1.0 |
+| `tree_reseed` | Chance each day that a tree seeds a new one on open ground beside it. | chance per day | 0.0 to 1.0 | 0.01 |
 
 ## sim/brain.gd
 
@@ -64,11 +70,14 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `lit` | True while the fire burns. | none | true or false | fuel, cold and nightfall. |
 | `owner` | Person who sleeps in this bed, or who lies in this grave. | person ID | 0 for nobody, or an ID | going to bed, death. |
 | `rebuild` | True if someone shut in is taking it down to get out, so it is planned again once they have. | none | true or false | being shut in, the player's own orders. |
+| `more` | What the systems in Data.SYSTEMS keep about this building, system -> plain data. | see each system | any | those systems. |
 
 ## sim/data.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
+| `SYSTEMS` | Systems that join the game through Systems, in the order they are called. Each has sim/systems/NAME.gd and data/more/NAME.json. |  |  | Fixed |
+| `more` | The data file of each system, name -> sections. | none | data/more/NAME.json for each of SYSTEMS | editing those files. |
 | `items` | Item kinds, key -> definition. | none | data/items.json | editing that file. |
 | `buildings` | Building kinds, key -> definition. | none | data/buildings.json | editing that file. |
 | `jobs` | Jobs, key -> name and description, in the order people try them. | none | data/jobs.json | editing that file. |
@@ -89,6 +98,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `DONE` | The step is finished; go on to the next. |  |  | Fixed |
 | `FAILED` | The step can't be done; give the task up. |  |  | Fixed |
 | `TICK` | Seconds in one tick at normal speed. | seconds | seconds | Fixed |
+| `LOADED` | How fast someone walks while carrying another person. | multiplier | multiplier | Fixed |
 | `SECONDS` | Seconds of work for each tile job, before mood and work_speed. |  |  | Fixed |
 | `TREE_WOOD` | Wood from one tree. | pieces | pieces | Fixed |
 
@@ -201,6 +211,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `eulogy` | What was said about them at their wake, and by whom. | none | any text, "" if nothing was | their wake. |
 | `detail` | How closely they are simulated. | none | "full", "simple" or "record"; the first game uses only "full" | nothing yet. |
 | `alive` | False once they have died. | none | true or false | condition reaching 0. |
+| `away` | True while they are off the map, such as on an expedition. | none | true or false | Sim.go_away(), Sim.come_back(). |
+| `gone` | True once they have left for good. | none | true or false | Sim.leave(). |
 | `map_id` | Map they are on. | map ID | 0, the only map so far | nothing yet. |
 | `cell` | Tile and layer (z is -1 below, 0 ground, 1 above). | tiles | inside the map | walking, stairs. |
 | `path` | Tiles still to walk, nearest first. | tiles | any length | path-finding, walking. |
@@ -210,7 +222,13 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `warmth` | How warm they are; 1 is comfortable. | need points | 0 to 1 | air temperature, fires, rooms. |
 | `company` | How much company they have had; 1 is plenty. | need points | 0 to 1 | company_per_day, being near others. |
 | `mood` | Overall state of mind. | points | 0 to 100 | needs, memories, the egg. |
-| `condition` | Overall health of the body. Milestone 3 replaces it with part_health. | share | 0 (dead) to 1 | starving, freezing, recovery. |
+| `condition` | Overall health. At 0 they die. | share | 0 to 1 | starving, freezing, bleeding, wounds gone bad, recovery. |
+| `wounds` | Their wounds. Each has part, kind, size, worst, bleeding, care and bad; see Body. | see Body | any number | accidents, attacks, treatment, healing. |
+| `scars` | What old wounds have cost for good, body part -> loss. | share | 0 to 0.5 for each part | large wounds healing badly. |
+| `illness` | The illness they have: kind, sick (how far it has gone), fight (how far they have fought it off) and care (how well they were looked after). | share | one, or empty; 0 to 1 each | catching it, Body, treatment. |
+| `immune_until` | Day until which they can't catch flu again. | days | 0 upward | getting over it. |
+| `more` | What the systems in Data.SYSTEMS keep about this person, system -> plain data. | see each system | any | those systems. |
+| `fallen` | True while they have collapsed: they can't move, eat or refuse anything. | none | true or false | condition passing Body.COLLAPSE and Body.GET_UP. |
 | `memories` | Recent memories that move mood: key, text, value (mood points) and until (tick). | see each field | value -30 to 30 | events; each fades when its time is up. |
 | `opinion` | How they feel about others, person ID -> opinion. | points | -100 to 100 | talking and singing together, and every entry of ties. |
 | `ties` | Why they feel so. Each entry has who (person ID), key (in data/ties.json), count (times), points (opinion moved), until (tick it wears off, 0 for never) and at (tick it last counted). | see each field | one entry for each person and reason | what others do to them, time. |
@@ -265,7 +283,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `DAYS_PER_SEASON` | Days in one season. | days | days | Fixed |
 | `SEASONS` | Season names in order. |  |  | Fixed |
 | `SLOW` | Ticks between slow updates: plants, rooms, spoiling and the egg. | ticks | ticks | Fixed |
-| `STREAMS` | Independent random streams. A new system gets its own, so it can't disturb the others. |  |  | Fixed |
+| `STREAMS` | Independent random streams. Every system in Data.SYSTEMS has one of its own name too, so none can disturb the others. |  |  | Fixed |
 | `ROUTINE_EVENTS` | Most routine events kept. Chronicle events are never dropped. | events | events | Fixed |
 | `MAX_PINS` | Most living people the player can pin. | people | people | Fixed |
 | `FELLOW_OPINION` | How much founders like each other after walking here together. | opinion points | opinion points | Fixed |
@@ -303,10 +321,17 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `singers` | IDs of people singing now. | person ID | any living people | evenings at the fire. |
 | `song_until` | Tick at which the song ends. | ticks | 0 upward | starting a song. |
 | `wake_song_at` | Tick at which mourners stop listening and sing. | ticks | 0 when no wake is on, or a tick soon | _hold_wake(), _socialise(). |
+| `state` | What each system in Data.SYSTEMS remembers, system -> plain data. | see each system | one entry for each that has any | those systems. |
 | `_rng` | Live random streams, name -> generator. Rebuilt from rng_state on load. | none | names in STREAMS | every random choice. |
 | `_brain` | Finds people things to do. | none | one | never. |
 | `_doer` | Carries out what people decided. | none | one | never. |
 | `_god_doer` | Carries out what the hatchling decided. | none | one | never. |
+
+## sim/systems.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `_having` | Scripts that have each function, function -> list of [system name, script]. | none | filled as functions are first called | having(). |
 
 ## sim/ties.gd
 
@@ -382,12 +407,42 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `redraw` | Tiles that look different since the view last drew them. | tile index | any number | any grid change; the view clears it. |
 | `live` | Worked-out data; see Cache. | none | one | rebuild(), refresh(). |
 
+## sim/systems/body.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `COLLAPSE` | Health below which someone collapses. | share | share | Fixed |
+| `GET_UP` | Health at which they get up again. | share | share | Fixed |
+| `BED_WOUNDS` | Total size of wounds above which someone goes to bed. | share of one part | share of one part | Fixed |
+| `BED_HEALTH` | Health below which someone with wounds goes to bed. | share | share | Fixed |
+| `CLOTS` | How much of the bleeding stops by itself in a day. | share of a fully open wound | share of a fully open wound | Fixed |
+| `BAD_HARM` | Health lost in a day to a wound as large as its part that has gone bad. | share | share | Fixed |
+| `PLAIN_CARE` | How well a wound can be treated with bare hands and clean water. | share | share | Fixed |
+| `ALONE` | How well people treat themselves, beside being treated by someone else. | multiplier | multiplier | Fixed |
+| `SCARS` | Size a wound must have reached to leave a scar. | share | share | Fixed |
+| `BED_HUNGRY` | Hunger below which someone in bed is brought food. | need points | need points | Fixed |
+| `SHOWS` | How far an illness must have gone to show. | share | share | Fixed |
+| `BED_SICK` | How far an illness must have gone to put someone in bed. | share | share | Fixed |
+| `CATCHES` | How near someone must be to catch an illness. | tiles | tiles | Fixed |
+| `TREAT_TIME` | Seconds it takes to treat someone. | seconds | seconds | Fixed |
+
+## sim/systems/woods.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `FULL` | Most trees on the ground, as a share of how many there were at the start. | share | share | Fixed |
+| `CLEAR` | Tiles kept clear around anything built or painted. | tiles | tiles | Fixed |
+
 ## view/art.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TILE` | Pixels along one side of a tile. | pixels | pixels | Fixed |
-| `ATLAS` | Sheet of 16-pixel tiles, eight to a row. |  |  | Fixed |
+| `DRAWN` | The drawn sheet of 16-pixel tiles, eight to a row. |  |  | Fixed |
+| `EXTRA` | Place of the first picture made from "pixels" in the data files, below everything in the drawn sheet. |  |  | Fixed |
+| `PAINT` | Letters for "pixels" in the data files, letter -> colour. Any other letter is clear. "pixels" is a list of text lines, one letter to a pixel; a picture smaller than 16 by 16 is drawn as large as fits, in the middle, at the foot of its tile. |  |  | Fixed |
+| `painted` | Place of each picture made from "pixels", item or building kind -> atlas place. | none | EXTRA upward | loading, once. |
+| `ATLAS` | Sheet of 16-pixel tiles: the drawn ones, then those from the data files. | none | one | loading, once. |
 | `PEOPLE` | Sheet of people: columns are front, back and side, three frames each; rows are skin, cloth and four hair shapes. |  |  | Fixed |
 | `EGG` | Sheet of the egg at four stages of waking. |  |  | Fixed |
 | `GOD` | Sheet of the hatchling: one picture for each of POSES, then its broken shell. |  |  | Fixed |
@@ -496,6 +551,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_layers` | Layer buttons, layer -> button. | none | -1 to 1 | _show_tool(). |
 | `_people` | Cards in the row of colonists, person ID -> its "button", "state" label and coloured "light". | none | the living | show_people(). |
 | `_people_box` | Holds the row of colonists. | none | one | show_people(). |
+| `_people_scroll` | Lets the row of colonists scroll sideways when more live here than fit. | none | one | never. |
 | `_inspector` | Holds the inspector's contents. | none | one | _inspect(). |
 | `_inspector_frame` | Frame of the inspector, hidden when nothing is picked. | none | one | _inspect(). |
 | `_lessons` | Lessons and warnings. | none | one | _show_lessons(). |
@@ -529,8 +585,15 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `asked` | The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note) or "quit". |  |  | Fixed |
 | `toggled` | A window opened or closed. |  |  | Fixed |
 | `world` | World in view. | none | one | set once by Main. |
-| `current` | Name of the open window. | none | "" for none, "work", "chronicle", "tuning", "report", "menu" or "year" | open(), close(). |
+| `current` | Name of the open window. | none | "" for none, "work", "village", "chronicle", "tuning", "report", "menu" or "year" | open(), close(). |
 | `replaying` | True while a report is being replayed. | none | true or false | Main. |
 | `_root` | Full-screen parent of the window. | none | one | never. |
 | `_frame` | Frame of the open window. | none | one, or null when closed | open(), close(). |
+| `_page` | Page of the Village window that is open. | none | a system with a script in ui/pages | choosing one. |
 | `_note` | Words typed in the report window, kept if it is closed by mistake. | none | any text | typing, sending. |
+
+## ui/pages/body.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |

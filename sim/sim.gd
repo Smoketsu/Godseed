@@ -15,7 +15,7 @@ const DAYS_PER_SEASON := 5
 const SEASONS: Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
 ## Ticks between slow updates: plants, rooms, spoiling and the egg. Unit: ticks.
 const SLOW := 20
-## Independent random streams. A new system gets its own, so it can't disturb the others.
+## Independent random streams. Every system in Data.SYSTEMS has one of its own name too, so none can disturb the others.
 const STREAMS: Array[String] = ["map", "weather", "people", "social", "egg", "traits", "god"]
 ## Most routine events kept. Chronicle events are never dropped. Unit: events.
 const ROUTINE_EVENTS := 1500
@@ -93,6 +93,9 @@ var song_until: int = 0
 ## Tick at which mourners stop listening and sing. Unit: ticks. Range: 0 when no wake is on, or a tick soon. Changed by: _hold_wake(), _socialise().
 var wake_song_at: int = 0
 
+## What each system in Data.SYSTEMS remembers, system -> plain data. Unit: see each system. Range: one entry for each that has any. Changed by: those systems.
+var state: Dictionary = {}
+
 ## Live random streams, name -> generator. Rebuilt from rng_state on load. Unit: none. Range: names in STREAMS. Changed by: every random choice.
 var _rng: Dictionary = {}
 ## Finds people things to do. Unit: none. Range: one. Changed by: never.
@@ -109,10 +112,10 @@ static func start(seed_value: int, count: int = 8) -> Sim:
 	sim.world_seed = seed_value
 	for key in Data.tuning:
 		sim.tune[key] = float(Data.tuning[key].value)
-	for k in STREAMS.size():
+	for name in STREAMS + Data.SYSTEMS:
 		var stream := RandomNumberGenerator.new() # one system's own random numbers
-		stream.seed = hash([seed_value, STREAMS[k]])
-		sim._rng[STREAMS[k]] = stream
+		stream.seed = hash([seed_value, name])
+		sim._rng[name] = stream
 	MapMaker.make(sim.map, sim._rng.map)
 	sim.map.rebuild()
 	sim.egg.id = sim.new_id()
@@ -127,6 +130,7 @@ static func start(seed_value: int, count: int = 8) -> Sim:
 	sim._update_weather()
 	sim.map.refresh()
 	sim.note("arrive")
+	Systems.begin(sim)
 	return sim
 
 
@@ -150,7 +154,7 @@ func new_id() -> int:
 	return next_id - 1
 
 
-## The random stream called `stream`, one of STREAMS.
+## The random stream called `stream`, one of STREAMS or Data.SYSTEMS.
 func rng(stream: String) -> RandomNumberGenerator:
 	return _rng[stream]
 
@@ -187,9 +191,51 @@ func is_evening() -> bool:
 	return day_time > 0.77 and day_time <= 0.875
 
 
-## The living, in ID order.
+## Everyone living here who is on the map now, in ID order.
 func living() -> Array:
-	return people.values().filter(func(p: Person) -> bool: return p.alive)
+	return people.values().filter(func(p: Person) -> bool: return p.here())
+
+
+## Everyone who lives here, with those who are away for now, in ID order.
+func residents() -> Array:
+	return people.values().filter(func(p: Person) -> bool: return p.alive and not p.gone)
+
+
+## Person `p`, new to the village, joins it near tile `c`. Founding.newcomer() makes one.
+func add_person(p: Person, c: Vector3i) -> void:
+	people[p.id] = p
+	for q in residents():
+		if q != p:
+			p.opinion[q.id] = p.opinion.get(q.id, 0)
+			q.opinion[p.id] = q.opinion.get(p.id, 0)
+	if god:
+		god.opinion[p.id] = 0
+	come_back(p, c)
+
+
+## Person `p` leaves for good. The Chronicle needs its own note of why.
+func leave(p: Person) -> void:
+	go_away(p)
+	p.gone = true
+	for b in buildings.values():
+		if b.owner == p.id:
+			b.owner = 0
+	if residents().is_empty():
+		note("all_gone")
+
+
+## Person `p` is off the map until come_back(): they don't eat, work or age by the tick, and nobody can reach them.
+func go_away(p: Person) -> void:
+	_doer.stop(self, p)
+	p.away = true
+
+
+## Person `p` is back on the map, near tile `c`.
+func come_back(p: Person, c: Vector3i) -> void:
+	p.away = false
+	p.cell = map.nearest_where(c, 30, func(t: Vector3i) -> bool: return map.can_reach(doorstep(), t))
+	if p.cell == Vector3i.MAX:
+		p.cell = doorstep()
 
 
 ## Everyone alive, and the hatchling.
@@ -220,8 +266,9 @@ func step() -> void:
 		_spoil()
 		_update_egg()
 		_socialise()
-	for p in people.values():
-		if p.alive:
+		Systems.ask("update", [self])
+	for p in living():
+		if p.alive: # not killed a moment ago by someone else
 			_update_person(p)
 	if god:
 		GodMind.update(self)
@@ -234,8 +281,9 @@ func step() -> void:
 func _dawn() -> void:
 	if god:
 		GodMind.morning(self)
-	elif day >= DAYS_PER_YEAR and (egg.lessons.has("winter") or egg.warmth > 0.5) and not living().is_empty():
+	if god == null and day >= DAYS_PER_YEAR and (egg.lessons.has("winter") or egg.warmth > 0.5) and not living().is_empty():
 		GodMind.hatch(self)
+	Systems.ask("dawn", [self])
 
 
 ## Things that happen at midnight: seasons, frost, storm plans and the end of the year.
@@ -249,6 +297,9 @@ func _new_day() -> void:
 			_plan_storm(day)
 			if map.frost() > 0:
 				note("frost")
+	Systems.ask("new_day", [self])
+	if day % DAYS_PER_SEASON == 0:
+		Systems.ask("new_season", [self])
 
 
 ## Picks when the storm comes in the winter that starts on `winter_day`.
@@ -394,9 +445,9 @@ func _learn(key: String) -> void:
 	if egg.lessons.has(key):
 		return
 	egg.lessons[key] = tick
-	egg.wake = minf(1.0, egg.wake + 0.25)
+	egg.wake = minf(1.0, egg.wake + 1.0 / Data.lessons.size())
 	egg.feel("stir", tick, tick + ticks(0.1))
-	note("egg_" + {"night": "night", "meals": "meals", "songs": "songs", "winter": "crack"}[key])
+	note("egg_" + {"night": "night", "meals": "meals", "songs": "songs", "wound": "wound", "winter": "crack"}.get(key, key))
 
 
 ## Closes the year: the egg cracks if it was kept warm enough through the winter.
@@ -408,12 +459,12 @@ func _end_year() -> void:
 			_learn("winter")
 		else:
 			note("egg_still")
-	note("year", null, null, str(living().size()))
+	note("year", null, null, str(residents().size()))
 
 
 ## Talking, singing and the comfort of not being alone.
 func _socialise() -> void:
-	var awake := living().filter(func(p: Person) -> bool: return p.task.get("job", "") != "sleep") # who can talk
+	var awake := living().filter(func(p: Person) -> bool: return p.awake()) # who can talk
 	var stream := rng("social") # random numbers for talk
 	for a in awake.size():
 		for b in range(a + 1, awake.size()):
@@ -599,7 +650,7 @@ func _update_person(p: Person) -> void:
 ## Slower changes for person `p`: warmth, health, mood, breakdowns and urgent needs. `asleep` is true in bed.
 func _update_body(p: Person, asleep: bool) -> void:
 	var days := SLOW / day_ticks() # share of a day since the last update
-	var felt := temp_at(p.cell) + (4.0 if asleep else 0.0) # air temperature, helped by blankets
+	var felt := temp_at(p.cell) + (4.0 if asleep else 0.0) + Systems.ask("warm", [self, p]).reduce(func(sum: float, one: float) -> float: return sum + one, 0.0) as float # air temperature, helped by blankets
 	p.warmth = clampf(p.warmth + clampf((felt - tune.comfort_temp) * tune.warmth_rate, -5.0, 5.0) * days, 0.0, 1.0)
 	var harm := 0.0 # condition lost per day
 	if p.hunger <= 0.0:
@@ -617,10 +668,12 @@ func _update_body(p: Person, asleep: bool) -> void:
 		if not _remembers(p, "freezing"):
 			note("freezing", p)
 		p.remember("freezing", "Couldn't get warm", -12, tick + ticks(0.5))
+	harm += Body.harm(self, p, days)
 	p.condition = minf(1.0, p.condition - harm * days if harm > 0.0 else p.condition + 0.3 * days)
 	if p.condition <= 0.0:
-		_die(p, "hunger" if p.hunger <= 0.0 else "cold")
+		_die(p, "hunger" if p.hunger <= 0.0 else ("cold" if p.warmth <= 0.0 else ("a wound that went bad" if p.wounds.any(func(w: Dictionary) -> bool: return w.bad) else "flu" if p.illness.get("sick", 0.0) > 0.7 else "their wounds")))
 		return
+	Body.stand_or_fall(self, p)
 	Ties.fade(self, p)
 	p.memories = p.memories.filter(func(m: Dictionary) -> bool: return m.until > tick)
 	var aim := mood_parts(p).reduce(func(sum: float, part: Array) -> float: return sum + part[1], 50.0) as float # mood they are heading for
@@ -630,9 +683,14 @@ func _update_body(p: Person, asleep: bool) -> void:
 		note("break", p)
 		_doer.stop(self, p)
 	var job: String = p.task.get("job", "") # what they are doing now
-	if job != "" and not p.task.get("ordered", false) and job not in ["eat", "sleep", "warm"]:
+	if job != "" and not p.task.get("ordered", false) and job not in ["eat", "sleep", "warm", "down", "heal"]:
 		if (p.hunger < 0.15 and _brain.food_for(self, p) != null) or (p.warmth < 0.2 and felt < tune.comfort_temp) or p.rest < 0.05:
 			_doer.stop(self, p)
+		elif Body.patient(self, p):
+			_doer.stop(self, p)
+			p.think_at = tick
+		elif job == "rest":
+			pass # nothing else gets them out of bed
 		elif job == "gather" and Traits.wants(self, p):
 			_doer.stop(self, p)
 			p.think_at = tick
@@ -660,6 +718,7 @@ func mood_parts(p: Person) -> Array:
 	var i := WorldMap.index(p.cell) # where they are
 	if map.room_of(i) >= 0 and map.dirt[i] > 0.6:
 		parts.append(["Filthy floor", -5.0])
+	parts.append_array(Systems.lines("mood", [self, p]))
 	for m in p.memories:
 		parts.append([m.text, m.value])
 	return parts
@@ -692,7 +751,7 @@ func _die(p: Person, cause: String) -> void:
 		var grave := _add_building("grave", spot) # their grave
 		grave.built = true
 		grave.owner = p.id
-	if living().is_empty():
+	if residents().is_empty():
 		note("all_dead")
 
 
@@ -705,7 +764,7 @@ func note(kind: String, who: Person = null, whom: Person = null, what: String = 
 	var saw: Array = [] # IDs of witnesses
 	if template.notable:
 		for p in living():
-			if who == null or (p.cell.z == at.z and WorldMap.distance(p.cell, at) < 9.0 and p.task.get("job", "") != "sleep"):
+			if who == null or (p.cell.z == at.z and WorldMap.distance(p.cell, at) < 9.0 and p.awake()):
 				saw.append(p.id)
 	var event := { # the record
 		"id": new_id(), "tick": tick, "day": day, "kind": kind, "who": who.id if who else 0, "whom": whom.id if whom else 0, "what": what,
@@ -718,6 +777,7 @@ func note(kind: String, who: Person = null, whom: Person = null, what: String = 
 		events = events.filter(func(e: Dictionary) -> bool: return e.notable or e.id >= drop_before)
 	if god and who and who != god:
 		GodMind.watch(self, kind, who, whom)
+	Systems.ask("event", [self, event])
 	return event
 
 
@@ -985,7 +1045,7 @@ func command(order: Dictionary) -> void:
 			people[order.person].priorities[order.job] = clampi(order.level, 0, 4)
 		"order":
 			var p: Person = people[order.person] # who is being told
-			if p.alive:
+			if p.alive and not p.fallen:
 				_doer.stop(self, p)
 				_brain.obey(self, p, order.cell)
 		"pin":
@@ -1000,11 +1060,15 @@ func command(order: Dictionary) -> void:
 				tally["hand_" + order.act] = tally.get("hand_" + order.act, 0) + 1
 				GodMind.hand(self, order.act, order.get("cell", Vector3i.MAX))
 		"caretaker":
-			if god and people[order.person].alive:
+			if god and people[order.person].here():
 				god.caretaker = order.person
 				note("god_keeper", god, people[order.person])
 		"hatch":
 			_skip_egg()
+		_:
+			for pair in Systems.having("command"):
+				if pair[1].command(self, order):
+					break
 
 
 ## Ends the egg's year at once, for players who have done it before: it hatches beside the camp.
@@ -1074,6 +1138,7 @@ func alerts() -> Array[String]:
 	var freezing := alive.filter(func(p: Person) -> bool: return p.warmth < 0.1) # dangerously cold
 	if not freezing.is_empty():
 		out.append("%s: freezing" % _names(freezing))
+	out.append_array(Systems.lines("alerts", [self]))
 	if egg.cold:
 		out.append("The egg is cold")
 	if god and god.hunger < 0.1:
@@ -1131,6 +1196,9 @@ static func restore(data: Dictionary) -> Sim:
 		for plain in data[group[0]]:
 			var record: SimRecord = group[1].new() # one person, stack or building
 			record.from_dict(plain)
+			if record is Person:
+				for job in Data.jobs: # jobs newer than the save
+					record.priorities[job] = record.priorities.get(job, 3)
 			records[plain.id] = record
 		sim.set(group[0], records)
 	for key in ["egg", "god", "map", "people", "items", "buildings"]:
@@ -1139,7 +1207,7 @@ static func restore(data: Dictionary) -> Sim:
 	for key in Data.tuning:
 		if not sim.tune.has(key):
 			sim.tune[key] = float(Data.tuning[key].value)
-	for stream in STREAMS:
+	for stream in STREAMS + Data.SYSTEMS:
 		var generator := RandomNumberGenerator.new() # one live stream
 		generator.seed = hash([sim.world_seed, stream]) # for a stream newer than the save
 		if sim.rng_state.has(stream):
@@ -1147,6 +1215,7 @@ static func restore(data: Dictionary) -> Sim:
 			generator.state = sim.rng_state[stream][1]
 		sim._rng[stream] = generator
 	sim.map.rebuild()
+	Systems.begin(sim)
 	return sim
 
 

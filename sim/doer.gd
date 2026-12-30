@@ -11,6 +11,8 @@ const DONE := 1
 const FAILED := 2
 ## Seconds in one tick at normal speed. Unit: seconds.
 const TICK := 1.0 / Sim.TICKS_PER_SECOND
+## How fast someone walks while carrying another person. Unit: multiplier.
+const LOADED := 0.6
 ## Seconds of work for each tile job, before mood and work_speed.
 const SECONDS := {"chop": 4.0, "mine": 5.0, "sow": 1.2, "harvest": 1.2, "pick": 3.0, "clean": 1.5}
 ## Wood from one tree. Unit: pieces.
@@ -20,7 +22,7 @@ const TREE_WOOD := 12
 ## Moves `p`'s task in `sim` forward one tick.
 func run(sim: Sim, p: Person) -> void:
 	var step: Array = p.task.steps[p.task.at] # what to do now
-	var result: int = _walk(sim, p, step) if step[0] in ["go", "near"] else call("_do_" + step[0], sim, p, step) # how it went
+	var result: int = _walk(sim, p, step) if step[0] in ["go", "near"] else (call("_do_" + step[0], sim, p, step) if has_method("_do_" + step[0]) else Systems.step(sim, p, step)) # how it went
 	if result == DONE:
 		p.task.at += 1
 		p.task.work = 0.0
@@ -68,7 +70,7 @@ func _work(sim: Sim, p: Person, seconds: float) -> bool:
 	var pace: float = sim.tune.work_speed * lerpf(0.7, 1.15, p.mood / 100.0) # seconds of work done per second
 	if p.warmth < 0.3 or p.rest < 0.2 or p.hunger < 0.1:
 		pace *= 0.7
-	p.task.work += pace * Traits.pace(sim, p) * TICK
+	p.task.work += pace * Traits.pace(sim, p) * Body.work_pace(p) * TICK * Systems.ask("pace", [sim, p]).reduce(func(all: float, one: float) -> float: return all * one, 1.0)
 	return p.task.work >= seconds
 
 
@@ -90,7 +92,7 @@ func _walk(sim: Sim, p: Person, step: Array) -> int:
 		p.path = sim.map.find_path(p.cell, goal)
 		if p.path.is_empty():
 			return FAILED
-	p.move += sim.tune.walk_speed * TICK
+	p.move += sim.tune.walk_speed * Body.walk_pace(p) * TICK * (LOADED if step.size() > 2 else 1.0)
 	while not p.path.is_empty():
 		var next: Vector3i = p.path[0] # next tile
 		var length := minf(1.42, WorldMap.distance(p.cell, next)) if next.z == p.cell.z else 1.0 # how far it is
@@ -175,6 +177,7 @@ func _do_build(sim: Sim, p: Person, step: Array) -> int:
 	if not _work(sim, p, Data.buildings[b.kind].work):
 		return RUNNING
 	sim.finish_building(b, p)
+	Body.risk(sim, p, "build")
 	return DONE
 
 
@@ -200,6 +203,7 @@ func _do_chop(sim: Sim, p: Person, step: Array) -> int:
 	sim.map.set_mark(i, 0)
 	sim.map.refresh()
 	sim.drop("wood", TREE_WOOD, step[1])
+	Body.risk(sim, p, "chop")
 	return DONE
 
 
@@ -223,6 +227,7 @@ func _do_mine(sim: Sim, p: Person, step: Array) -> int:
 		sim.drop("stone", 2 if ruin else 6, step[1])
 	if ruin:
 		sim.drop("scrap", 3, step[1])
+	Body.risk(sim, p, "mine")
 	return DONE
 
 
@@ -282,6 +287,7 @@ func _do_cook(sim: Sim, p: Person, step: Array) -> int:
 	p.carry_kind = "meal"
 	p.carry_fresh = 1.0
 	sim.note("cooked", p, null, str(meals))
+	Body.risk(sim, p, "cook")
 	return DONE
 
 
@@ -412,7 +418,7 @@ func _do_wait(_sim: Sim, p: Person, step: Array) -> int:
 func _do_meet(sim: Sim, p: Person, step: Array) -> int:
 	var q := sim.being(step[1]) # who to reach
 	p.task.work += TICK
-	if not q.alive or p.task.work > 20.0:
+	if not q.here() or p.task.work > 20.0:
 		return FAILED
 	if q.cell.z == p.cell.z and WorldMap.distance(p.cell, q.cell) < 1.6:
 		p.path = []

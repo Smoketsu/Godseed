@@ -116,7 +116,7 @@ static func _update_slowly(sim: Sim, g: God) -> void:
 			sim._god_doer.stop(sim, g)
 			g.cell = gap
 	var keeper := sim.being(g.caretaker) # who looks after it
-	if keeper == null or not keeper.alive:
+	if keeper == null or not keeper.alive or keeper.gone:
 		g.caretaker = _closest(sim, g)
 		if g.caretaker:
 			sim.note("god_keeper", g, sim.being(g.caretaker))
@@ -306,7 +306,7 @@ static func did(sim: Sim, g: God, act: String, key: String, who: Person = null, 
 static func _witness(sim: Sim, g: God, act: String) -> Person:
 	var best: Person = null # nearest so far
 	for p in sim.living():
-		if p.cell.z == g.cell.z and WorldMap.distance(p.cell, g.cell) < SEES and p.task.get("job", "") != "sleep" and (best == null or WorldMap.distance(p.cell, g.cell) < WorldMap.distance(best.cell, g.cell)):
+		if p.cell.z == g.cell.z and WorldMap.distance(p.cell, g.cell) < SEES and p.awake() and (best == null or WorldMap.distance(p.cell, g.cell) < WorldMap.distance(best.cell, g.cell)):
 			best = p
 	return best if Data.god.acts[act].has("feel") else null
 
@@ -319,7 +319,7 @@ static func _react(sim: Sim, g: God, judge: Person, info: Dictionary, words: Dic
 	g.opinion[judge.id] = clampi(g.opinion.get(judge.id, 0) + (4 if info.feel > 0 else -3), -100, 100)
 	if info.has("mood"):
 		judge.remember("god", info.mood[0].format(words), info.mood[1], sim.tick + sim.ticks(0.8))
-	if judge.task.get("job", "") != "sleep":
+	if judge.awake():
 		judge.speak(info.react[sim.rng("god").randi() % info.react.size()].format(words), sim.tick + 45)
 		lesson(sim, g, key, signf(info.feel), PEOPLE_TEACH, judge.name)
 
@@ -513,7 +513,7 @@ static func lost(sim: Sim, p: Person) -> void:
 
 ## A tile for `g` beside person `p`, or near the egg's shell if there is nobody.
 static func _near(sim: Sim, p: Person, g: God) -> Vector3i:
-	var c := p.cell if p and p.alive else sim.doorstep() # where to go
+	var c := p.cell if p and p.here() else sim.doorstep() # where to go
 	var spot := sim.map.nearest_where(c, 5, func(t: Vector3i) -> bool: return t != c and sim.map.can_reach(g.cell, t)) # a free tile there
 	return g.cell if spot == Vector3i.MAX else spot
 
@@ -530,7 +530,7 @@ static func _nearest(sim: Sim, g: God, reach: float, test: Callable) -> Person:
 
 ## True if `p` is up and about.
 static func _awake(p: Person) -> bool:
-	return p.task.get("job", "") != "sleep"
+	return p.awake()
 
 
 ## Chance to eat stack `food`.
@@ -588,7 +588,7 @@ static func _try_haul(sim: Sim, g: God) -> Dictionary:
 static func _try_play_person(sim: Sim, g: God) -> Dictionary:
 	if g.play > 0.65 or sim.is_night():
 		return {}
-	var p := _nearest(sim, g, 12.0, func(q: Person) -> bool: return _awake(q) and q.task.get("job", "") not in ["eat", "warm", "help", "play"] and not q.task.get("ordered", false) and q.hunger > 0.3 and q.warmth > 0.4 and q.god_opinion > -20 and not q.id in sim.singers) # who
+	var p := _nearest(sim, g, 12.0, func(q: Person) -> bool: return _awake(q) and q.task.get("job", "") not in ["eat", "warm", "help", "play", "heal", "rest"] and not q.task.get("ordered", false) and q.hunger > 0.3 and q.warmth > 0.4 and q.god_opinion > -20 and not q.id in sim.singers) # who
 	return {} if p == null else {"urge": (1.0 - g.play) * 0.8, "who": p, "object": "p%d" % p.id, "steps": [["meet", p.id], ["romp", p.id], ["deed"]]}
 
 
@@ -655,7 +655,7 @@ static func _try_sleep_bed(sim: Sim, g: God) -> Dictionary:
 ## People are singing or telling a story.
 static func _try_sing(sim: Sim, g: God) -> Dictionary:
 	var p := sim.being(sim.singers[0]) if not sim.singers.is_empty() else null # someone singing
-	return {} if p == null or not p.alive or not sim.map.can_reach(g.cell, p.cell) else {"urge": 0.4, "steps": [["go", _near(sim, p, g)], ["howl", 5], ["deed"]]}
+	return {} if p == null or not p.here() or not sim.map.can_reach(g.cell, p.cell) else {"urge": 0.4, "steps": [["go", _near(sim, p, g)], ["howl", 5], ["deed"]]}
 
 
 ## Lonely at night, with its caretaker asleep.

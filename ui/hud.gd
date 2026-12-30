@@ -49,6 +49,8 @@ var _layers: Dictionary = {}
 var _people: Dictionary = {}
 ## Holds the row of colonists. Unit: none. Range: one. Changed by: show_people().
 var _people_box := HBoxContainer.new()
+## Lets the row of colonists scroll sideways when more live here than fit. Unit: none. Range: one. Changed by: never.
+var _people_scroll := ScrollContainer.new()
 ## Holds the inspector's contents. Unit: none. Range: one. Changed by: _inspect().
 var _inspector := VBoxContainer.new()
 ## Frame of the inspector, hidden when nothing is picked. Unit: none. Range: one. Changed by: _inspect().
@@ -137,6 +139,7 @@ func _build_top() -> void:
 	var space := Control.new() # pushes the rest to the right
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(space)
+	Look.button(bar, "Village", func() -> void: window_asked.emit("village"), "V: pages about health, work and everything the village runs")
 	Look.button(bar, "Chronicle", func() -> void: window_asked.emit("chronicle"), "H: what has happened here")
 	Look.button(bar, "Tuning", func() -> void: window_asked.emit("tuning"), "F1: change the rules while you play")
 	Look.button(bar, "Report", func() -> void: window_asked.emit("report"), "F2: save this moment with a note")
@@ -209,8 +212,8 @@ func _build_bottom() -> void:
 	var grid := GridContainer.new() # the commands, two to a row
 	grid.columns = 2
 	frame.add_child(grid)
-	for group in ["Build", "Zones", "Marks"]:
-		Look.button(grid, group, _open_tools.bind(group), {"Build": "B: walls, furniture and stairs", "Zones": "Z: storage, fields and cleaning", "Marks": "M: chop, dig and pick"}[group])
+	for group in ["Build", "Zones", "Marks", "Orders"]:
+		Look.button(grid, group, _open_tools.bind(group), {"Build": "B: walls, furniture and stairs", "Zones": "Z: storage, fields and cleaning", "Marks": "M: chop, dig and pick", "Orders": "O: everything else that is pointed at a place"}[group])
 	Look.button(grid, "Remove", func() -> void: world.set_tool({"do": "remove", "drag": "fill"}), "X: cancel plans and take down buildings")
 	Look.button(grid, "Clear", func() -> void: world.set_tool({"do": "cancel", "drag": "fill"}), "C: cancel plans, zones and marks, and leave buildings alone")
 	Look.button(grid, "Work", func() -> void: window_asked.emit("work"), "P: who does which job")
@@ -220,7 +223,9 @@ func _build_bottom() -> void:
 	strip.custom_minimum_size.y = STRIP
 	strip.add_theme_stylebox_override("panel", Look.box(Color(Art.NIGHT, 0.94), Art.INK, 5))
 	_people_box.add_theme_constant_override("separation", 3)
-	strip.add_child(_people_box)
+	_people_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_people_scroll.add_child(_people_box)
+	strip.add_child(_people_scroll)
 	_message = Look.label(root, "", Art.GOLD, 16)
 	_place(_message, Control.PRESET_CENTER_BOTTOM, STRIP + 14)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -240,13 +245,16 @@ func _open_tools(group: String) -> void:
 				var info: Dictionary = Data.buildings[kind] # what it is
 				if info.has("hidden"):
 					continue
-				_tool_button(info.name, {"do": "build", "kind": kind, "drag": info.get("drag", "")}, "%s. %s" % [_cost(kind), info.desc], Art.BUILDING[kind])
+				_tool_button(info.name, {"do": "build", "kind": kind, "drag": info.get("drag", "")}, "%s. %s" % [_cost(kind), info.desc], Art.building_place(kind))
 		"Zones":
 			for zone in ZONES:
 				_tool_button(zone[0], {"do": "zone", "zone": zone[1], "drag": "fill"}, "Drag over tiles. " + zone[2])
 		"Marks":
 			for mark in MARKS:
 				_tool_button(mark[0], {"do": "mark", "mark": mark[1], "drag": "fill"}, "Drag over tiles. " + mark[2], mark[3])
+		"Orders":
+			for tool in Systems.lines("tools", [world.sim]):
+				_tool_button(tool[0], tool[1], tool[2])
 	_show_tool()
 
 
@@ -416,7 +424,7 @@ func _list_key() -> String:
 	return str(world.sim.god != null) + str(_listed().map(func(p: Person) -> Array: return [p.id, p.pinned]))
 
 
-## Builds the row again, for a new game, a pin, a death or the hatching: the hatchling, then the colonists. More than ten people show only the first ten.
+## Builds the row again, for a new game, a pin, a death or the hatching: the hatchling, then the colonists. More people than fit scroll sideways.
 func show_people() -> void:
 	Look.clear(_people_box)
 	_people = {}
@@ -428,7 +436,6 @@ func show_people() -> void:
 		button.toggle_mode = true
 		button.pressed.connect(func() -> void: _open_person(p.id))
 		_people_box.add_child(button)
-		button.visible = _people.size() < (11 if world.sim.god else 10)
 		var inside := VBoxContainer.new() # picture, name and state
 		inside.add_theme_constant_override("separation", 0)
 		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -447,6 +454,7 @@ func show_people() -> void:
 		light.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inside.add_child(light)
 		_people[p.id] = {"button": button, "state": state, "light": light}
+	_people_scroll.custom_minimum_size.x = mini(_people.size(), 11) * (CARD + 3) - 3
 
 
 ## Opens the pop-out about person `id` and finds them on the map, or closes it if it already shows them.
@@ -469,7 +477,7 @@ func _state(p: Person) -> Array:
 	if p is God:
 		var pose := GodMind.pose(world.sim) # how it feels
 		return [pose.capitalize(), Art.EMBER if pose in ["afraid", "angry", "howl"] else (Art.GOLD if pose in ["hungry", "guilty", "wary"] else Art.LEAF)]
-	for trouble in [[p.hunger < 0.05, "Starving", Art.EMBER], [p.warmth < 0.1, "Freezing", Art.EMBER], [p.condition < 0.6, "Weak", Art.EMBER], [world.sim.tick < p.break_until, "Upset", Art.EMBER], [p.hunger < 0.2, "Hungry", Art.GOLD], [p.warmth < 0.3, "Cold", Art.GOLD], [p.mood < 35.0, "Unhappy", Art.GOLD], [p.task.get("job", "") == "sleep", "Asleep", Art.LEAF], [p.rest < 0.15, "Tired", Art.GOLD]]:
+	for trouble in [[p.hunger < 0.05, "Starving", Art.EMBER], [p.warmth < 0.1, "Freezing", Art.EMBER], [p.fallen, "Collapsed", Art.EMBER], [Body.untreated(p) and not p.wounds.is_empty(), "Bleeding", Art.EMBER], [not p.illness.is_empty(), "Ill", Art.EMBER], [Body.needs_bed(p), "Hurt", Art.EMBER], [p.condition < 0.6, "Weak", Art.EMBER], [world.sim.tick < p.break_until, "Upset", Art.EMBER], [p.hunger < 0.2, "Hungry", Art.GOLD], [p.warmth < 0.3, "Cold", Art.GOLD], [p.mood < 35.0, "Unhappy", Art.GOLD], [p.task.get("job", "") == "sleep", "Asleep", Art.LEAF], [p.rest < 0.15, "Tired", Art.GOLD]]:
 		if trouble[0]:
 			return [trouble[1], trouble[2]]
 	return ["Well", Art.LEAF]
@@ -550,7 +558,10 @@ func _inspect_person(p: Person) -> void:
 	for need in [["Mood", p.mood / 100.0], ["Food", p.hunger], ["Rest", p.rest], ["Warmth", p.warmth], ["Company", p.company], ["Health", p.condition]]:
 		Look.label(needs, need[0], Art.BONE, 13).custom_minimum_size.x = 62
 		Look.bar(needs, need[1], Look.health_colour(need[1]), 66)
-	for line in Ties.strongest(world.sim, p, 2 if world.sim.god else 3):
+	var special := Systems.lines("person_lines", [world.sim, p]).slice(0, 3) # what the systems say about them
+	for line in special:
+		Look.label(_inspector, line[0], {"good": Art.LEAF, "bad": Art.EMBER, "plain": Art.BONE}[line[1]], 13, 270)
+	for line in Ties.strongest(world.sim, p, maxi(0, (2 if world.sim.god else 3) - special.size())):
 		Look.label(_inspector, "%s %+d: %s" % [line[0].name, line[1], line[2].left(1).to_lower() + line[2].substr(1)], Art.LEAF if line[1] > 0 else Art.EMBER, 13, 270)
 	var god := world.sim.god # shorthand
 	if god and god.caretaker == p.id:
@@ -563,6 +574,13 @@ func _inspect_person(p: Person) -> void:
 	var asking: bool = prayer.get("who", 0) == p.id # whether it is theirs
 	if asking:
 		Look.label(_inspector, "They asked %s %s." % [god.name, prayer.want], Art.FROST, 13, 270)
+	var asks := Systems.lines("person_buttons", [world.sim, p]) # what the systems let the player do with them
+	if not asks.is_empty():
+		var line := HFlowContainer.new() # their buttons
+		line.custom_minimum_size.x = 270
+		_inspector.add_child(line)
+		for ask in asks:
+			Look.button(line, ask[0], func() -> void: commanded.emit(ask[1]), ask[2])
 	Look.label(_inspector, "Why they feel this way", Art.GOLD, 13)
 	var parts := world.sim.mood_parts(p) # reasons for their mood
 	parts.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1]) > absf(b[1]))
@@ -717,6 +735,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_B: _open_tools("Build")
 		KEY_Z: _open_tools("Zones")
 		KEY_M: _open_tools("Marks")
+		KEY_O: _open_tools("Orders")
 		KEY_X: world.set_tool({"do": "remove", "drag": "fill"})
 		KEY_C: world.set_tool({"do": "cancel", "drag": "fill"})
 		KEY_E: use_hand("stroke")
@@ -726,6 +745,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_G: use_hand("point")
 		KEY_T: use_hand("throw")
 		KEY_P: window_asked.emit("work")
+		KEY_V: window_asked.emit("village")
 		KEY_H: window_asked.emit("chronicle")
 		KEY_F1: window_asked.emit("tuning")
 		KEY_F2: window_asked.emit("report")

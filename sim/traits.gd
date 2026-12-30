@@ -215,7 +215,7 @@ static func sleeper(sim: Sim, p: Person, b: Building) -> Person:
 	if sim.god and sim.god != p and sim.god.task.get("job", "") == "sleep_bed" and sim.god.task.steps[0][1] == b.cell:
 		return sim.god
 	for q in sim.living():
-		if q != p and q.task.get("job", "") == "sleep" and q.task.steps[1][1] == b.id:
+		if q != p and not q.task.is_empty() and q.task.steps[-1][0] in ["sleep", "lie"] and q.task.steps[-1][1] == b.id:
 			return q
 	return null
 
@@ -224,7 +224,7 @@ static func sleeper(sim: Sim, p: Person, b: Building) -> Person:
 static func hungriest_near(sim: Sim, p: Person) -> Person:
 	var best: Person = null # hungriest so far
 	for q in sim.living():
-		if q != p and q.hunger < minf(0.5, p.hunger + 0.1) and q.task.get("job", "") not in ["sleep", "eat"] and WorldMap.distance(p.cell, q.cell) < SHARE_REACH and (best == null or q.hunger < best.hunger) and sim.map.can_reach(p.cell, q.cell):
+		if q != p and q.hunger < minf(0.5, p.hunger + 0.1) and q.awake() and q.task.get("job", "") not in ["eat", "rest"] and WorldMap.distance(p.cell, q.cell) < SHARE_REACH and (best == null or q.hunger < best.hunger) and sim.map.can_reach(p.cell, q.cell):
 			best = q
 	return best
 
@@ -234,13 +234,13 @@ static func hungriest_near(sim: Sim, p: Person) -> Person:
 static func wrong(sim: Sim, p: Person, who: Person, key: String, text: String) -> void:
 	p.remember(key, text, -6, sim.tick + sim.ticks(0.8))
 	Ties.feel(sim, p, who, key)
-	if not has(p, "hot_tempered") or p.task.get("job", "") == "sleep" or sim.tick < p.trait_at.get("hot_tempered", 0):
+	if not has(p, "hot_tempered") or not p.awake() or sim.tick < p.trait_at.get("hot_tempered", 0):
 		return
 	p.trait_at.hot_tempered = sim.tick + sim.ticks(0.5)
 	say(sim, p, "hot_tempered")
 	Ties.feel(sim, who, p, "shouted")
 	for q in sim.living():
-		if q != p and q.cell.z == p.cell.z and WorldMap.distance(p.cell, q.cell) < EARSHOT and q.task.get("job", "") != "sleep":
+		if q != p and q.cell.z == p.cell.z and WorldMap.distance(p.cell, q.cell) < EARSHOT and q.awake():
 			q.remember("shouting", "%s was shouting" % p.name, -4, sim.tick + sim.ticks(0.5))
 	sim.note("argument", p, who, text.replace(who.name + " ", "").replace(" my ", " their "))
 
