@@ -152,9 +152,9 @@ func mouse_tile() -> Vector3i:
 	return Vector3i(floori(at.x), floori(at.y), layer)
 
 
-## Turns map position `at` (pixels) into a position on the screen.
+## Turns map position `at` (pixels) into a position in the menus and overlay. The window's own stretch comes later, so it must not be included.
 func to_screen(at: Vector2) -> Vector2:
-	return get_viewport_transform() * at
+	return get_canvas_transform() * at
 
 
 ## Moves the camera and people, redraws what changed. `delta` is seconds since the last frame.

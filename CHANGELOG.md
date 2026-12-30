@@ -8,6 +8,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 |---|---|---|
 | Browser version, tested, built, played in Chrome and published by GitHub on every change to `main` | To play without installing Godot | none |
 | In a browser, reports also download as a zip, and the menu has no Quit button | A web page can't open folders or close itself | none |
+| Fixed: the build highlight, names, stack counts, speech and walking lines were drawn in the wrong place unless the window was exactly 1280 by 720 | Nate's first playtest: the highlighted square was not where things got built. The window's stretch was applied twice | none |
 
 ## 0.1.0: Milestone 1, the first colony (2026-12-30)
 
