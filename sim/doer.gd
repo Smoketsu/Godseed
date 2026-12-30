@@ -99,13 +99,17 @@ func _walk(sim: Sim, p: Person, step: Array) -> int:
 		var length := minf(1.42, WorldMap.distance(p.cell, next)) if next.z == p.cell.z else 1.0 # how far it is
 		if p.move < length:
 			break
-		if not sim.map.can_stand(next) or (p is Creature and Data.creatures[p.kind].has("beast") and sim.map.sealed[WorldMap.index(next)]): # beasts don't open doors
+		if not sim.map.can_stand(next) or (p is Creature and sim.map.sealed[WorldMap.index(next)] and (Data.creatures[p.kind].has("beast") or not p.more.has("leaving"))): # beasts don't open doors, and raiders have to break them
 			p.path = []
 			p.move = 0.0
 			return RUNNING
 		p.move -= length
 		p.cell = next
 		p.path.pop_front()
+		if p is Creature:
+			Raids.trod(sim, p)
+			if not sim.creatures.has(p.id): # the spikes killed it
+				return RUNNING
 		var i := WorldMap.index(next) # tile stepped on
 		if sim.map.floor_at[i] or sim.map.room_of(i) >= 0:
 			sim.map.add_dirt(i, 0.012)

@@ -10,6 +10,8 @@ var size := Vector2i(9, 7)
 var shelter: bool = true
 ## False for a player who gives no orders for the systems in Data.SYSTEMS, such as making coats. Unit: none. Range: true or false. Changed by: tests.
 var extras: bool = true
+## Last day it gave orders. Unit: days. Range: -1 before its first, then 0 and up. Changed by: play().
+var day: int = -1
 
 
 ## Tiles of a filled rectangle at `at`, `w` by `h`.
@@ -100,7 +102,6 @@ func react(sim: Sim) -> void:
 
 ## Plays `sim` until day `until`. `watch` (sim -> void) is called once each slow update.
 func play(sim: Sim, until: int, watch: Callable = Callable()) -> void:
-	var day := -1 # last day orders were given
 	while sim.day < until:
 		if sim.day != day:
 			if day < 0:

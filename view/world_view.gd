@@ -299,13 +299,22 @@ func _draw_actors() -> void:
 		else:
 			_draw_big()
 	_draw_play()
+	for p in sim.beings() + sim.creatures.values(): # arrows in the air
+		if p.strike_at > sim.tick + 12 and Squads.weapon(p).reach > 4.0 and shown.has(p.id) and shown.has(p.foe) and p.cell.z == layer:
+			var from: Vector2 = shown[p.id] # who shot
+			var flown := clampf(1.0 - (p.strike_at - sim.tick - 12) / 12.0, 0.0, 1.0) # share of the way there
+			var tip: Vector2 = from.lerp(shown[p.foe], flown) # where the arrow is
+			_actors.draw_line(tip - from.direction_to(shown[p.foe]) * 6.0, tip, Art.BONE, 1.0)
 
 
 ## Draws creature `c` with its wounds showing as a bar while it is hurt.
 func _draw_creature(c: Creature) -> void:
 	var at: Vector2 = shown[c.id] + Vector2(0, 7) # where its feet are
 	_actors.draw_circle(at, 4.5, Color(0.08, 0.07, 0.11, 0.35))
-	Art.draw_creature(_actors, at, c.kind, facing.get(c.id, 2) == 3)
+	if c.more.has("look"):
+		Art.draw_person(_actors, at, c.more.look, facing.get(c.id, 0), 1 + int(_clock * 7.0 + c.id) % 2 if not c.path.is_empty() else 0)
+	else:
+		Art.draw_creature(_actors, at, c.kind, facing.get(c.id, 2) == 3)
 	if c.condition < 1.0:
 		_actors.draw_rect(Rect2(at + Vector2(-6, -19), Vector2(12, 2)), Art.INK)
 		_actors.draw_rect(Rect2(at + Vector2(-6, -19), Vector2(12 * c.condition, 2)), Art.EMBER)
