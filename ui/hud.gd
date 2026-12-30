@@ -63,6 +63,8 @@ var _people_scroll := ScrollContainer.new()
 var _inspector := VBoxContainer.new()
 ## Frame of the inspector, hidden when nothing is picked. Unit: none. Range: one. Changed by: _inspect().
 var _inspector_frame := PanelContainer.new()
+## Its close button. Unit: none. Range: one, hidden while the panel only tells about the ground. Changed by: _show_plain().
+var _close: Button
 ## Lessons and warnings. Unit: none. Range: one. Changed by: _show_lessons().
 var _lessons := VBoxContainer.new()
 ## Frame of the lessons and warnings. Unit: none. Range: one. Changed by: _show_lessons().
@@ -194,9 +196,9 @@ func _build_sides() -> void:
 	_inspector_frame.offset_bottom = -STRIP - 14
 	_inspector_frame.offset_top = _inspector_frame.offset_bottom
 	_inspector_frame.add_child(_inspector)
-	var close := Look.button(_inspector_frame, "×", _close_inspector, "Close") # sits over the top right corner
-	close.size_flags_horizontal = Control.SIZE_SHRINK_END
-	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_close = Look.button(_inspector_frame, "×", _close_inspector, "Close") # sits over the top right corner
+	_close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_inspector_frame.visible = false
 	root.add_child(_more)
 	_place(_more, Control.PRESET_TOP_RIGHT, 8)
@@ -279,7 +281,14 @@ func _open_tools(group: String) -> void:
 
 ## Adds a button called `text` that puts `tool` in the player's hand. `hint` explains it and `icon` is an atlas place.
 func _tool_button(text: String, tool: Dictionary, hint: String, icon: int = -1) -> void:
-	var out := Look.button(_tools, text, func() -> void: world.set_tool(tool), hint, icon) # the button
+	var press := func() -> void: # what pressing it does: some orders need no tile
+		if tool.has("now"):
+			commanded.emit(tool)
+			_open_tools(_tools_open)
+			_open_tools(_tools_open if _tools_open else "Orders")
+		else:
+			world.set_tool(tool)
+	var out := Look.button(_tools, text, press, hint, icon) # the button
 	out.toggle_mode = true
 	out.set_meta("tool", tool)
 	out.set_meta("hint", hint)
@@ -501,7 +510,7 @@ func _state(p: Person) -> Array:
 	if p is God:
 		var pose := GodMind.pose(world.sim) # how it feels
 		return [pose.capitalize(), Art.EMBER if pose in ["afraid", "angry", "howl"] else (Art.GOLD if pose in ["hungry", "guilty", "wary"] else Art.LEAF)]
-	for trouble in [[p.hunger < 0.05, "Starving", Art.EMBER], [p.warmth < 0.1, "Freezing", Art.EMBER], [p.fallen, "Collapsed", Art.EMBER], [Body.untreated(p) and not p.wounds.is_empty(), "Bleeding", Art.EMBER], [not p.illness.is_empty(), "Ill", Art.EMBER], [Body.needs_bed(p), "Hurt", Art.EMBER], [p.condition < 0.6, "Weak", Art.EMBER], [world.sim.tick < p.break_until, "Upset", Art.EMBER], [p.hunger < 0.2, "Hungry", Art.GOLD], [p.warmth < 0.3, "Cold", Art.GOLD], [p.mood < 35.0, "Unhappy", Art.GOLD], [p.task.get("job", "") == "sleep", "Asleep", Art.LEAF], [p.rest < 0.15, "Tired", Art.GOLD]]:
+	for trouble in [[p.hunger < 0.05, "Starving", Art.EMBER], [p.warmth < 0.1, "Freezing", Art.EMBER], [p.fallen, "Collapsed", Art.EMBER], [Body.untreated(p) and not p.wounds.is_empty(), "Bleeding", Art.EMBER], [not p.illness.is_empty(), "Ill", Art.EMBER], [Body.needs_bed(p), "Hurt", Art.EMBER], [p.condition < 0.6, "Weak", Art.EMBER], [p.drafted, "Called up", Art.GOLD], [world.sim.tick < p.break_until, "Upset", Art.EMBER], [p.hunger < 0.2, "Hungry", Art.GOLD], [p.warmth < 0.3, "Cold", Art.GOLD], [p.mood < 35.0, "Unhappy", Art.GOLD], [p.task.get("job", "") == "sleep", "Asleep", Art.LEAF], [p.rest < 0.15, "Tired", Art.GOLD]]:
 		if trouble[0]:
 			return [trouble[1], trouble[2]]
 	return ["Well", Art.LEAF]
@@ -573,6 +582,24 @@ func _inspect() -> void:
 		_inspect_egg()
 	else:
 		_inspect_tile(picked.tile)
+	_show_plain(p == null and picked.has("tile") and _inspector.find_children("*", "Button", true, false).is_empty())
+
+
+## Shows what was picked as see-through text with no panel or close button, which clicks go through, if `plain`; else as an ordinary panel. Nate asked for this for the ground.
+func _show_plain(plain: bool) -> void:
+	_close.visible = not plain
+	_inspector_frame.modulate.a = 0.65 if plain else 1.0
+	_inspector_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE if plain else Control.MOUSE_FILTER_STOP
+	_inspector.mouse_filter = Control.MOUSE_FILTER_IGNORE if plain else Control.MOUSE_FILTER_PASS
+	if not plain:
+		_inspector_frame.remove_theme_stylebox_override("panel")
+		return
+	_inspector_frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	for line in _inspector.get_children():
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if line is Label: # a dark edge, so it reads over anything
+			line.add_theme_constant_override("outline_size", 5)
+			line.add_theme_color_override("font_outline_color", Art.INK)
 
 
 ## Shows the card of person `p`: their picture, five tabs, a strip that always shows their health, and the open tab below. Nate drew this layout.

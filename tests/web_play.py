@@ -88,10 +88,16 @@ with sync_playwright() as play:
         page.keyboard.press("Space")
 
     page.wait_for_timeout(3000)
+    kept = page.evaluate("""async () => { const out = []; for (const base of await indexedDB.databases()) {
+        const db = await new Promise(done => { const ask = indexedDB.open(base.name); ask.onsuccess = () => done(ask.result); });
+        for (const store of db.objectStoreNames) out.push(...await new Promise(done => { const ask = db.transaction(store).objectStore(store).getAllKeys(); ask.onsuccess = () => done(ask.result); }));
+        db.close(); } return out; }""")  # files the browser has kept, to tell a failed save from a failed load
+    print("kept in the browser:", [key for key in kept if "saves" in str(key)])
     open_game(page, address)
     again = report(page, "again", "after reload")  # report on the game that comes back
     seeds = [re.search(r"seed (\d+)", text).group(1) for text in (played, again)]  # world before and after
     print(f"after reloading: tick {tick(again)}, seeds {seeds}")
+    print("errors so far:", problems)
     assert seeds[0] == seeds[1] and tick(again) > 0, "the autosave did not survive a reload"
     browser.close()
 

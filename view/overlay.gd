@@ -71,6 +71,7 @@ func _draw() -> void:
 	var font := get_theme_default_font() # font for names
 	if world.to_screen(Vector2.RIGHT).x - world.to_screen(Vector2.ZERO).x >= 2.0:
 		_draw_counts(font)
+	_draw_enemies(font)
 	for p in world.sim.beings():
 		if p.cell.z != world.layer or not world.shown.has(p.id):
 			continue
@@ -88,6 +89,13 @@ func _draw() -> void:
 			_bubble(font, world.to_screen(world.shown[p.id] + Vector2(0, -16)), speech(p.id))
 		elif chosen and not p.task.is_empty():
 			_text(font, world.to_screen(world.shown[p.id] + Vector2(0, -15)), p.task.label, 12, Art.BONE)
+
+
+## Writes the name of each enemy in view under it, in `font`.
+func _draw_enemies(font: Font) -> void:
+	for c in Squads.enemies(world.sim):
+		if c.cell.z == world.layer and world.shown.has(c.id):
+			_text(font, world.to_screen(world.shown[c.id] + Vector2(0, 9)) + Vector2(0, 12), c.name, 13, Art.EMBER)
 
 
 ## Writes how many pieces lie in each stack in view, in `font`.

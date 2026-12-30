@@ -138,7 +138,7 @@ static func do_make(sim: Sim, p: Person, step: Array) -> int:
 
 ## Task: pick up a weapon or coat from the store when `p` has none, or a worn one and there is better. Empty if they are well equipped.
 static func urgent(sim: Sim, p: Person, brain: Brain) -> Dictionary:
-	if p.fallen or p.age_years < 14 or sim.tick % 3:
+	if p.fallen or p.age_years < Squads.ADULT or sim.tick % 3:
 		return {}
 	for slot in Data.more.craft.own.slots:
 		var has: Dictionary = p.gear.get(slot, {}) # what they have
@@ -249,14 +249,12 @@ static func do_hunt(sim: Sim, p: Person, step: Array) -> int:
 	if p.task.work > 90.0 or not p.gear.has("weapon") or sim.is_night():
 		return Doer.FAILED
 	var away := WorldMap.distance(p.cell, c.cell) # how far it is
-	if away <= Squads.weapon(p).reach:
-		if sim.tick >= p.strike_at and Squads.strike(sim, p, c):
+	match Squads.chase(sim, p, c):
+		Doer.FAILED:
+			return Doer.FAILED
+		Doer.DONE:
 			sim.note_first("hunted", p)
 			return Doer.DONE
-	elif sim._doer._walk(sim, p, ["near", c.cell]) == Doer.FAILED:
-		return Doer.FAILED
-	elif not p.path.is_empty() and WorldMap.distance(p.path.back(), c.cell) > 2.0:
-		p.path = [] # it has moved
 	if away < STARTLED and c.task.is_empty() and sim.rng("craft").randf() < 0.05:
 		var flee := c.cell + (c.cell - p.cell) * 3 # directly away
 		if sim.map.can_reach(c.cell, flee):

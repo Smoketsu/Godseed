@@ -843,6 +843,12 @@ func test_the_screen_is_laid_out_without_overlaps() -> void:
 		check(hud._inspector_frame.get_global_rect().position.y >= 52, "a long story covers the bar, at %s" % hud._inspector_frame.get_global_rect())
 	hud._open_person(p.id)
 	check(not hud._inspector_frame.visible, "a second click doesn't close the pop-out")
+	hud.picked = {"tile": hud.world.sim.map.nearest_where(hud.world.sim.egg.cell + Vector3i(6, 6, 0), 20, func(c: Vector3i) -> bool: return hud.world.sim.map.building_at[WorldMap.index(c)] == 0)} # bare ground
+	hud.refresh()
+	check(hud._inspector_frame.visible and not hud._close.visible and hud._inspector_frame.modulate.a < 1.0 and hud._inspector_frame.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the ground has a panel, a close button or takes clicks")
+	hud.picked = {"person": hud.world.sim.living()[0].id}
+	hud.refresh()
+	check(hud._close.visible and hud._inspector_frame.modulate.a == 1.0 and hud._inspector_frame.mouse_filter == Control.MOUSE_FILTER_STOP, "a colonist's card stays see-through after the ground")
 	GodMind.hatch(sim) # the same again with a hatchling, for the longest pop-outs
 	var g := sim.god # shorthand
 	var long: Person = sim.living()[0] # someone with much to say
