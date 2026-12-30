@@ -6,6 +6,8 @@ extends RefCounted
 var cabin := Vector3i.MAX
 ## Cabin width and height, walls included. Unit: tiles. Range: fixed. Changed by: never.
 var size := Vector2i(9, 7)
+## Cabins built after the first. Unit: cabins. Range: 0 to 2. Changed by: annex().
+var annexes := 0
 ## False for a player who never builds walls or beds. Unit: none. Range: true or false. Changed by: tests.
 var shelter: bool = true
 ## False for a player who gives no orders for the systems in Data.SYSTEMS, such as making coats. Unit: none. Range: true or false. Changed by: tests.
@@ -53,6 +55,21 @@ static func soil(c: Vector3i, sim: Sim) -> bool:
 	return open_tile(c, sim) and sim.map.terrain[WorldMap.index(c)] == WorldMap.Terrain.SOIL
 
 
+## One more cabin with eight beds and a fire in `sim`, for a village that grew.
+func annex(sim: Sim) -> void:
+	var at := clear_space(sim, size.x + 2, size.y + 2, open_tile.bind(sim)) # a space with a way around, so that it blocks no door
+	if at == Vector3i.MAX:
+		return
+	at += Vector3i(1, 1, 0)
+	annexes += 1
+	var door := at + Vector3i(4, size.y - 1, 0) # gap in the south wall
+	sim.command({"do": "build", "kind": "wall", "cells": outline(at, size.x, size.y).filter(func(c: Vector3i) -> bool: return c != door)})
+	sim.command({"do": "build", "kind": "door", "cells": [door]})
+	sim.command({"do": "build", "kind": "campfire", "cells": [at + Vector3i(4, 3, 0)]})
+	for x in [1, 3, 5, 7]:
+		sim.command({"do": "build", "kind": "bed", "cells": [at + Vector3i(x, 1, 0), at + Vector3i(x, 5, 0)]})
+
+
 ## First orders of the game in `sim`: fire, stores, wood, berries, a field and a cabin.
 func open(sim: Sim) -> void:
 	sim.command({"do": "build", "kind": "campfire", "cells": [sim.egg.cell + Vector3i(0, 3, 0)]})
@@ -85,6 +102,8 @@ func morning(sim: Sim) -> void:
 		sim.command({"do": "build", "kind": "stove", "cells": [cabin + Vector3i(1, 3, 0)]})
 		sim.command({"do": "meals", "count": 40})
 	var mouths := sim.living().size() # people to feed
+	if mouths > 10 and sim.day % Sim.DAYS_PER_SEASON == 0:
+		sim.command({"do": "meals", "count": mouths * 4})
 	if sim.stock("meal") + sim.stock("turnip") + sim.stock("berries") < mouths * 10:
 		sim.command({"do": "mark", "mark": WorldMap.Mark.PICK, "cells": nearest(sim, WorldMap.Feature.BUSH, 8)})
 	if sim.season() == 0 and sim.map.zone_cells(WorldMap.Zone.FIELD).size() < mouths * 7: # a village that grew needs more land
@@ -92,7 +111,7 @@ func morning(sim: Sim) -> void:
 		if field != Vector3i.MAX:
 			sim.command({"do": "zone", "zone": WorldMap.Zone.FIELD, "cells": area(field, 4, 5)})
 	var standing := sim.map.mark_cells(WorldMap.Mark.CHOP).size() * Doer.TREE_WOOD # wood already asked for
-	var want := 150 if sim.season() < 2 else 260 # wood to have in store
+	var want := (150 if sim.season() < 2 else 260) + 80 * annexes # wood to have in store
 	if sim.stock("wood") + standing < want:
 		sim.command({"do": "mark", "mark": WorldMap.Mark.CHOP, "cells": nearest(sim, WorldMap.Feature.TREE, ceili((want - sim.stock("wood") - standing) / 12.0))})
 

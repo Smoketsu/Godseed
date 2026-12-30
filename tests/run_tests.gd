@@ -926,6 +926,18 @@ func test_speech_lasts_as_long_at_every_speed() -> void:
 		world.free()
 
 
+func test_the_player_is_told_of_a_fire_nobody_can_reach() -> void:
+	var sim := flat(2) # two people
+	var c := sim.egg.cell + Vector3i(8, 0, 0) # where the fire is
+	var blocked := func() -> bool: return sim.alerts().any(func(line: String) -> bool: return line.begins_with("Nobody can get to the campfire")) # whether the player is told
+	sim.finish_building(sim._add_building("campfire", c), first(sim))
+	check(not blocked.call(), "it can be reached")
+	for wall in Bot.outline(c - Vector3i(2, 2, 0), 5, 5):
+		sim.finish_building(sim._add_building("wall", wall), first(sim))
+	sim.map.refresh()
+	check(blocked.call(), "nobody said that it is walled in: %s" % [sim.alerts()])
+
+
 func test_talk_is_in_the_chronicle_and_not_over_their_heads() -> void:
 	var sim := flat(2) # two people
 	var p := first(sim) # who starts

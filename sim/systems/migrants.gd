@@ -10,9 +10,9 @@ extends RefCounted
 ## In every function here `sim` is the game.
 
 ## Village size at which nobody new comes. Groups grow rarer on the way there. Unit: people.
-const FULL := 20
+const FULL := 32
 ## Village size up to which groups come as often as they ever will. Unit: people.
-const ROOMY := 12
+const ROOMY := 18
 ## Days a group waits for an answer. Unit: days.
 const WAIT := 2
 ## Most people in one group. Unit: people.

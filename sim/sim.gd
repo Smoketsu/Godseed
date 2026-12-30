@@ -1176,6 +1176,9 @@ func alerts() -> Array[String]:
 	var trapped := alive.filter(func(p: Person) -> bool: return not map.can_reach(p.cell, doorstep())) # cut off from the egg
 	if not trapped.is_empty():
 		out.append("%s can't get back to the egg" % _names(trapped))
+	var cut_off := buildings.values().filter(func(b: Building) -> bool: return b.built and not b.removing and (b.kind == "bed" or Data.buildings[b.kind].has("fuel")) and map.spot_beside(doorstep(), b.cell, true) == Vector3i.MAX) # fires and beds nobody can use
+	if trapped.is_empty() and not alive.is_empty() and not cut_off.is_empty():
+		out.append("Nobody can get to the %s. Something blocks the way in" % Data.buildings[cut_off[0].kind].name.to_lower())
 	var starving := alive.filter(func(p: Person) -> bool: return p.hunger < 0.05) # nothing in their belly
 	if not starving.is_empty():
 		out.append("%s: starving" % _names(starving))

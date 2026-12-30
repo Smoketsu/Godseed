@@ -2,16 +2,18 @@ extends RefCounted
 ## Tests of newcomers. `t` is the test runner, tests/run_tests.gd.
 
 
-## The scripted player lets people in while there is food for them, up to 13, and gives each a bed in the cabin of `bot`. `sim` is the game.
+## The scripted player lets people in while there is food for them, up to 24, and gives each a bed: five more in the cabin of `bot`, then a second cabin for eight, and a third. `sim` is the game.
 func play(sim: Sim, bot: Bot) -> void:
 	if not sim.state.migrants.group.is_empty():
 		var size: int = sim.residents().size() + sim.state.migrants.group.size() # people if they stay
 		var food := sim.stock("meal") * 0.6 + sim.stock("turnip") * 0.22 + sim.stock("berries") * 0.18 # days of food for one person
-		sim.command({"do": "newcomers", "welcome": size <= 13 and food > size * 2.0})
+		sim.command({"do": "newcomers", "welcome": size <= 24 and food > size * 2.0})
 	var beds := sim.buildings.values().filter(func(b: Building) -> bool: return b.kind == "bed").size() # planned or built
 	var want := mini(5, sim.residents().size() - 8) # beds beyond the first eight
-	if bot.shelter and sim.day > 1 and beds - 8 < want:
-		for step in [Vector3i(2, 1, 0), Vector3i(6, 1, 0), Vector3i(2, 5, 0), Vector3i(6, 5, 0), Vector3i(4, 1, 0)].slice(maxi(0, beds - 8), want):
+	if bot.shelter and sim.residents().size() > 10 + 8 * bot.annexes and bot.annexes < 2 and sim.season() < 2 and sim.stock("wood") > 60:
+		bot.annex(sim)
+	if bot.shelter and sim.day > 1 and beds - 8 - 8 * bot.annexes < want:
+		for step in [Vector3i(2, 1, 0), Vector3i(6, 1, 0), Vector3i(2, 5, 0), Vector3i(6, 5, 0), Vector3i(4, 1, 0)].slice(maxi(0, beds - 8 - 8 * bot.annexes), want):
 			sim.command({"do": "build", "kind": "bed", "cells": [bot.cabin + step]})
 
 
