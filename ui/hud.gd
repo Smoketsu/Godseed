@@ -490,7 +490,6 @@ func _show_lessons() -> void:
 		Look.label(_lessons, line, Art.EMBER, 14, 250)
 	var over := sim.god != null and finished.size() == steps.size() # nothing left to explain
 	_lessons_frame.visible = not (over and alerts.is_empty())
-	_lessons_frame.reset_size()
 	if over:
 		return
 	Look.label(_lessons, "Raising %s" % sim.god.name if sim.god else "The egg's first year", Art.GOLD, 15)
