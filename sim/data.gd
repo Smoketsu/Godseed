@@ -1,0 +1,25 @@
+class_name Data
+extends RefCounted
+## Loads the content files in res://data once. Content lives there so new items, buildings and events need no code.
+
+## Item kinds, key -> definition. Unit: none. Range: data/items.json. Changed by: editing that file.
+static var items: Dictionary = read("items")
+## Building kinds, key -> definition. Unit: none. Range: data/buildings.json. Changed by: editing that file.
+static var buildings: Dictionary = read("buildings")
+## Jobs, key -> name and description, in the order people try them. Unit: none. Range: data/jobs.json. Changed by: editing that file.
+static var jobs: Dictionary = read("jobs")
+## Founders, spare names and common lines. Unit: none. Range: data/people.json. Changed by: editing that file.
+static var people: Dictionary = read("people")
+## Event templates, key -> text and whether it enters the Chronicle. Unit: none. Range: data/events.json. Changed by: editing that file.
+static var events: Dictionary = read("events")
+## The egg's lessons in order. Unit: none. Range: data/lessons.json. Changed by: editing that file.
+static var lessons: Array = read("lessons")
+## Tuning variables, key -> start value, limits, unit and meaning. Unit: none. Range: data/tuning.json. Changed by: editing that file.
+static var tuning: Dictionary = read("tuning")
+
+
+## Reads res://data/`file`.json and returns its contents.
+static func read(file: String) -> Variant:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file)) # file contents
+	assert(parsed != null, "data/%s.json is missing or is not valid JSON" % file)
+	return parsed

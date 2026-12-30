@@ -1,0 +1,124 @@
+class_name Overlay
+extends Control
+## Things drawn over the world at screen size: names, speech, the tool preview, snow and rain.
+
+## Snowflakes or raindrops on screen in ordinary weather. Unit: drops.
+const DROPS := 130
+
+## World being labelled. Unit: none. Range: one. Changed by: set once by Main.
+var world: WorldView
+## True to show everyone's name. Unit: none. Range: true or false. Changed by: the Names key.
+var show_names: bool = true
+## Seconds of play shown, for falling snow. Unit: seconds. Range: 0 upward. Changed by: every frame.
+var _clock: float = 0.0
+
+
+## Lets clicks through to the world.
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+## Draws again every frame. `delta` is seconds since the last one.
+func _process(delta: float) -> void:
+	_clock += delta * minf(2.0, world.speed)
+	queue_redraw()
+
+
+## Draws weather, the tool preview, names and speech.
+func _draw() -> void:
+	if world.sim == null:
+		return
+	if world.layer >= 0:
+		_draw_weather()
+	_draw_tool()
+	var font := get_theme_default_font() # font for names
+	if world.to_screen(Vector2.RIGHT).x - world.to_screen(Vector2.ZERO).x >= 2.0:
+		_draw_counts(font)
+	for p in world.sim.living():
+		if p.cell.z != world.layer or not world.shown.has(p.id):
+			continue
+		var at := world.to_screen(world.shown[p.id] + Vector2(0, 9)) # just under their feet
+		var chosen: bool = p.id == world.selected # whether they are selected
+		if chosen:
+			draw_arc(world.to_screen(world.shown[p.id] + Vector2(0, 5)), 22, 0, TAU, 28, Art.GOLD, 2.0)
+			_draw_path(p)
+		if show_names or chosen:
+			_text(font, at + Vector2(0, 12), p.name, 13, Art.GOLD if chosen else Art.BONE)
+		if world.sim.tick < p.say_until:
+			_bubble(font, world.to_screen(world.shown[p.id] + Vector2(0, -16)), p.say)
+		elif chosen and not p.task.is_empty():
+			_text(font, world.to_screen(world.shown[p.id] + Vector2(0, -15)), p.task.label, 12, Art.BONE)
+
+
+## Writes how many pieces lie in each stack in view, in `font`.
+func _draw_counts(font: Font) -> void:
+	for item in world.sim.items.values():
+		var at := world.to_screen(Vector2(item.cell.x * 16 + 13, item.cell.y * 16 + 15)) # lower right of its tile
+		if item.cell.z == world.layer and item.count > 1 and Rect2(Vector2.ZERO, size).has_point(at):
+			_text(font, at, str(item.count), 11, Art.BONE)
+
+
+## Draws the way selected person `p` is walking.
+func _draw_path(p: Person) -> void:
+	var points := PackedVector2Array([world.to_screen(world.shown[p.id])]) # the line
+	for c in p.path:
+		if c.z != world.layer:
+			break
+		points.append(world.to_screen(WorldView.tile_middle(c)))
+	if points.size() > 1:
+		draw_polyline(points, Color(Art.GOLD, 0.35), 2.0)
+
+
+## Draws `text` centred at `at` (screen pixels) in `font` at `points` in `colour`, with a dark edge so it reads over anything.
+func _text(font: Font, at: Vector2, text: String, points: int, colour: Color) -> void:
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x # width on screen
+	var start := (at - Vector2(width / 2.0, 0)).round() # left end of the line
+	draw_string_outline(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, points, 5, Art.INK)
+	draw_string(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, points, colour)
+
+
+## Draws a speech bubble holding `text` in `font`, its tail at `at` (screen pixels).
+func _bubble(font: Font, at: Vector2, text: String) -> void:
+	var extent := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, 190, 13) # size of the words
+	var box := Rect2((at - Vector2(extent.x / 2.0 + 8, extent.y + 18)).round(), extent + Vector2(16, 10)) # the bubble
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-5, -9), at + Vector2(5, -9), at]), Art.BONE)
+	draw_rect(box, Art.BONE)
+	draw_multiline_string(font, box.position + Vector2(8, 5 + font.get_ascent(13)), text, HORIZONTAL_ALIGNMENT_LEFT, 190, 13, -1, Art.INK)
+
+
+## Shows which tiles the tool would affect, and the size of a dragged area.
+func _draw_tool() -> void:
+	if world.tool.is_empty():
+		return
+	var side := world.to_screen(Vector2(16, 0)).x - world.to_screen(Vector2.ZERO).x # tile size on screen
+	if world.tool.do == "big":
+		var c := world.mouse_tile() # tile under the mouse
+		draw_rect(Rect2(world.to_screen(Vector2(c.x - 2, c.y - 2) * 16), Vector2.ONE * side * 5), Color(Art.GOLD, 0.25))
+		return
+	var cells := world.drag_cells() # tiles covered
+	for c in cells:
+		var good := world.why_not(c) == "" # whether the tool works there
+		draw_rect(Rect2(world.to_screen(Vector2(c.x, c.y) * 16), Vector2.ONE * side), Color(Art.LEAF if good else Art.EMBER, 0.4))
+	if world.drag_from != Vector3i.MAX and cells.size() > 1:
+		var span: Vector3i = cells.back() - cells.front() # corner to corner
+		_text(get_theme_default_font(), get_local_mouse_position() + Vector2(0, -14), "%d × %d" % [absi(span.x) + 1, absi(span.y) + 1], 14, Art.BONE)
+
+
+## Draws snow in winter and light rain on some spring and autumn hours. Storms drive snow sideways.
+func _draw_weather() -> void:
+	var sim := world.sim # shorthand
+	var snow := sim.season() == 3 # snow or rain
+	var wet := sin(sim.day * 5.1 + sim.day_time * 7.0) > 0.72 and sim.season() in [0, 2] # whether it rains
+	if not snow and not wet:
+		return
+	var wind := 620.0 if sim.storm else (30.0 if snow else -60.0) # sideways speed in pixels per second
+	var fall := 240.0 if sim.storm else (45.0 if snow else 640.0) # downward speed in pixels per second
+	for k in DROPS * (4 if sim.storm else 1):
+		var spread := Vector2(absf(fmod(sin(k * 12.9898) * 43758.5, size.x + 40)), absf(fmod(sin(k * 78.233) * 43758.5, size.y + 40))) # where this one starts
+		var pace := 0.7 + (k % 7) * 0.1 # some fall faster
+		var at := Vector2(fposmod(spread.x + _clock * wind * pace, size.x + 40) - 20, fposmod(spread.y + _clock * fall * pace, size.y + 40) - 20) # where it is
+		if snow:
+			draw_rect(Rect2(at.round(), Vector2.ONE * (2 + k % 2)), Color(0.93, 0.95, 1.0, 0.65))
+		else:
+			draw_line(at, at + Vector2(-2, 12), Color(0.62, 0.74, 0.85, 0.35), 1.0)

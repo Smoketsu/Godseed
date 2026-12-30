@@ -1,0 +1,189 @@
+{
+ "founders": [
+  {
+   "name": "Iva",
+   "age_years": 29,
+   "hair": "b5533c",
+   "cloth": "4f8a8b",
+   "skin": "e8b796",
+   "style": 0,
+   "bio": "Carried the maps, and her brother when he was too tired to walk.",
+   "priorities": {
+    "build": 2,
+    "chop": 2
+   },
+   "lines": [
+    "Joren never tells me when he's cold.",
+    "I counted our steps for nine days. Then I stopped.",
+    "A roof first. Then we can argue."
+   ]
+  },
+  {
+   "name": "Joren",
+   "age_years": 19,
+   "hair": "8a4b32",
+   "cloth": "c28a3a",
+   "skin": "e8b796",
+   "style": 1,
+   "bio": "Iva's younger brother. Talks to the egg when he thinks nobody hears.",
+   "priorities": {
+    "tend": 2,
+    "haul": 2
+   },
+   "lines": [
+    "It knocked back. I knocked, and it knocked back.",
+    "Iva thinks I'm still ten.",
+    "Do you think it dreams?"
+   ]
+  },
+  {
+   "name": "Marrec",
+   "age_years": 58,
+   "hair": "c9c4b8",
+   "cloth": "6b5b7b",
+   "skin": "c98d6b",
+   "style": 2,
+   "bio": "Baked bread in a city that no longer has a name.",
+   "priorities": {
+    "cook": 2,
+    "farm": 2
+   },
+   "lines": [
+    "Salt. I would trade a boot for salt.",
+    "Everything's better hot. Even bad news.",
+    "My oven had a blue door."
+   ]
+  },
+  {
+   "name": "Sunniva",
+   "age_years": 34,
+   "hair": "e3c36b",
+   "cloth": "9c4a4a",
+   "skin": "f0c8a8",
+   "style": 0,
+   "bio": "Farmed ash for years and made it give. Hums while she works.",
+   "priorities": {
+    "farm": 2,
+    "clean": 2
+   },
+   "lines": [
+    "This soil's better than it looks. Most things are.",
+    "Winter isn't cruel. It's just early, always.",
+    "Turnips don't care about gods."
+   ]
+  },
+  {
+   "name": "Dov",
+   "age_years": 41,
+   "hair": "2b2430",
+   "cloth": "56724a",
+   "skin": "a86f4f",
+   "style": 3,
+   "bio": "Broke stone in the Husbandry's pits. Won't say how he left.",
+   "priorities": {
+    "mine": 2,
+    "build": 2
+   },
+   "lines": [
+    "Nobody owns this rock. I keep checking.",
+    "I don't sing. I'll listen, though.",
+    "Dig where it's quiet."
+   ]
+  },
+  {
+   "name": "Pell",
+   "age_years": 24,
+   "hair": "57412f",
+   "cloth": "b7a05a",
+   "skin": "8c5a3c",
+   "style": 1,
+   "bio": "A runner who never once arrived late, and never once stayed.",
+   "priorities": {
+    "haul": 2,
+    "chop": 2
+   },
+   "lines": [
+    "I could be at the lake and back before you've finished that.",
+    "I've not slept two nights in one place since I was twelve.",
+    "Where does this go? And this?"
+   ]
+  },
+  {
+   "name": "Oda",
+   "age_years": 67,
+   "hair": "e6e2da",
+   "cloth": "3f5e7f",
+   "skin": "d9a583",
+   "style": 2,
+   "bio": "Remembers her grandmother's stories of the war, and doubts most of them.",
+   "priorities": {
+    "tend": 2,
+    "clean": 2
+   },
+   "lines": [
+    "The old gods were loud. This one listens.",
+    "I'm not slow. I'm thorough.",
+    "Someone has to remember how the song goes."
+   ]
+  },
+  {
+   "name": "Tamsin",
+   "age_years": 37,
+   "hair": "1f1b24",
+   "cloth": "a5673f",
+   "skin": "6e4630",
+   "style": 0,
+   "bio": "Lost a village to a hard winter. Counts the woodpile twice.",
+   "priorities": {
+    "chop": 2,
+    "haul": 2
+   },
+   "lines": [
+    "That's three days of wood. It should be ten.",
+    "When the birds go quiet, get inside.",
+    "I've buried enough people for one life."
+   ]
+  }
+ ],
+ "spare_names": [
+  "Anselm",
+  "Bryn",
+  "Cato",
+  "Desta",
+  "Edda",
+  "Fenn",
+  "Gita",
+  "Hale",
+  "Isolde",
+  "Jun",
+  "Kester",
+  "Lior",
+  "Maud",
+  "Nils",
+  "Orla",
+  "Petra",
+  "Quill",
+  "Rook",
+  "Senna",
+  "Tov"
+ ],
+ "common_lines": {
+  "cold": [
+   "My hands won't close.",
+   "Is anyone else this cold?"
+  ],
+  "hungry": [
+   "I could eat the boots.",
+   "When did we last eat?"
+  ],
+  "tired": [
+   "Five minutes. Just five.",
+   "My legs have gone."
+  ],
+  "song": [
+   "♪ Low is the ember, long is the road ♪",
+   "♪ Hush now, the mountain is sleeping ♪",
+   "♪ Nine for the walkers, one for the shell ♪"
+  ]
+ }
+}

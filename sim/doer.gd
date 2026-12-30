@@ -1,0 +1,358 @@
+class_name Doer
+extends RefCounted
+## Carries out tasks one step at a time. Each step function returns RUNNING, DONE or FAILED.
+## In every function here `sim` is the game, `p` is the person, and `step` is the step: its name, then its details.
+
+## The step needs more ticks.
+const RUNNING := 0
+## The step is finished; go on to the next.
+const DONE := 1
+## The step can't be done; give the task up.
+const FAILED := 2
+## Seconds in one tick at normal speed. Unit: seconds.
+const TICK := 1.0 / Sim.TICKS_PER_SECOND
+## Seconds of work for each tile job, before mood and work_speed.
+const SECONDS := {"chop": 4.0, "mine": 5.0, "sow": 1.2, "harvest": 1.2, "pick": 3.0, "clean": 1.5}
+## Wood from one tree. Unit: pieces.
+const TREE_WOOD := 12
+
+
+## Moves `p`'s task in `sim` forward one tick.
+func run(sim: Sim, p: Person) -> void:
+	var step: Array = p.task.steps[p.task.at] # what to do now
+	var result: int = _walk(sim, p, step) if step[0] in ["go", "near"] else call("_do_" + step[0], sim, p, step) # how it went
+	if result == DONE:
+		p.task.at += 1
+		p.task.work = 0.0
+		if p.task.at >= p.task.steps.size():
+			stop(sim, p)
+			p.think_at = sim.tick + 1
+	elif result == FAILED:
+		stop(sim, p)
+		p.think_at = sim.tick + 10
+
+
+## Ends `p`'s task, finished or not: lets go of what it held and puts down what they carry.
+func stop(sim: Sim, p: Person) -> void:
+	if p.task.is_empty():
+		return
+	for key in p.task.held:
+		if sim.held.get(key, 0) == p.id:
+			sim.held.erase(key)
+	_release_items(sim, p)
+	if p.carry_count > 0:
+		_put_down(sim, p)
+	p.task = {}
+	p.path = []
+	p.move = 0.0
+
+
+## Gives back the pieces promised to `p`'s task.
+func _release_items(sim: Sim, p: Person) -> void:
+	for pair in p.task.promised:
+		if sim.items.has(pair[0]):
+			sim.items[pair[0]].reserved -= pair[1]
+	p.task.promised = []
+
+
+## Leaves whatever `p` carries on the ground here.
+func _put_down(sim: Sim, p: Person) -> void:
+	var count := p.carry_count # pieces to leave
+	p.carry_count = 0
+	sim.drop(p.carry_kind, count, p.cell, p.carry_fresh)
+	p.carry_kind = ""
+
+
+## Adds one tick of work by `p` and returns true once `seconds` of it are done. Mood, cold and tiredness change the pace.
+func _work(sim: Sim, p: Person, seconds: float) -> bool:
+	var pace: float = sim.tune.work_speed * lerpf(0.7, 1.15, p.mood / 100.0) # seconds of work done per second
+	if p.warmth < 0.3 or p.rest < 0.2 or p.hunger < 0.1:
+		pace *= 0.7
+	p.task.work += pace * TICK
+	return p.task.work >= seconds
+
+
+## Walks `p` to the tile in `step`; "near" stops beside it when it can't be stood on.
+func _walk(sim: Sim, p: Person, step: Array) -> int:
+	var goal: Vector3i = step[1] # where to go
+	if step[0] == "near":
+		if p.path.is_empty():
+			goal = sim.map.spot_beside(p.cell, goal, true)
+			if goal == Vector3i.MAX:
+				return FAILED
+		else:
+			goal = p.path.back()
+	if p.cell == goal:
+		p.path = []
+		p.move = 0.0
+		return DONE
+	if p.path.is_empty() or p.path.back() != goal:
+		p.path = sim.map.find_path(p.cell, goal)
+		if p.path.is_empty():
+			return FAILED
+	p.move += sim.tune.walk_speed * TICK
+	while not p.path.is_empty():
+		var next: Vector3i = p.path[0] # next tile
+		var length := minf(1.42, WorldMap.distance(p.cell, next)) if next.z == p.cell.z else 1.0 # how far it is
+		if p.move < length:
+			break
+		if not sim.map.can_stand(next):
+			p.path = []
+			p.move = 0.0
+			return RUNNING
+		p.move -= length
+		p.cell = next
+		p.path.pop_front()
+		var i := WorldMap.index(next) # tile stepped on
+		if sim.map.floor_at[i] or sim.map.room_of(i) >= 0:
+			sim.map.add_dirt(i, 0.012)
+	return RUNNING
+
+
+## Step ["take", item ID, pieces]: picks up from a stack underfoot.
+func _do_take(sim: Sim, p: Person, step: Array) -> int:
+	_release_items(sim, p)
+	var item: Item = sim.items.get(step[1]) # the stack
+	if item == null or item.cell != p.cell or item.count - item.reserved <= 0:
+		return FAILED
+	var amount := mini(step[2], item.count - item.reserved) # pieces taken
+	p.carry_kind = item.kind
+	p.carry_count = amount
+	p.carry_fresh = item.fresh
+	sim.remove_item(item, amount)
+	return DONE
+
+
+## Step ["put"]: puts down what they carry.
+func _do_put(sim: Sim, p: Person, _step: Array) -> int:
+	_put_down(sim, p)
+	return DONE
+
+
+## Step ["deliver", building ID]: adds what they carry to a plan, then carries any extra to another plan close by.
+func _do_deliver(sim: Sim, p: Person, step: Array) -> int:
+	var b: Building = sim.buildings.get(step[1]) # the plan
+	if b == null or b.built:
+		return FAILED
+	var amount := mini(p.carry_count, sim.missing(b).get(p.carry_kind, 0)) # pieces it can use
+	b.delivered[p.carry_kind] = b.delivered.get(p.carry_kind, 0) + amount
+	p.carry_count -= amount
+	sim.map.live.redraw[WorldMap.index(b.cell)] = true
+	if p.carry_count <= 0:
+		p.carry_kind = ""
+		return DONE
+	var best: Building = null # nearest other plan that needs the same thing
+	for other in sim.buildings.values():
+		if other.built or other == b or sim.held.has("d%d" % other.id) or not sim.missing(other).has(p.carry_kind):
+			continue
+		if WorldMap.distance(p.cell, other.cell) < (10.0 if best == null else WorldMap.distance(p.cell, best.cell)) and sim.map.spot_beside(p.cell, other.cell, true) != Vector3i.MAX:
+			best = other
+	if best:
+		sim.held["d%d" % best.id] = p.id
+		p.task.held.append("d%d" % best.id)
+		p.task.steps.append_array([["near", best.cell], ["deliver", best.id]])
+	return DONE
+
+
+## Step ["fuel", building ID]: puts the wood they carry on a fire.
+func _do_fuel(sim: Sim, p: Person, step: Array) -> int:
+	var b: Building = sim.buildings.get(step[1]) # the fire
+	if b == null:
+		return FAILED
+	b.fuel = minf(Data.buildings[b.kind].fuel, b.fuel + p.carry_count)
+	p.carry_count = 0
+	p.carry_kind = ""
+	return DONE
+
+
+## Step ["build", building ID]: works on a plan until it is finished.
+func _do_build(sim: Sim, p: Person, step: Array) -> int:
+	var b: Building = sim.buildings.get(step[1]) # the plan
+	if b == null or b.built or not sim.missing(b).is_empty():
+		return FAILED
+	if not _work(sim, p, Data.buildings[b.kind].work):
+		return RUNNING
+	sim.finish_building(b, p)
+	return DONE
+
+
+## Step ["remove", building ID]: takes a building down.
+func _do_remove(sim: Sim, p: Person, step: Array) -> int:
+	var b: Building = sim.buildings.get(step[1]) # the building
+	if b == null or not b.removing:
+		return FAILED
+	if not _work(sim, p, Data.buildings[b.kind].work * 0.5):
+		return RUNNING
+	sim.remove_building(b, p)
+	return DONE
+
+
+## Step ["chop", tile]: fells a tree.
+func _do_chop(sim: Sim, p: Person, step: Array) -> int:
+	var i := WorldMap.index(step[1]) # the tree's tile
+	if sim.map.feature[i] != WorldMap.Feature.TREE:
+		return FAILED
+	if not _work(sim, p, SECONDS.chop):
+		return RUNNING
+	sim.map.set_feature(i, WorldMap.Feature.NONE)
+	sim.map.set_mark(i, 0)
+	sim.map.refresh()
+	sim.drop("wood", TREE_WOOD, step[1])
+	return DONE
+
+
+## Step ["mine", tile]: digs out rock or earth, or salvages a ruin.
+func _do_mine(sim: Sim, p: Person, step: Array) -> int:
+	var i := WorldMap.index(step[1]) # the tile
+	var ruin: bool = sim.map.feature[i] == WorldMap.Feature.RUIN # true for salvage
+	if not ruin and sim.map.terrain[i] not in [WorldMap.Terrain.ROCK, WorldMap.Terrain.EARTH]:
+		return FAILED
+	var earth: bool = sim.map.terrain[i] == WorldMap.Terrain.EARTH and not ruin # earth is quicker and gives nothing
+	if not _work(sim, p, SECONDS.mine * (0.4 if earth else 1.0)):
+		return RUNNING
+	sim.map.set_mark(i, 0)
+	if ruin:
+		sim.map.set_feature(i, WorldMap.Feature.NONE)
+		sim.note("salvage", p)
+	else:
+		sim.map.set_terrain(i, WorldMap.Terrain.CAVE if step[1].z == -1 else WorldMap.Terrain.STONY)
+	sim.map.refresh()
+	if not earth:
+		sim.drop("stone", 2 if ruin else 6, step[1])
+	if ruin:
+		sim.drop("scrap", 3, step[1])
+	return DONE
+
+
+## Step ["sow", tile]: plants a field tile.
+func _do_sow(sim: Sim, p: Person, step: Array) -> int:
+	var i := WorldMap.index(step[1]) # the tile
+	if sim.map.feature[i] != WorldMap.Feature.NONE:
+		return FAILED
+	if not _work(sim, p, SECONDS.sow):
+		return RUNNING
+	sim.map.set_feature(i, WorldMap.Feature.CROP)
+	return DONE
+
+
+## Step ["harvest", tile]: pulls up a ripe crop.
+func _do_harvest(sim: Sim, p: Person, step: Array) -> int:
+	var i := WorldMap.index(step[1]) # the tile
+	if sim.map.feature[i] != WorldMap.Feature.CROP:
+		return FAILED
+	if not _work(sim, p, SECONDS.harvest):
+		return RUNNING
+	sim.map.set_feature(i, WorldMap.Feature.NONE)
+	sim.drop("turnip", int(sim.tune.crop_yield), step[1])
+	sim.note_first("harvest", p)
+	return DONE
+
+
+## Step ["pick", tile]: strips a berry bush, which grows back.
+func _do_pick(sim: Sim, p: Person, step: Array) -> int:
+	var i := WorldMap.index(step[1]) # the bush's tile
+	if sim.map.feature[i] != WorldMap.Feature.BUSH or sim.map.growth[i] < 1.0:
+		return FAILED
+	if not _work(sim, p, SECONDS.pick):
+		return RUNNING
+	sim.map.set_feature(i, WorldMap.Feature.BUSH, 0.0)
+	sim.drop("berries", 6, step[1])
+	return DONE
+
+
+## Step ["clean", tile]: sweeps a tile.
+func _do_clean(sim: Sim, p: Person, step: Array) -> int:
+	if not _work(sim, p, SECONDS.clean):
+		return RUNNING
+	sim.map.add_dirt(WorldMap.index(step[1]), -1.0)
+	return DONE
+
+
+## Step ["cook", building ID]: turns the raw food they carry into meals, five for every eight pieces.
+func _do_cook(sim: Sim, p: Person, step: Array) -> int:
+	var b: Building = sim.buildings.get(step[1]) # stove or campfire
+	if b == null or b.fuel <= 0.0:
+		return FAILED
+	if not _work(sim, p, 8.0 / Data.buildings[b.kind].cook):
+		return RUNNING
+	var meals := maxi(1, roundi(p.carry_count * 5.0 / 8.0)) # meals made
+	p.carry_count = meals
+	p.carry_kind = "meal"
+	p.carry_fresh = 1.0
+	sim.note("cooked", p, null, str(meals))
+	return DONE
+
+
+## Step ["eat", at a table]: eats what they carry.
+func _do_eat(sim: Sim, p: Person, step: Array) -> int:
+	if p.carry_count <= 0:
+		return FAILED
+	if not _work(sim, p, 2.5):
+		return RUNNING
+	p.hunger = minf(1.0, p.hunger + Data.items[p.carry_kind].food * p.carry_count)
+	if p.carry_kind == "meal":
+		if sim.tally.has("cooked"): # the meals they arrived with teach the egg nothing
+			sim.meals_eaten += p.carry_count
+		p.remember("food", "Ate a hot meal", 6, sim.tick + sim.ticks(0.6))
+	else:
+		p.remember("food", "Ate raw " + Data.items[p.carry_kind].name, -5, sim.tick + sim.ticks(0.6))
+	if step[1]:
+		p.remember("table", "Ate at a table", 3, sim.tick + sim.ticks(0.6))
+	p.carry_count = 0
+	p.carry_kind = ""
+	return DONE
+
+
+## Step ["sleep", bed ID or 0]: sleeps until rested, or until hunger or cold wakes them.
+func _do_sleep(sim: Sim, p: Person, step: Array) -> int:
+	var bed: Building = sim.buildings.get(step[1]) # their bed, or null on the ground
+	p.rest = minf(1.0, p.rest + sim.tune.sleep_per_day / sim.day_ticks() * (1.0 if bed else 0.7))
+	var rested := p.rest >= 1.0 or (p.rest > 0.8 and not sim.is_night()) # ready to get up
+	if not rested and p.hunger > 0.04 and (p.warmth > 0.12 or sim.temp_at(p.cell) > sim.tune.comfort_temp - 4.0):
+		return RUNNING
+	p.remember("sleep", "Slept in a bed" if bed else "Slept on the ground", 4 if bed else -5, sim.tick + sim.ticks(0.8))
+	if sim.temp_at(p.cell) < 2.0:
+		p.remember("coldbed", "Slept in the cold", -7, sim.tick + sim.ticks(0.8))
+	if sim.egg.lessons.has("songs") and sim.tally.get("dream", 0) == 0 and not sim.is_night():
+		_dream(sim)
+	return DONE
+
+
+## Everyone wakes from the same dream, once, after the first songs.
+func _dream(sim: Sim) -> void:
+	for p in sim.living():
+		p.remember("dream", "Dreamed what the egg dreamed", 7, sim.tick + sim.ticks(1.5))
+	sim.note("dream")
+
+
+## Step ["warm"]: stays until warm again, or gives up if this place doesn't help.
+func _do_warm(sim: Sim, p: Person, _step: Array) -> int:
+	p.task.work += TICK
+	if p.warmth > 0.8 or p.hunger < 0.1 or (p.task.work > 4.0 and sim.temp_at(p.cell) <= sim.tune.comfort_temp):
+		return DONE
+	return RUNNING
+
+
+## Step ["gather"]: sits by the fire until the evening ends or, by day, until they have had company.
+func _do_gather(sim: Sim, p: Person, _step: Array) -> int:
+	p.task.work += TICK
+	if p.id in sim.singers:
+		return RUNNING
+	if sim.is_evening():
+		return DONE if p.hunger < 0.3 and p.task.work > 3.0 else RUNNING
+	return DONE if p.company > 0.6 or p.task.work > 12.0 else RUNNING
+
+
+## Step ["tend"]: sits with the egg, warming it and keeping it company.
+func _do_tend(sim: Sim, p: Person, _step: Array) -> int:
+	p.task.work += TICK
+	var share: float = sim.tune.egg_tend_rate / sim.day_ticks() # warmth and company given this tick
+	sim.egg.warmth = minf(1.0, sim.egg.warmth + share)
+	sim.egg.attention = minf(1.0, sim.egg.attention + share * 1.5)
+	return DONE if p.task.work > 10.0 or (sim.egg.warmth > 0.95 and sim.egg.attention > 0.95) else RUNNING
+
+
+## Step ["wait", seconds]: stands still.
+func _do_wait(_sim: Sim, p: Person, step: Array) -> int:
+	p.task.work += TICK
+	return DONE if p.task.work >= step[1] else RUNNING

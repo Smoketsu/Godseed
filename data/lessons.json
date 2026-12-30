@@ -1,0 +1,26 @@
+[
+ {
+  "id": "night",
+  "title": "First night",
+  "goal": "Keep a fire burning beside the egg after dark",
+  "help": "Build a campfire within four tiles of the egg. Mark trees to be chopped so there is wood to burn."
+ },
+ {
+  "id": "meals",
+  "title": "First meals",
+  "goal": "Cook, and eat eight meals",
+  "help": "Lay out a field on brown soil, mark berry bushes to be picked, and keep someone cooking. A stove cooks faster than a campfire."
+ },
+ {
+  "id": "songs",
+  "title": "First songs",
+  "goal": "Three people sing together",
+  "help": "People gather at a campfire in the evening. Keep one lit and somebody will start."
+ },
+ {
+  "id": "winter",
+  "title": "First winter",
+  "goal": "Bring people and the egg through to spring",
+  "help": "Close people in with walls and a door, heat the room, and store food where it stays cold."
+ }
+]

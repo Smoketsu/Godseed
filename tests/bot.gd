@@ -1,0 +1,93 @@
+class_name Bot
+extends RefCounted
+## A scripted player. It gives the same commands a sensible person would, so tests can play whole years.
+
+## Top-left tile of the cabin. Unit: tiles. Range: inside the map, or Vector3i.MAX before it is chosen. Changed by: open().
+var cabin := Vector3i.MAX
+## Cabin width and height, walls included. Unit: tiles. Range: fixed. Changed by: never.
+var size := Vector2i(9, 7)
+## False for a player who never builds walls or beds. Unit: none. Range: true or false. Changed by: tests.
+var shelter: bool = true
+
+
+## Tiles of a filled rectangle at `at`, `w` by `h`.
+static func area(at: Vector3i, w: int, h: int) -> Array:
+	var out: Array = [] # the tiles
+	for y in h:
+		for x in w:
+			out.append(at + Vector3i(x, y, 0))
+	return out
+
+
+## Tiles around the edge of a rectangle at `at`, `w` by `h`.
+static func outline(at: Vector3i, w: int, h: int) -> Array:
+	return area(at, w, h).filter(func(c: Vector3i) -> bool: return c.x == at.x or c.y == at.y or c.x == at.x + w - 1 or c.y == at.y + h - 1)
+
+
+## The `count` ground tiles nearest the egg in `sim` that hold `feature`.
+static func nearest(sim: Sim, feature: int, count: int) -> Array:
+	var found: Array = [] # tiles holding it
+	for i in range(WorldMap.AREA, WorldMap.AREA * 2):
+		if sim.map.feature[i] == feature and sim.map.mark[i] == 0:
+			found.append(WorldMap.cell_of(i))
+	found.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return WorldMap.distance(a, sim.egg.cell) < WorldMap.distance(b, sim.egg.cell))
+	return found.slice(0, count)
+
+
+## Top-left tile of the clear `w` by `h` space nearest the egg in `sim` that passes `test` (tile -> bool).
+static func clear_space(sim: Sim, w: int, h: int, test: Callable) -> Vector3i:
+	return sim.map.nearest_where(sim.egg.cell, 30, func(at: Vector3i) -> bool: return area(at, w, h).all(test))
+
+
+## First orders of the game in `sim`: fire, stores, wood, berries, a field and a cabin.
+func open(sim: Sim) -> void:
+	var free := func(c: Vector3i) -> bool: return sim.why_not_build("wall", c) == "" and sim.map.zone[WorldMap.index(c)] == 0 and sim.map.feature[WorldMap.index(c)] != WorldMap.Feature.TREE and WorldMap.distance(c, sim.egg.cell) > 3.0 # usable tile
+	sim.command({"do": "build", "kind": "campfire", "cells": [sim.egg.cell + Vector3i(0, 3, 0)]})
+	cabin = clear_space(sim, size.x, size.y, free)
+	var door := cabin + Vector3i(4, size.y - 1, 0) # gap in the south wall
+	if shelter:
+		sim.command({"do": "build", "kind": "wall", "cells": outline(cabin, size.x, size.y).filter(func(c: Vector3i) -> bool: return c != door)})
+		sim.command({"do": "build", "kind": "door", "cells": [door]})
+	sim.command({"do": "build", "kind": "campfire", "cells": [cabin + Vector3i(4, 3, 0)]})
+	sim.command({"do": "zone", "zone": WorldMap.Zone.STORE, "cells": area(clear_space(sim, 6, 5, free), 6, 5)})
+	var soil := func(c: Vector3i) -> bool: return free.call(c) and sim.map.terrain[WorldMap.index(c)] == WorldMap.Terrain.SOIL # good field tile
+	for k in 3:
+		var field := clear_space(sim, 4, 5, soil) # one field
+		if field != Vector3i.MAX:
+			sim.command({"do": "zone", "zone": WorldMap.Zone.FIELD, "cells": area(field, 4, 5)})
+	sim.command({"do": "mark", "mark": WorldMap.Mark.CHOP, "cells": nearest(sim, WorldMap.Feature.TREE, 16)})
+	sim.command({"do": "mark", "mark": WorldMap.Mark.PICK, "cells": nearest(sim, WorldMap.Feature.BUSH, 25)})
+
+
+## Orders for each new day in `sim`: furniture, a stove, and more wood when the pile is low.
+func morning(sim: Sim) -> void:
+	if sim.day == 1 and shelter:
+		var beds: Array = [] # one bed each along the north and south walls
+		for x in [1, 3, 5, 7]:
+			beds.append(cabin + Vector3i(x, 1, 0))
+			beds.append(cabin + Vector3i(x, 5, 0))
+		sim.command({"do": "build", "kind": "bed", "cells": beds})
+		sim.command({"do": "mark", "mark": WorldMap.Mark.MINE, "cells": nearest(sim, WorldMap.Feature.RUIN, 10)})
+	if sim.day == 2:
+		sim.command({"do": "build", "kind": "table", "cells": [cabin + Vector3i(7, 3, 0)]})
+		sim.command({"do": "build", "kind": "stove", "cells": [cabin + Vector3i(1, 3, 0)]})
+		sim.command({"do": "meals", "count": 40})
+	var standing := sim.map.mark_cells(WorldMap.Mark.CHOP).size() * Doer.TREE_WOOD # wood already asked for
+	var want := 150 if sim.season() < 2 else 260 # wood to have in store
+	if sim.stock("wood") + standing < want:
+		sim.command({"do": "mark", "mark": WorldMap.Mark.CHOP, "cells": nearest(sim, WorldMap.Feature.TREE, ceili((want - sim.stock("wood") - standing) / 12.0))})
+
+
+## Plays `sim` until day `until`. `watch` (sim -> void) is called once each slow update.
+func play(sim: Sim, until: int, watch: Callable = Callable()) -> void:
+	var day := -1 # last day orders were given
+	while sim.day < until:
+		if sim.day != day:
+			if day < 0:
+				open(sim)
+			else:
+				morning(sim)
+			day = sim.day
+		sim.step()
+		if watch.is_valid() and sim.tick % Sim.SLOW == 0:
+			watch.call(sim)

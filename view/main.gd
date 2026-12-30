@@ -1,0 +1,191 @@
+class_name Main
+extends Node
+## Runs the game: turns real time into equal simulation ticks, passes commands on, and handles saves, reports and replays.
+
+## Most time spent on simulation in one frame, so the picture keeps moving on a slow computer. Unit: microseconds.
+const BUDGET := 14000
+## Name of the save made each morning and on quitting.
+const AUTOSAVE := "Autosave"
+## Name of the save that keeps a game you left for another one.
+const PREVIOUS := "Previous game"
+
+## The game being played. Unit: none. Range: one. Changed by: play().
+var sim: Sim
+## The world on screen. Unit: none. Range: one. Changed by: never.
+var world := WorldView.new()
+## The menus around it. Unit: none. Range: one. Changed by: never.
+var hud := Hud.new()
+## The larger windows. Unit: none. Range: one. Changed by: never.
+var windows := Windows.new()
+## Ticks owed to the simulation. Unit: ticks. Range: 0 upward. Changed by: real time and speed.
+var owed: float = 0.0
+## Speed now. Unit: multiplier. Range: 0 (paused), 1, 3 or 6. Changed by: set_speed().
+var speed: int = 0
+## Speed to go back to after a pause. Unit: multiplier. Range: 1, 3 or 6. Changed by: set_speed().
+var last_speed: int = 1
+## Report being replayed. Unit: none. Range: one, or null in ordinary play. Changed by: _replay().
+var replay: Reports.Replay
+## Day of the last checkpoint. Unit: days. Range: 0 upward. Changed by: _morning().
+var checked_day: int = -1
+
+
+## Builds the screen, then continues the newest autosave or starts a new game.
+func _ready() -> void:
+	get_tree().auto_accept_quit = false
+	add_child(world)
+	var labels := CanvasLayer.new() # names and weather sit between world and menus
+	labels.layer = 1
+	add_child(labels)
+	var overlay := Overlay.new() # draws them
+	overlay.world = world
+	overlay.theme = Look.theme()
+	labels.add_child(overlay)
+	hud.world = world
+	windows.world = world
+	add_child(hud)
+	add_child(windows)
+	world.commanded.connect(give)
+	hud.commanded.connect(give)
+	windows.commanded.connect(give)
+	hud.speed_chosen.connect(set_speed)
+	hud.window_asked.connect(windows.open)
+	windows.asked.connect(_do)
+	var saved := Reports.load_game(AUTOSAVE) # game to continue
+	play(saved if saved else Sim.start(randi() % 1000000))
+	hud.tell("Welcome back. The game is paused." if saved else "Eight people, one egg. Press Space to begin.")
+
+
+## Shows and runs game `game`, paused.
+func play(game: Sim) -> void:
+	sim = game
+	replay = null
+	windows.replaying = false
+	owed = 0.0
+	checked_day = sim.day
+	Reports.checkpoint(sim)
+	world.show_game(sim)
+	hud.picked = {}
+	hud.show_people()
+	hud.skip_news()
+	set_speed(0)
+
+
+## Sets the speed to `value`; -1 switches between paused and the last speed.
+func set_speed(value: int) -> void:
+	speed = value if value >= 0 else (last_speed if speed == 0 else 0)
+	if speed > 0:
+		last_speed = speed
+	world.speed = float(speed)
+	hud.show_speed(speed)
+
+
+## Passes the player's command `order` to the simulation. Replays take no commands.
+func give(order: Dictionary) -> void:
+	if replay:
+		hud.tell("This is a replay. It becomes yours when it ends.")
+		return
+	sim.command(order)
+
+
+## Runs as many ticks as `delta` seconds call for at the current speed.
+func _process(delta: float) -> void:
+	owed += delta * speed * Sim.TICKS_PER_SECOND
+	var began := Time.get_ticks_usec() # when this frame's work began
+	while owed >= 1.0:
+		owed -= 1.0
+		_tick()
+		if Time.get_ticks_usec() - began > BUDGET:
+			owed = minf(owed, 1.0) # too slow to keep up: run slower instead of falling behind
+			break
+
+
+## Runs one tick of the game or replay, and notices mornings and the end of the first year.
+func _tick() -> void:
+	if replay:
+		replay.step()
+		if replay.finished():
+			var same := replay.sim.fingerprint() == replay.end_print # whether it ended as it did before
+			play(replay.sim)
+			hud.tell("The replay matches the report exactly. You can play on from here." if same else "The replay ended differently. The game's rules have probably changed since the report.")
+		return
+	sim.step()
+	if sim.day != checked_day:
+		_morning()
+
+
+## Autosaves and starts a new stretch for reports. Shows the summary after the first winter.
+func _morning() -> void:
+	checked_day = sim.day
+	Reports.checkpoint(sim)
+	if not Reports.save_game(sim, AUTOSAVE):
+		hud.tell("The autosave failed. Is the disk full?")
+	if sim.day == Sim.DAYS_PER_YEAR and not sim.living().is_empty():
+		set_speed(0)
+		if windows.current != "year":
+			windows.open("year")
+
+
+## Does what a window asked for: `what` is the request and `value` its name, seed, folder or note.
+func _do(what: String, value: String) -> void:
+	match what:
+		"new":
+			_keep(PREVIOUS)
+			play(Sim.start(int(value) if value.is_valid_int() else (hash(value) if value else randi() % 1000000)))
+			hud.tell("World %d. Press Space to begin." % sim.world_seed)
+		"save":
+			hud.tell("Saved as %s" % value if Reports.save_game(sim, value) else "The save failed. Is the disk full?")
+		"load":
+			var loaded := Reports.load_game(value) # the saved game
+			if loaded:
+				_keep(PREVIOUS)
+				play(loaded)
+				hud.tell("Loaded %s. Press Space to go on." % value)
+			else:
+				hud.tell("That save is damaged or from a newer version.")
+		"replay":
+			_keep(PREVIOUS)
+			_replay(value)
+		"report":
+			_report(value)
+		"quit":
+			_quit()
+
+
+## Saves the game being played as `name`, unless it is a replay.
+func _keep(name: String) -> void:
+	if replay == null and not sim.living().is_empty():
+		Reports.save_game(sim, name)
+
+
+## Plays the report in folder `name` from its checkpoint.
+func _replay(name: String) -> void:
+	var report := Reports.open(Reports.REPORTS.path_join(name)) # the report
+	var again := Reports.Replay.new(report) if not report.is_empty() else null # its replay
+	if again == null or again.sim == null:
+		hud.tell("That report is damaged or from a newer version.")
+		return
+	play(again.sim)
+	replay = again
+	windows.replaying = true
+	set_speed(1)
+	hud.tell("Replaying: " + report.note.left(80))
+
+
+## Saves a report with `note` and a picture taken without the report window in it.
+func _report(note: String) -> void:
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var folder := Reports.write(sim, note, get_viewport().get_texture().get_image()) # where it went
+	hud.tell("Report saved in " + ProjectSettings.globalize_path(folder) if folder else "The report could not be saved. Is the disk full?")
+
+
+## Saves before the window closes. `what` is any engine notice.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_quit()
+
+
+## Autosaves and leaves.
+func _quit() -> void:
+	_keep(AUTOSAVE)
+	get_tree().quit()

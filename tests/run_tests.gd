@@ -1,0 +1,373 @@
+extends SceneTree
+## Automatic tests of the rules. Run them all from the project folder with:
+##   godot --headless --script tests/run_tests.gd
+## Add  -- name  to run only tests whose name contains that word. The exit code is the number of failures.
+
+## Failed checks so far. Unit: checks. Range: 0 upward. Changed by: check().
+var failures: int = 0
+## Name of the running test. Unit: none. Range: any test method. Changed by: _initialize().
+var current: String = ""
+
+
+## Runs every method whose name starts with "test_".
+func _initialize() -> void:
+	var only := OS.get_cmdline_user_args() # words that choose tests; empty runs all
+	for method in get_method_list():
+		if not method.name.begins_with("test_") or not (only.is_empty() or Array(only).any(func(word: String) -> bool: return word in method.name)):
+			continue
+		current = method.name
+		var before := failures # failures before this test
+		var began := Time.get_ticks_msec() # when it started
+		call(current)
+		print("%s  %s  (%.1f s)" % ["ok  " if failures == before else "FAIL", current, (Time.get_ticks_msec() - began) / 1000.0])
+	print("%d failed" % failures)
+	quit(failures)
+
+
+## Counts a failure and prints `message` unless `passed`.
+func check(passed: bool, message: String) -> void:
+	if not passed:
+		failures += 1
+		print("      %s: %s" % [current, message])
+
+
+## A small quiet world: flat grass, `count` people, no starting goods and mild weather.
+func flat(count: int = 1) -> Sim:
+	var sim := Sim.start(1, count) # the world
+	for i in range(WorldMap.AREA, WorldMap.AREA * 2):
+		sim.map.terrain[i] = WorldMap.Terrain.GRASS
+		sim.map.feature[i] = 0
+	sim.items.clear()
+	sim.map.item_at.fill(0)
+	sim.map.rebuild()
+	for key in ["spring_temp", "summer_temp", "autumn_temp", "winter_temp"]:
+		sim.tune[key] = 18.0
+	return sim
+
+
+## Steps `sim` up to `most` times and returns true as soon as `done` (-> bool) is true.
+func until(sim: Sim, most: int, done: Callable) -> bool:
+	for k in most:
+		sim.step()
+		if done.call():
+			return true
+	return false
+
+
+## The first person in `sim`.
+func first(sim: Sim) -> Person:
+	return sim.people.values()[0]
+
+
+## A tile `x`, `y` steps from the egg on layer `z`.
+func at(x: int, y: int, z: int = 0) -> Vector3i:
+	return Vector3i(MapMaker.EGG.x + x, MapMaker.EGG.y + y, z)
+
+
+func test_ids_are_unique() -> void:
+	var sim := Sim.start(3) # a new game
+	var seen := {} # IDs found
+	for group in [sim.people, sim.items, sim.buildings]:
+		for id in group:
+			check(not seen.has(id) and id == group[id].id, "ID %d is used twice or doesn't match" % id)
+			seen[id] = true
+	check(sim.people.size() == 8, "eight people should start")
+
+
+func test_every_start_is_playable() -> void:
+	for seed_value in range(1, 21):
+		var sim := Sim.start(seed_value) # one start
+		for p in sim.living():
+			check(sim.map.can_reach(p.cell, sim.doorstep()), "seed %d: %s starts cut off" % [seed_value, p.name])
+		var trees := Bot.nearest(sim, WorldMap.Feature.TREE, 20).filter(func(c: Vector3i) -> bool: return sim.map.spot_beside(sim.doorstep(), c) != Vector3i.MAX) # trees in reach
+		check(trees.size() >= 5, "seed %d: only %d of the nearest 20 trees can be reached" % [seed_value, trees.size()])
+
+
+func test_same_seed_and_commands_give_same_result() -> void:
+	var prints: Array = [] # one fingerprint from each run
+	for run in 2:
+		var sim := Sim.start(11) # the same game twice
+		Bot.new().play(sim, 2)
+		prints.append(sim.fingerprint())
+	check(prints[0] == prints[1], "two runs differ")
+
+
+func test_save_and_load_continue_identically() -> void:
+	var sim := Sim.start(5) # the original game
+	Bot.new().play(sim, 2)
+	var bytes := var_to_bytes(sim.snapshot()) # what a save file holds
+	var loaded := Sim.restore(bytes_to_var(bytes)) # the loaded copy
+	check(loaded.fingerprint() == sim.fingerprint(), "the loaded game differs at once")
+	for k in 2500:
+		sim.step()
+		loaded.step()
+	check(loaded.fingerprint() == sim.fingerprint(), "the loaded game drifts apart later")
+
+
+func test_newer_save_is_refused() -> void:
+	var data := Sim.start(1).snapshot() # a save
+	data.version = Sim.SAVE_VERSION + 1
+	check(Sim.restore(data) == null, "a save from a newer version was opened")
+
+
+func test_random_streams_are_separate() -> void:
+	var a := Sim.start(4) # one game
+	var b := Sim.start(4) # the same game
+	for k in 50:
+		a.rng("social").randf()
+	check(a.rng("weather").randi() == b.rng("weather").randi(), "using one stream changed another")
+
+
+func test_nobody_starves_beside_food() -> void:
+	var sim := flat(8) # eight people with plenty
+	sim.drop("turnip", 400, at(4, 4))
+	for k in int(sim.day_ticks() * 3):
+		sim.step()
+		if sim.stock("turnip") > 20:
+			for p in sim.living():
+				check(p.hunger > 0.0, "%s went hungry with food nearby" % p.name)
+		if failures:
+			return
+	check(sim.living().size() == 8, "someone died")
+
+
+func test_no_food_kills_and_leaves_a_grave() -> void:
+	var sim := flat(2) # two people with nothing
+	for p in sim.living():
+		p.hunger = 0.0
+	check(until(sim, int(sim.day_ticks() * 3), func() -> bool: return sim.living().is_empty()), "nobody died without food")
+	check(sim.tally.get("death", 0) == 2, "deaths were not recorded")
+	check(sim.buildings.values().filter(func(b: Building) -> bool: return b.kind == "grave").size() == 2, "graves are missing")
+	check(sim.egg.feeling == "grief", "the egg did not notice")
+
+
+func test_building_finishes_and_uses_materials() -> void:
+	var sim := flat() # one person
+	sim.drop("wood", 10, at(4, 4))
+	sim.command({"do": "build", "kind": "wall", "cells": [at(6, 6), at(7, 6)]})
+	check(until(sim, 1500, func() -> bool: return sim.map.sealed[WorldMap.index(at(6, 6))] == 1 and sim.map.sealed[WorldMap.index(at(7, 6))] == 1), "the walls were never built")
+	check(sim.stock("wood") == 4, "10 wood less two walls should leave 4, not %d" % sim.stock("wood"))
+	check(not sim.map.can_stand(at(6, 6)), "people can walk through the wall")
+
+
+func test_all_eight_jobs_finish() -> void:
+	var sim := flat(8) # everyone
+	var map := sim.map # shorthand
+	sim.drop("wood", 120, at(4, 4))
+	sim.drop("turnip", 60, at(5, 4))
+	map.set_feature(WorldMap.index(at(8, 0)), WorldMap.Feature.TREE)
+	map.set_feature(WorldMap.index(at(-8, 0)), WorldMap.Feature.RUIN)
+	map.set_terrain(WorldMap.index(at(-9, 3)), WorldMap.Terrain.ROCK)
+	map.set_feature(WorldMap.index(at(9, 5)), WorldMap.Feature.BUSH, 1.0)
+	map.refresh()
+	sim.egg.warmth = 0.3
+	sim.command({"do": "mark", "mark": WorldMap.Mark.CHOP, "cells": [at(8, 0)]})
+	sim.command({"do": "mark", "mark": WorldMap.Mark.MINE, "cells": [at(-8, 0), at(-9, 3)]})
+	sim.command({"do": "mark", "mark": WorldMap.Mark.PICK, "cells": [at(9, 5)]})
+	sim.command({"do": "zone", "zone": WorldMap.Zone.FIELD, "cells": Bot.area(at(4, 8), 3, 2)})
+	sim.command({"do": "zone", "zone": WorldMap.Zone.STORE, "cells": Bot.area(at(-6, 6), 3, 3)})
+	sim.command({"do": "zone", "zone": WorldMap.Zone.CLEAN, "cells": [at(0, 6)]})
+	map.dirt[WorldMap.index(at(0, 6))] = 1.0
+	sim.command({"do": "build", "kind": "campfire", "cells": [at(0, 4)]})
+	var done := func() -> bool: return map.feature[WorldMap.index(at(8, 0))] == 0 and map.feature[WorldMap.index(at(-8, 0))] == 0 and map.terrain[WorldMap.index(at(-9, 3))] == WorldMap.Terrain.STONY and map.growth[WorldMap.index(at(9, 5))] < 0.5 and sim.tally.has("harvest_first") and sim.tally.has("cooked") and map.dirt[WorldMap.index(at(0, 6))] < 0.4 and map.item_at[WorldMap.index(at(-5, 6))] > 0 and sim.egg.warmth > 0.7 # all eight have been done
+	check(until(sim, int(sim.day_ticks() * 6), done), "a job was never finished: %s" % [sim.tally])
+
+
+func test_priority_zero_is_never_done() -> void:
+	var sim := flat() # one person
+	sim.map.set_feature(WorldMap.index(at(8, 0)), WorldMap.Feature.TREE)
+	sim.command({"do": "mark", "mark": WorldMap.Mark.CHOP, "cells": [at(8, 0)]})
+	sim.command({"do": "priority", "person": first(sim).id, "job": "chop", "level": 0})
+	check(not until(sim, 800, func() -> bool: return sim.stock("wood") > 0), "they chopped with the job turned off")
+	sim.command({"do": "priority", "person": first(sim).id, "job": "chop", "level": 1})
+	check(until(sim, 800, func() -> bool: return sim.stock("wood") > 0), "they never chopped with the job turned on")
+
+
+func test_direct_order_comes_first() -> void:
+	var sim := flat() # one person
+	sim.map.set_feature(WorldMap.index(at(8, 0)), WorldMap.Feature.TREE)
+	sim.command({"do": "priority", "person": first(sim).id, "job": "chop", "level": 0})
+	sim.command({"do": "order", "person": first(sim).id, "cell": at(8, 0)})
+	check(first(sim).task.get("job", "") == "chop", "the order was not taken up at once")
+	check(until(sim, 300, func() -> bool: return sim.stock("wood") > 0), "the order was not finished")
+
+
+func test_reservations_are_returned() -> void:
+	var sim := Sim.start(9) # a busy game
+	Bot.new().play(sim, 1)
+	for p in sim.living():
+		sim._doer.stop(sim, p)
+	check(sim.held.is_empty(), "things are still held: %s" % [sim.held])
+	for item in sim.items.values():
+		check(item.reserved == 0, "%d %s are still promised" % [item.reserved, item.kind])
+		check(sim.map.item_at[WorldMap.index(item.cell)] == item.id, "a stack of %s is lost" % item.kind)
+
+
+func test_rooms_keep_warmth() -> void:
+	var sim := flat() # one person
+	for key in ["spring_temp", "summer_temp"]:
+		sim.tune[key] = -10.0
+	for c in Bot.outline(at(4, 4), 6, 6):
+		sim.finish_building(sim._add_building("wall" if c != at(6, 9) else "door", c), first(sim))
+	var fire := sim._add_building("campfire", at(6, 6)) # inside
+	sim.finish_building(fire, first(sim))
+	fire.fuel = 24
+	for k in 300:
+		sim.step()
+	check(sim.temp_at(at(5, 5)) > 10.0, "the room is %.0f degrees" % sim.temp_at(at(5, 5)))
+	check(sim.temp_at(at(20, 20)) < 0.0, "it is warm outdoors")
+	check(sim.temp_at(at(5, 5)) > sim.temp_at(at(3, 5)) + 10.0, "the wall makes no difference")
+	sim.remove_building(sim.buildings[sim.map.building_at[WorldMap.index(at(4, 6))]])
+	sim.map.refresh()
+	check(sim.map.room_of(WorldMap.index(at(5, 5))) == -1, "it still counts as a room with a hole in the wall")
+
+
+func test_walled_in_people_get_out() -> void:
+	var sim := flat() # one person
+	for c in Bot.outline(first(sim).cell - Vector3i(2, 2, 0), 5, 5):
+		sim.finish_building(sim._add_building("wall", c), first(sim))
+	sim.map.refresh()
+	check(not sim.map.can_reach(first(sim).cell, sim.doorstep()), "the walls don't close")
+	check(until(sim, 600, func() -> bool: return sim.map.can_reach(first(sim).cell, sim.doorstep())), "they stayed shut in")
+
+
+func test_layers_connect_by_stairs() -> void:
+	var sim := flat() # one person
+	sim.drop("wood", 60, at(4, 4))
+	sim.command({"do": "build", "kind": "wall", "cells": [at(9, 6)]})
+	sim.command({"do": "build", "kind": "stairs_down", "cells": [at(6, 6)]})
+	sim.command({"do": "build", "kind": "stairs_up", "cells": [at(8, 6)]})
+	check(until(sim, 1500, func() -> bool: return sim.map.stairs.size() == 2), "the stairs were never built")
+	check(sim.map.can_reach(first(sim).cell, at(6, 6, -1)) and sim.map.can_reach(first(sim).cell, at(8, 6, 1)), "the other layers can't be reached")
+	sim.command({"do": "mark", "mark": WorldMap.Mark.MINE, "cells": [at(6, 7, -1), at(6, 8, -1)]})
+	sim.command({"do": "build", "kind": "floor", "cells": [at(8, 7, 1)]})
+	check(until(sim, 1500, func() -> bool: return sim.map.can_stand(at(6, 8, -1)) and sim.map.can_stand(at(8, 7, 1))), "nobody worked on the other layers")
+	var path := sim.map.find_path(at(6, 8, -1), at(8, 7, 1)) # from below to above
+	check(not path.is_empty() and path.back() == at(8, 7, 1), "no path from below to above")
+	sim.command({"do": "order", "person": first(sim).id, "cell": at(6, 8, -1)})
+	check(until(sim, 300, func() -> bool: return first(sim).cell == at(6, 8, -1)), "they didn't walk down")
+
+
+func test_house_sized_paths_need_five_tiles() -> void:
+	var sim := flat() # an open field
+	check(not sim.map.find_big_path(Vector2i(60, 30), Vector2i(60, 70)).is_empty(), "no way across open ground")
+	for x in WorldMap.SIZE:
+		if x < 58 or x > 61:
+			sim.map.set_terrain(WorldMap.index(Vector3i(x, 50, 0)), WorldMap.Terrain.ROCK)
+	sim.map.refresh()
+	check(sim.map.find_big_path(Vector2i(60, 30), Vector2i(60, 70)).is_empty(), "it fitted through a gap of four")
+	check(not sim.map.find_path(Vector3i(60, 30, 0), Vector3i(60, 70, 0)).is_empty(), "people should fit through")
+	sim.map.set_terrain(WorldMap.index(Vector3i(62, 50, 0)), WorldMap.Terrain.GRASS)
+	sim.map.refresh()
+	check(not sim.map.find_big_path(Vector2i(60, 30), Vector2i(60, 70)).is_empty(), "it didn't fit through a gap of five")
+
+
+func test_cold_keeps_food_and_warmth_spoils_it() -> void:
+	var sim := flat() # one person
+	for p in sim.living():
+		p.priorities = {}
+	sim.drop("meal", 5, at(20, 20))
+	sim.map.set_terrain(WorldMap.index(at(20, 20, -1)), WorldMap.Terrain.CAVE)
+	sim.map.refresh()
+	sim.drop("meal", 5, at(20, 20, -1))
+	for k in int(sim.day_ticks() * 0.6):
+		sim.step()
+		first(sim).hunger = 1.0
+	var warm: Item = sim.items.values()[0] # left on the ground
+	var cool: Item = sim.items.values()[1] # left in the cellar
+	check(cool.fresh > warm.fresh + 0.1, "the cellar didn't help: %.2f and %.2f" % [cool.fresh, warm.fresh])
+
+
+func test_egg_reacts() -> void:
+	var sim := flat(4) # some people
+	sim.egg.warmth = 0.21
+	for key in ["spring_temp", "summer_temp"]:
+		sim.tune[key] = 0.0
+	for p in sim.living():
+		p.priorities = {}
+	check(until(sim, 800, func() -> bool: return sim.egg.cold), "it never felt the cold")
+	check(sim.mood_parts(first(sim)).any(func(part: Array) -> bool: return part[0] == "The egg is cold"), "nobody minds")
+	sim.command({"do": "priority", "person": first(sim).id, "job": "tend", "level": 1})
+	check(until(sim, 1500, func() -> bool: return sim.egg.warmth > 0.5), "tending didn't warm it")
+
+
+func test_news_spreads_by_talking() -> void:
+	var sim := flat(3) # some people
+	var p: Person = sim.living()[0] # the witness
+	var q: Person = sim.living()[1] # someone who wasn't there
+	q.cell = at(30, 30)
+	var event := sim.note("break", p) # something worth telling
+	check(p.id in event.saw and q.id not in event.saw, "witnesses are wrong")
+	sim._chat(p, q)
+	check(q.id in event.heard, "the news didn't spread")
+
+
+func test_tuning_changes_the_rules() -> void:
+	var sim := flat() # one person
+	sim.command({"do": "tune", "name": "hunger_per_day", "value": 99.0})
+	check(sim.tune.hunger_per_day == Data.tuning.hunger_per_day.max, "the value was not kept inside its limits")
+	var before := first(sim).hunger # hunger before
+	sim.step()
+	check(absf(before - first(sim).hunger - sim.tune.hunger_per_day / sim.day_ticks()) < 0.00001, "hunger doesn't follow the tuning value")
+	sim.command({"do": "tune", "name": "year_minutes", "value": 40})
+	check(is_equal_approx(sim.day_ticks(), 3000.0), "a 40 minute year should have 3000 ticks a day")
+
+
+func test_report_replays_exactly() -> void:
+	var sim := Sim.start(21) # a game being played
+	Bot.new().play(sim, 1)
+	Reports.checkpoint(sim)
+	var start := sim.tick # when the checkpoint was made
+	for k in 900:
+		if k == 200:
+			sim.command({"do": "tune", "name": "walk_speed", "value": 6.0})
+		if k == 400:
+			sim.command({"do": "order", "person": first(sim).id, "cell": at(3, 6)})
+		sim.step()
+	var folder := Reports.write(sim, "It felt \"slow\" here.\nTest note", null) # the saved report
+	var report := Reports.open(folder) # read back
+	check(report.note == "It felt \"slow\" here.\nTest note", "the note changed")
+	check(report.start.tick == start, "the replay starts at the wrong time")
+	var replay := Reports.Replay.new(report) # plays it again
+	while not replay.finished():
+		replay.step()
+	check(replay.sim.fingerprint() == sim.fingerprint(), "the replay ended differently")
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	DirAccess.remove_absolute(folder)
+
+
+func test_a_careful_player_survives_the_year() -> void:
+	var alive: Array = [] # survivors in each game
+	for seed_value in [1, 2, 3]:
+		var sim := Sim.start(seed_value) # one whole year
+		Bot.new().play(sim, Sim.DAYS_PER_YEAR)
+		sim.step()
+		alive.append(sim.living().size())
+		check(sim.living().size() >= 7, "seed %d: only %d of 8 lived" % [seed_value, sim.living().size()])
+		check(sim.egg.lessons.size() == 4, "seed %d: the egg learned only %s" % [seed_value, sim.egg.lessons.keys()])
+
+
+func test_winter_without_walls_is_dangerous() -> void:
+	var lost := 0 # deaths over three games
+	for seed_value in [1, 2, 3]:
+		var sim := Sim.start(seed_value) # a year with food and fires but no walls
+		var bot := Bot.new() # the player
+		bot.shelter = false
+		bot.play(sim, Sim.DAYS_PER_YEAR)
+		check(sim.tally.get("storm_near", 0) == 1, "nobody was warned of the storm")
+		lost += 8 - sim.living().size()
+	check(lost >= 6, "only %d of 24 died, so walls hardly matter" % lost)
+
+
+func test_doing_nothing_goes_badly() -> void:
+	var sim := Sim.start(1) # a year without a player
+	while sim.day < Sim.DAYS_PER_YEAR and not sim.living().is_empty():
+		sim.step()
+	check(sim.living().size() < 8, "everyone survived with no help at all, so winter isn't hard")
+
+
+func test_every_variable_is_documented() -> void:
+	var problems := DocCheck.problems() # undocumented things
+	for line in problems:
+		check(false, line)

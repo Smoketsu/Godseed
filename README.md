@@ -1,0 +1,66 @@
+# Godseed
+
+Half colony sim, half creature-raising sim. This is **Milestone 1, the first colony**: eight refugees settle beside an egg, and you keep them alive through one year.
+
+## Play it
+
+1. Install [Godot 4.8](https://godotengine.org/download) (the standard version, not .NET).
+2. In Godot's project list choose **Import**, pick `project.godot` in this folder, then press **F5**.
+
+You start paused with 100 wood and about a day of food. A good first morning: a campfire within four tiles of the egg, some trees marked to chop, a storage zone, berry bushes marked to pick and a field on brown soil. Then a closed room with a door before winter. The first storm can kill people who have no walls.
+
+| Control | What it does |
+|---|---|
+| Space, 1, 2, 3 | Pause; normal, 3× and 6× speed |
+| WASD or arrows, middle drag, wheel | Move and zoom |
+| Tab | Next layer: below, ground, above |
+| Left click | Select a person, the egg or a tile |
+| Right click with someone selected | Order them to do whatever suits that tile, now |
+| B, Z, M | Build, zones, marks. Drag for walls, floors, zones and marks |
+| X, C | Take down buildings; clear plans, zones and marks |
+| P, H | Work priorities; the Chronicle |
+| **F1** | **Tuning panel**: change the rules while you play |
+| **F2** | **Report**: save this moment with a note |
+| Esc | Put the tool away; menu with save, load and replays |
+
+The game autosaves every morning and when you quit.
+
+## Reports
+
+A report is a folder holding `report.txt` (your note, everyone's state, tuning changes, commands and events), `screen.png` and `replay.godseed`. The replay starts at that morning's checkpoint and repeats every command, so it ends in exactly the same state; the game says so if it doesn't. Replay one from the Esc menu. "Open reports folder" in the F2 window shows where they are. To send one, zip its folder.
+
+## How the code is laid out
+
+| Folder | Holds |
+|---|---|
+| `sim/` | The rules. Knows nothing about graphics and can run without a window |
+| `view/` | Drawing, camera and mouse, and `main.gd`, which turns real time into ticks |
+| `ui/` | Menus and windows |
+| `data/` | Content: items, buildings, jobs, people, events, lessons and tuning values |
+| `tests/` | Automatic tests, a scripted player and a speed test |
+| `tools/make_art.py` | Draws all the pixel art from one palette ([reference sheet](docs/art_reference.png)) |
+| `docs/VARIABLES.md` | Every variable: meaning, unit, range and what changes it |
+
+Everything the player does goes through `Sim.command()`. That is what makes saves, reports and replays exact.
+
+## Tests
+
+Open the project in Godot once first, so it can import the art. Then, from this folder:
+
+```
+godot --headless --script tests/run_tests.gd            # every rule, about 20 seconds
+godot --headless --script tests/run_tests.gd -- egg     # only tests with "egg" in the name
+godot --headless --script tests/bench.gd -- 50          # speed with 50 people
+godot --headless --script tests/write_docs.gd           # rewrite docs/VARIABLES.md
+```
+
+One test fails if any variable has no explanation.
+
+## Where the design document left room
+
+- **Health** is one number, `condition`, until body parts arrive in Milestone 3. People can die of hunger or cold.
+- **The "First injury" lesson** is left out, because injuries and the hand are. The other four lessons are in.
+- **Trees block people** as well as the house-sized god, so forests must be cut to pass.
+- **The house-sized map** checks for five clear tiles around each tile. F1 has a stand-in the size of the grown god to test your roads with. It is only drawn, and changes nothing in the game.
+- **Finished floors** can't be taken up yet.
+- There is no sound yet.

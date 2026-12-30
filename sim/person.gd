@@ -1,0 +1,75 @@
+class_name Person
+extends SimRecord
+## One resident: their needs, their mind and what they are doing.
+
+## Permanent ID. Unit: none. Range: 1 upward. Changed by: set once, never reused.
+var id: int = 0
+## Given name. Unit: none. Range: any text. Changed by: set once.
+var name: String = ""
+## One line about their past. Unit: none. Range: any text. Changed by: set once.
+var bio: String = ""
+## Age. Unit: years. Range: 0 to 100. Changed by: nothing in Milestone 1, which leaves ageing out.
+var age_years: int = 30
+## Look: hair, cloth and skin colours as hex text, and style, the hair shape number. Unit: none. Range: style 0 to 3. Changed by: set once.
+var look: Dictionary = {}
+## Things only this person says. Unit: none. Range: any lines. Changed by: set once.
+var lines: Array = []
+## How closely they are simulated. Unit: none. Range: "full", "simple" or "record"; the first game uses only "full". Changed by: nothing yet.
+var detail: String = "full"
+## False once they have died. Unit: none. Range: true or false. Changed by: condition reaching 0.
+var alive: bool = true
+## Map they are on. Unit: map ID. Range: 0, the only map so far. Changed by: nothing yet.
+var map_id: int = 0
+## Tile and layer (z is -1 below, 0 ground, 1 above). Unit: tiles. Range: inside the map. Changed by: walking, stairs.
+var cell: Vector3i = Vector3i.ZERO
+## Tiles still to walk, nearest first. Unit: tiles. Range: any length. Changed by: path-finding, walking.
+var path: Array = []
+## Distance walked toward the next tile. Unit: tiles. Range: 0 to 1.42. Changed by: walk_speed.
+var move: float = 0.0
+## Food in the belly; 1 is full. Unit: need points. Range: 0 to 1. Changed by: hunger_per_day, eating.
+var hunger: float = 1.0
+## How rested they are; 1 is fresh. Unit: need points. Range: 0 to 1. Changed by: rest_per_day, sleeping.
+var rest: float = 1.0
+## How warm they are; 1 is comfortable. Unit: need points. Range: 0 to 1. Changed by: air temperature, fires, rooms.
+var warmth: float = 1.0
+## How much company they have had; 1 is plenty. Unit: need points. Range: 0 to 1. Changed by: company_per_day, being near others.
+var company: float = 1.0
+## Overall state of mind. Unit: points. Range: 0 to 100. Changed by: needs, memories, the egg.
+var mood: float = 50.0
+## Overall health of the body. Milestone 3 replaces it with part_health. Unit: share. Range: 0 (dead) to 1. Changed by: starving, freezing, recovery.
+var condition: float = 1.0
+## Recent memories that move mood: key, text, value (mood points) and until (tick). Unit: see each field. Range: value -30 to 30. Changed by: events; each fades when its time is up.
+var memories: Array = []
+## How they feel about others, person ID -> opinion. Unit: points. Range: -100 to 100. Changed by: talking and singing together.
+var opinion: Dictionary = {}
+## Work priorities, job key -> level. Unit: none. Range: 1 (first) to 4 (last), 0 for never. Changed by: the Work panel.
+var priorities: Dictionary = {}
+## What they are doing: job, label, steps, at (current step), work (seconds done), held and promised things, ordered. Empty when idle. Unit: see each field. Range: see Brain.task. Changed by: Brain, Doer, orders.
+var task: Dictionary = {}
+## Kind of item in their hands. Unit: none. Range: "" or a key of data/items.json. Changed by: picking up, putting down.
+var carry_kind: String = ""
+## Pieces in their hands. Unit: pieces. Range: 0 to 20. Changed by: picking up, putting down.
+var carry_count: int = 0
+## Freshness of carried food. Unit: share. Range: 0 to 1. Changed by: the stack it came from.
+var carry_fresh: float = 1.0
+## Tick at which they next look for something to do. Unit: ticks. Range: 0 upward. Changed by: finishing or failing a task.
+var think_at: int = 0
+## Tick until which they refuse work after a breakdown. Unit: ticks. Range: 0 upward. Changed by: very low mood.
+var break_until: int = 0
+## Words in their speech bubble. Unit: none. Range: any text. Changed by: talking, singing, urgent needs.
+var say: String = ""
+## Tick at which the speech bubble closes. Unit: ticks. Range: 0 upward. Changed by: speaking.
+var say_until: int = 0
+
+
+## The bed or ground, meal or cold: remembers `text` with key `key`, worth `value` mood points, until tick `until`.
+## A memory with the same key is replaced, so repeats never pile up.
+func remember(key: String, text: String, value: float, until: int) -> void:
+	memories = memories.filter(func(m: Dictionary) -> bool: return m.key != key)
+	memories.append({"key": key, "text": text, "value": value, "until": until})
+
+
+## Opens a speech bubble with `text` until tick `until`.
+func speak(text: String, until: int) -> void:
+	say = text
+	say_until = until

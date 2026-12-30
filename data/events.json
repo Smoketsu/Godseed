@@ -1,0 +1,130 @@
+{
+ "arrive": {
+  "text": "Eight people stopped walking beside an egg in a crater.",
+  "notable": true
+ },
+ "season": {
+  "text": "{what} came.",
+  "notable": true
+ },
+ "built": {
+  "text": "{who} finished a {what}.",
+  "notable": false
+ },
+ "built_first": {
+  "text": "{who} built the first {what}.",
+  "notable": true
+ },
+ "removed": {
+  "text": "{who} took down a {what}.",
+  "notable": false
+ },
+ "cooked": {
+  "text": "{who} cooked {what} meals.",
+  "notable": false
+ },
+ "harvest": {
+  "text": "{who} brought in turnips.",
+  "notable": false
+ },
+ "harvest_first": {
+  "text": "{who} pulled up the first turnips.",
+  "notable": true
+ },
+ "salvage": {
+  "text": "{who} salvaged a ruin.",
+  "notable": false
+ },
+ "wall_in": {
+  "text": "{who} was walled in, and started taking a wall down to get out.",
+  "notable": true
+ },
+ "hungry": {
+  "text": "{who} has run out of food in their belly.",
+  "notable": true
+ },
+ "freezing": {
+  "text": "{who} is freezing.",
+  "notable": true
+ },
+ "spoiled": {
+  "text": "Some {what} went bad.",
+  "notable": false
+ },
+ "break": {
+  "text": "{who} walked away from work to be alone.",
+  "notable": true
+ },
+ "death": {
+  "text": "{who} died of {what}. {left} left behind.",
+  "notable": true
+ },
+ "song": {
+  "text": "{who} started a song, and others joined in.",
+  "notable": true
+ },
+ "chat": {
+  "text": "{who} talked with {whom}.",
+  "notable": false
+ },
+ "dream": {
+  "text": "Everyone who sang woke from the same dream.",
+  "notable": true
+ },
+ "storm": {
+  "text": "A storm came down from the husks.",
+  "notable": true
+ },
+ "storm_end": {
+  "text": "The storm blew itself out.",
+  "notable": true
+ },
+ "egg_cold": {
+  "text": "The egg has gone cold and quiet.",
+  "notable": true
+ },
+ "egg_warm": {
+  "text": "The egg is warm again. Its heartbeat is steady.",
+  "notable": true
+ },
+ "egg_grief": {
+  "text": "The egg went dark for {whom}.",
+  "notable": true
+ },
+ "egg_night": {
+  "text": "The egg grew warm. If you stand close, you can hear a slow heartbeat.",
+  "notable": true
+ },
+ "egg_meals": {
+  "text": "A shadow turned over inside the shell, toward the smell of cooking.",
+  "notable": true
+ },
+ "egg_songs": {
+  "text": "The egg glowed in time with the singing.",
+  "notable": true
+ },
+ "egg_crack": {
+  "text": "A crack ran across the shell, and light came out of it.",
+  "notable": true
+ },
+ "egg_still": {
+  "text": "Winter ended, and the egg did not stir. It is still alive.",
+  "notable": true
+ },
+ "year": {
+  "text": "A year had passed at the crater. {what} of the eight were there to see it.",
+  "notable": true
+ },
+ "frost": {
+  "text": "Frost killed the crops still in the ground.",
+  "notable": true
+ },
+ "all_dead": {
+  "text": "Nobody is left. The egg waits in the ash for someone else.",
+  "notable": true
+ },
+ "storm_near": {
+  "text": "The birds have gone quiet. A storm is close.",
+  "notable": true
+ }
+}

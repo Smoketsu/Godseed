@@ -1,0 +1,277 @@
+class_name Windows
+extends CanvasLayer
+## The larger windows: work, Chronicle, tuning, report, menu and the end of the year. Only one is open at a time.
+
+## The player gave a command to the simulation.
+signal commanded(order: Dictionary)
+## The player asked for something Main does: "new" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note) or "quit".
+signal asked(what: String, value: String)
+## A window opened or closed.
+signal toggled(open: bool)
+
+## World in view. Unit: none. Range: one. Changed by: set once by Main.
+var world: WorldView
+## Name of the open window. Unit: none. Range: "" for none, "work", "chronicle", "tuning", "report", "menu" or "year". Changed by: open(), close().
+var current: String = ""
+## True while a report is being replayed. Unit: none. Range: true or false. Changed by: Main.
+var replaying: bool = false
+
+## Full-screen parent of the window. Unit: none. Range: one. Changed by: never.
+var _root := Control.new()
+## Frame of the open window. Unit: none. Range: one, or null when closed. Changed by: open(), close().
+var _frame: PanelContainer
+## Words typed in the report window, kept if it is closed by mistake. Unit: none. Range: any text. Changed by: typing, sending.
+var _note: String = ""
+
+
+## Prepares an empty layer above the rest of the interface.
+func _ready() -> void:
+	layer = 3
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.theme = Look.theme()
+	_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_root)
+
+
+## Opens window `name`, or closes it if it is already open.
+func open(name: String) -> void:
+	var same := current == name # whether to close instead
+	close()
+	if same:
+		return
+	current = name
+	_frame = PanelContainer.new()
+	_root.add_child(_frame)
+	var inside := VBoxContainer.new() # the window's contents
+	_frame.add_child(inside)
+	var top := Look.row(inside) # title and close button
+	var title := Look.label(top, {"work": "Work", "chronicle": "The Chronicle", "tuning": "Tuning", "report": "Report this moment", "menu": "Godseed", "year": "A year at the crater"}[name], Art.GOLD, 20) # window title
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	Look.button(top, "Close", close, "Esc")
+	call("_fill_" + name, inside)
+	var side := Control.PRESET_CENTER_RIGHT if name == "tuning" else Control.PRESET_CENTER # tuning stays aside so the game can be watched
+	_frame.set_anchors_and_offsets_preset(side, Control.PRESET_MODE_MINSIZE, 8)
+	_frame.grow_horizontal = Control.GROW_DIRECTION_BEGIN if name == "tuning" else Control.GROW_DIRECTION_BOTH
+	_frame.grow_vertical = Control.GROW_DIRECTION_BOTH
+	toggled.emit(true)
+
+
+## Closes the open window, if any.
+func close() -> void:
+	if current == "":
+		return
+	current = ""
+	_frame.queue_free()
+	_frame = null
+	toggled.emit(false)
+
+
+## Closes the window on Esc. `event` is any key press that a text box didn't use.
+func _input(event: InputEvent) -> void:
+	if current != "" and event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
+		close()
+		get_viewport().set_input_as_handled()
+
+
+## Adds a scrolling area to `parent`, `wide` by `high` pixels, and returns the column inside it.
+func _scroll(parent: Node, wide: int, high: int) -> VBoxContainer:
+	var area := ScrollContainer.new() # the scrolling area
+	area.custom_minimum_size = Vector2(wide, high)
+	area.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	parent.add_child(area)
+	var out := VBoxContainer.new() # what scrolls
+	out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	area.add_child(out)
+	return out
+
+
+## Fills `inside` with the work grid: one row for each person, one column for each job.
+func _fill_work(inside: VBoxContainer) -> void:
+	Look.label(inside, "1 is done first and 4 last. Click to change, right-click to go back. A dash means never.", Art.SLATE, 13)
+	var grid := GridContainer.new() # the table
+	grid.columns = Data.jobs.size() + 1
+	_scroll(inside, 660, 400).add_child(grid)
+	Look.label(grid, "")
+	for job in Data.jobs:
+		var head := Look.label(grid, Data.jobs[job].name, Art.GOLD, 13) # column title
+		head.tooltip_text = Data.jobs[job].desc
+		head.mouse_filter = Control.MOUSE_FILTER_PASS
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for p in world.sim.living():
+		Look.label(grid, p.name).custom_minimum_size.x = 100
+		for job in Data.jobs:
+			var cell := Button.new() # one priority
+			cell.custom_minimum_size = Vector2(60, 34)
+			cell.tooltip_text = "%s: %s" % [p.name, Data.jobs[job].desc]
+			cell.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT
+			_show_level(cell, p.priorities[job])
+			cell.gui_input.connect(func(event: InputEvent) -> void:
+				if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+					_change_level(cell, p, job, 1 if event.button_index == MOUSE_BUTTON_LEFT else -1)
+				elif event.is_action_pressed("ui_accept"):
+					_change_level(cell, p, job, 1))
+			grid.add_child(cell)
+	var line := Look.row(inside) # meal target
+	Look.label(line, "Keep this many meals in store:")
+	var count := SpinBox.new() # the number
+	count.max_value = 200
+	count.step = 4
+	count.value = world.sim.meal_target
+	count.value_changed.connect(func(value: float) -> void: commanded.emit({"do": "meals", "count": int(value)}))
+	line.add_child(count)
+
+
+## Moves person `p`'s priority for `job` by `way` (1 or -1) and shows it on button `cell`.
+func _change_level(cell: Button, p: Person, job: String, way: int) -> void:
+	commanded.emit({"do": "priority", "person": p.id, "job": job, "level": posmod(p.priorities[job] + way, 5)})
+	_show_level(cell, p.priorities[job])
+
+
+## Shows priority `level` on button `cell`.
+func _show_level(cell: Button, level: int) -> void:
+	cell.text = "–" if level == 0 else str(level)
+	cell.add_theme_color_override("font_color", [Art.SLATE, Art.LEAF, Art.GOLD, Art.BONE, Art.SLATE][level])
+
+
+## Fills `inside` with everything notable that has happened, newest first.
+func _fill_chronicle(inside: VBoxContainer) -> void:
+	var list := _scroll(inside, 600, 440) # the entries
+	var sim := world.sim # shorthand
+	var day := -1 # day of the entry above
+	for k in range(sim.events.size() - 1, -1, -1):
+		var event: Dictionary = sim.events[k] # one event
+		if not event.notable:
+			continue
+		if event.day != day:
+			day = event.day
+			@warning_ignore("integer_division")
+			Look.label(list, "Year %d, %s, day %d" % [day / Sim.DAYS_PER_YEAR + 1, Sim.SEASONS[day % Sim.DAYS_PER_YEAR / 2].to_lower(), day % 2 + 1], Art.GOLD, 13)
+		var knows: Array = event.heard.filter(func(id: int) -> bool: return sim.people.has(id)).map(func(id: int) -> String: return sim.people[id].name) # who heard of it later
+		Look.label(list, event.text + ("" if knows.is_empty() else "  (%s heard about it later.)" % ", ".join(knows)), Art.BONE, 14, 570)
+
+
+## Fills `inside` with a slider for every tuning variable.
+func _fill_tuning(inside: VBoxContainer) -> void:
+	Look.label(inside, "Changes work at once and are saved with the game. Rest the mouse on a name to see what it does.", Art.SLATE, 12, 400)
+	var list := _scroll(inside, 420, 430) # the sliders
+	var group := "" # group of the slider above
+	for key in Data.tuning:
+		var info: Dictionary = Data.tuning[key] # one tuning variable
+		if info.group != group:
+			group = info.group
+			Look.label(list, group, Art.GOLD, 15)
+		_tuning_row(list, key, info)
+	var line := Look.row(inside) # buttons below
+	Look.button(line, "Reset all", func() -> void:
+		for key in Data.tuning:
+			commanded.emit({"do": "tune", "name": key, "value": float(Data.tuning[key].value)})
+		open("tuning")
+		open("tuning"), "Go back to every start value")
+	Look.button(line, "House-sized god test", func() -> void:
+		world.big = {}
+		world.set_layer(0)
+		world.set_tool({"do": "big"})
+		close(), "Click the ground to place a stand-in as big as the grown god, then click to walk it around. It shows which roads are wide enough and isn't part of the game.")
+
+
+## Adds a slider for tuning variable `key`, described by `info`, to `list`.
+func _tuning_row(list: VBoxContainer, key: String, info: Dictionary) -> void:
+	var line := Look.row(list) # name, slider and value
+	var name_label := Look.label(line, key, Art.BONE, 13) # variable name
+	name_label.custom_minimum_size.x = 130
+	name_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	name_label.tooltip_text = "%s\nUnit: %s. Range: %s to %s. Start: %s." % [info.meaning, info.unit, info.min, info.max, info.value]
+	var slider := HSlider.new() # the slider
+	slider.min_value = info.min
+	slider.max_value = info.max
+	slider.step = info.step
+	slider.value = world.sim.tune[key]
+	slider.custom_minimum_size.x = 190
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.tooltip_text = name_label.tooltip_text
+	line.add_child(slider)
+	var value_label := Look.label(line, "", Art.BONE, 13) # current value
+	var show_value := func() -> void: # writes the value, gold when changed
+		value_label.text = String.num(world.sim.tune[key], 2)
+		value_label.add_theme_color_override("font_color", Art.BONE if is_equal_approx(world.sim.tune[key], info.value) else Art.GOLD)
+	show_value.call()
+	slider.value_changed.connect(func(value: float) -> void:
+		commanded.emit({"do": "tune", "name": key, "value": value})
+		show_value.call())
+
+
+## Fills `inside` with a box for the report's note.
+func _fill_report(inside: VBoxContainer) -> void:
+	Look.label(inside, "Saves the game, the last day of events and commands, and a picture, so this moment can be played again exactly.", Art.SLATE, 13, 460)
+	var box := TextEdit.new() # the note
+	box.custom_minimum_size = Vector2(460, 130)
+	box.placeholder_text = "What happened, and what did you expect or feel?"
+	box.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	box.text = _note
+	box.text_changed.connect(func() -> void: _note = box.text)
+	inside.add_child(box)
+	var line := Look.row(inside) # buttons
+	Look.button(line, "Save report", func() -> void:
+		var note := _note # the words to save
+		_note = ""
+		close()
+		asked.emit("report", note))
+	Look.button(line, "Open reports folder", func() -> void:
+		DirAccess.make_dir_recursive_absolute(Reports.REPORTS)
+		OS.shell_show_in_file_manager(ProjectSettings.globalize_path(Reports.REPORTS)))
+	box.grab_focus.call_deferred()
+
+
+## Fills `inside` with saving, loading, replays and new games.
+func _fill_menu(inside: VBoxContainer) -> void:
+	var line := Look.row(inside) # save
+	var save_name := LineEdit.new() # name of the save
+	save_name.custom_minimum_size.x = 250
+	save_name.text = "Year %d day %d" % [floori(world.sim.day / float(Sim.DAYS_PER_YEAR)) + 1, world.sim.day % Sim.DAYS_PER_YEAR + 1]
+	line.add_child(save_name)
+	Look.button(line, "Save", func() -> void:
+		asked.emit("save", save_name.text)
+		close(), "A save with the same name is replaced").disabled = replaying
+	line = Look.row(inside)
+	var seed_box := LineEdit.new() # seed of the new world
+	seed_box.custom_minimum_size.x = 250
+	seed_box.placeholder_text = "Seed (leave empty for a random world)"
+	line.add_child(seed_box)
+	Look.button(line, "New game", func() -> void:
+		close()
+		asked.emit("new", seed_box.text), "The current game is kept as \"Previous game\"")
+	var list := _scroll(inside, 440, 280) # saves and reports
+	Look.label(list, "Load a game", Art.GOLD, 15)
+	for save in Reports.save_names():
+		Look.button(list, save, func() -> void:
+			close()
+			asked.emit("load", save)).alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if Reports.save_names().is_empty():
+		Look.label(list, "No saved games yet.", Art.SLATE)
+	Look.label(list, "Replay a report", Art.GOLD, 15)
+	for report in Reports.report_names():
+		Look.button(list, report, func() -> void:
+			close()
+			asked.emit("replay", report), "Plays up to a day before the report, exactly as it went").alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if Reports.report_names().is_empty():
+		Look.label(list, "No reports yet. Press F2 to make one.", Art.SLATE)
+	Look.button(inside, "Quit", func() -> void: asked.emit("quit", ""), "The game is autosaved first")
+
+
+## Fills `inside` with how the first year went.
+func _fill_year(inside: VBoxContainer) -> void:
+	var sim := world.sim # shorthand
+	var alive := sim.living().size() # how many lived
+	Look.label(inside, "The snow is going. %d of %d people are here to see it." % [alive, sim.people.size()], Art.BONE, 15, 480)
+	Look.label(inside, "A crack runs down the shell. Something is looking out." if sim.egg.lessons.has("winter") else "The egg has not stirred. It was too cold this winter, but it is still alive.", Art.GOLD, 15, 480)
+	var faces := Look.row(inside) # everyone, living and dead
+	for p in sim.people.values().slice(0, 10):
+		var column := VBoxContainer.new() # one person
+		faces.add_child(column)
+		column.add_child(Portrait.new(p, 2.0))
+		column.modulate = Color.WHITE if p.alive else Color(0.45, 0.45, 0.6)
+		Look.label(column, p.name, Art.BONE, 12)
+	Look.label(inside, "%d meals eaten, %d songs sung, %d ruins salvaged." % [sim.meals_eaten, sim.tally.get("song", 0), sim.tally.get("salvage", 0)], Art.SLATE, 13)
+	Look.label(inside, "The hatchling arrives with the next build. You can keep playing this settlement for as long as you like.", Art.SLATE, 13, 480)
+	Look.button(inside, "Begin another year", close)

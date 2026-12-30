@@ -1,0 +1,137 @@
+class_name Reports
+extends RefCounted
+## Saves, and reports that can replay the moments before they were made. Everything goes in the user folder.
+
+## Folder for saved games.
+const SAVES := "user://saves"
+## Folder for reports. Each report gets a folder of its own.
+const REPORTS := "user://reports"
+## Ending of save files.
+const ENDING := ".godseed"
+
+## Game state at the last checkpoint. The game makes one each morning, so a report can replay up to a day. Unit: none. Range: a snapshot, or empty. Changed by: checkpoint().
+static var _start: Dictionary = {}
+
+
+## Remembers `sim` as it is now and starts a new command list.
+static func checkpoint(sim: Sim) -> void:
+	sim.commands = []
+	_start = sim.snapshot()
+
+
+## Writes `data` to `path`, compressed. Goes through a temporary file, so a crash can't ruin an older save. Returns true if it worked.
+static func store(path: String, data: Dictionary) -> bool:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file := FileAccess.open_compressed(path + ".part", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD) # new file
+	if file == null:
+		return false
+	file.store_var(data)
+	var worked := file.get_error() == OK # false if the disk is full
+	file.close()
+	return worked and DirAccess.rename_absolute(path + ".part", path) == OK
+
+
+## Reads a dictionary written by store() from `path`, or an empty one if it can't be read.
+static func fetch(path: String) -> Dictionary:
+	var file := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD) # the file
+	if file == null:
+		return {}
+	var data: Variant = file.get_var() # its contents; objects are never decoded
+	return data if data is Dictionary else {}
+
+
+## Saves `sim` under `name`. Returns true if it worked.
+static func save_game(sim: Sim, name: String) -> bool:
+	return store(SAVES.path_join(name.validate_filename() + ENDING), sim.snapshot())
+
+
+## Loads the save called `name`, or returns null if it is damaged or from a newer version.
+static func load_game(name: String) -> Sim:
+	var data := fetch(SAVES.path_join(name + ENDING)) # the save
+	return null if data.is_empty() else Sim.restore(data)
+
+
+## Names of all saves, newest first.
+static func save_names() -> Array:
+	var names: Array = [] # save names
+	for file in DirAccess.get_files_at(SAVES) if DirAccess.dir_exists_absolute(SAVES) else PackedStringArray():
+		if file.ends_with(ENDING):
+			names.append(file.trim_suffix(ENDING))
+	names.sort_custom(func(a: String, b: String) -> bool: return FileAccess.get_modified_time(SAVES.path_join(a + ENDING)) > FileAccess.get_modified_time(SAVES.path_join(b + ENDING)))
+	return names
+
+
+## Names of all report folders, newest first.
+static func report_names() -> Array:
+	var names := Array(DirAccess.get_directories_at(REPORTS)) if DirAccess.dir_exists_absolute(REPORTS) else [] # folder names start with the date
+	names.sort()
+	names.reverse()
+	return names
+
+
+## Saves a report on `sim` with the player's `note` and a `picture` of the screen (or null). Returns its folder, or "" if it failed.
+## replay.godseed holds the checkpoint, every command since and the result; report.txt is for people to read.
+static func write(sim: Sim, note: String, picture: Image) -> String:
+	var folder := REPORTS.path_join(Time.get_datetime_string_from_system().replace(":", "-") + "_day%d" % sim.day) # a folder of its own
+	while DirAccess.dir_exists_absolute(folder):
+		folder += "b"
+	var start := _start if not _start.is_empty() and _start.world_seed == sim.world_seed and _start.tick <= sim.tick else sim.snapshot() # where the replay begins
+	var data := {"note": note, "start": start, "commands": sim.commands.filter(func(c: Dictionary) -> bool: return c.tick >= start.tick), "end_tick": sim.tick, "end_print": sim.fingerprint(), "now": sim.snapshot()} # everything needed
+	if not store(folder.path_join("replay" + ENDING), data):
+		return ""
+	var changed := "" # tuning values that differ from the start
+	for key in Data.tuning:
+		if not is_equal_approx(sim.tune[key], Data.tuning[key].value):
+			changed += "  %s = %s (was %s)\n" % [key, sim.tune[key], Data.tuning[key].value]
+	var text := "GODSEED REPORT\nVersion %s, seed %d, tick %d, %s day %d, %02d:%02d\n\nNOTE\n%s\n\nTUNING CHANGES\n%s\nPEOPLE\n" % [ProjectSettings.get_setting("application/config/version"), sim.world_seed, sim.tick, Sim.SEASONS[sim.season()], sim.day + 1, int(sim.day_time * 24), int(sim.day_time * 1440) % 60, note, changed if changed else "  none\n"] # report.txt
+	for p in sim.people.values():
+		text += "  %s%s: mood %d, food %.2f, rest %.2f, warmth %.2f, company %.2f, %s\n" % [p.name, "" if p.alive else " (dead)", p.mood, p.hunger, p.rest, p.warmth, p.company, p.task.get("label", "idle")]
+	text += "\nEGG\n  warmth %.2f, company %.2f, feeling %s, lessons %s\n\nCOMMANDS IN THE LAST DAY\n" % [sim.egg.warmth, sim.egg.attention, sim.egg.feeling, sim.egg.lessons.keys()]
+	for c in data.commands:
+		text += "  tick %d: %s\n" % [c.tick, str(c.order).left(160)]
+	text += "\nEVENTS, NEWEST FIRST\n"
+	for k in range(sim.events.size() - 1, maxi(-1, sim.events.size() - 200), -1):
+		text += "  day %d, tick %d: %s\n" % [sim.events[k].day + 1, sim.events[k].tick, sim.events[k].text]
+	var file := FileAccess.open(folder.path_join("report.txt"), FileAccess.WRITE) # the readable part
+	if file:
+		file.store_string(text)
+		file.close()
+	if picture:
+		picture.save_png(folder.path_join("screen.png"))
+	return folder
+
+
+## Reads the report in `folder`, or returns an empty dictionary if it can't be read.
+static func open(folder: String) -> Dictionary:
+	return fetch(folder.path_join("replay" + ENDING))
+
+
+## Plays a report again from its checkpoint, giving each command at the tick it was first given.
+class Replay:
+	extends RefCounted
+	## The game being replayed. Unit: none. Range: a game, or null if the report is from a newer version. Changed by: step().
+	var sim: Sim
+	## Commands still to give, oldest first. Unit: none. Range: any number. Changed by: step().
+	var waiting: Array
+	## Tick the report was made at. Unit: ticks. Range: 0 upward. Changed by: set once.
+	var end_tick: int
+	## Fingerprint of the game when the report was made. Unit: none. Range: any whole number. Changed by: set once.
+	var end_print: int
+
+	## Prepares to replay `report`, as returned by Reports.open().
+	func _init(report: Dictionary) -> void:
+		sim = Sim.restore(report.start)
+		waiting = report.commands.duplicate()
+		end_tick = report.end_tick
+		end_print = report.end_print
+
+	## Gives the commands due now, then moves on one tick unless the end is reached.
+	func step() -> void:
+		while not waiting.is_empty() and waiting[0].tick <= sim.tick:
+			sim.command(waiting.pop_front().order)
+		if sim.tick < end_tick:
+			sim.step()
+
+	## True once the replay has reached the moment of the report.
+	func finished() -> bool:
+		return sim.tick >= end_tick and waiting.is_empty()

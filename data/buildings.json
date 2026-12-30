@@ -1,0 +1,135 @@
+{
+ "wall": {
+  "name": "Wooden wall",
+  "cost": {
+   "wood": 3
+  },
+  "work": 2.5,
+  "icon": 0,
+  "desc": "Drag to outline a room. Closed rooms hold warmth.",
+  "solid": true,
+  "seals": true,
+  "drag": "outline"
+ },
+ "stone_wall": {
+  "name": "Stone wall",
+  "cost": {
+   "stone": 3
+  },
+  "work": 4,
+  "icon": 1,
+  "desc": "As a wooden wall, made from stone.",
+  "solid": true,
+  "seals": true,
+  "drag": "outline"
+ },
+ "door": {
+  "name": "Door",
+  "cost": {
+   "wood": 4
+  },
+  "work": 3,
+  "icon": 2,
+  "desc": "Lets people through a wall and keeps the warmth in.",
+  "seals": true
+ },
+ "floor": {
+  "name": "Wooden floor",
+  "cost": {
+   "wood": 1
+  },
+  "work": 1,
+  "icon": 3,
+  "desc": "Indoors it is easier to keep clean. On the upper layer it is what people stand on.",
+  "floor": true,
+  "drag": "fill"
+ },
+ "campfire": {
+  "name": "Campfire",
+  "cost": {
+   "wood": 6
+  },
+  "work": 3,
+  "icon": 4,
+  "desc": "Warmth, light, simple cooking and somewhere to gather. Burns wood.",
+  "fuel": 24,
+  "radiant": true,
+  "heat": 700,
+  "cook": 0.6,
+  "light": true
+ },
+ "stove": {
+  "name": "Stove",
+  "cost": {
+   "stone": 12,
+   "scrap": 4
+  },
+  "work": 8,
+  "icon": 5,
+  "desc": "Heats a room well and cooks quickly. Burns wood.",
+  "solid": true,
+  "fuel": 24,
+  "heat": 1300,
+  "cook": 1.2,
+  "light": true
+ },
+ "bed": {
+  "name": "Bed",
+  "cost": {
+   "wood": 8
+  },
+  "work": 5,
+  "icon": 6,
+  "desc": "One person sleeps here, better than on the ground.",
+  "bed": true
+ },
+ "table": {
+  "name": "Table",
+  "cost": {
+   "wood": 10
+  },
+  "work": 5,
+  "icon": 7,
+  "desc": "Eating beside a table lifts the mood.",
+  "solid": true,
+  "table": true
+ },
+ "shelf": {
+  "name": "Storage shelf",
+  "cost": {
+   "wood": 8
+  },
+  "work": 4,
+  "icon": 8,
+  "desc": "Holds twice as much as bare ground, and food on it keeps longer.",
+  "store": true
+ },
+ "stairs_down": {
+  "name": "Stairs down",
+  "cost": {
+   "wood": 6
+  },
+  "work": 8,
+  "icon": 9,
+  "desc": "Opens the layer below. Cellars keep food cold.",
+  "stairs": -1
+ },
+ "stairs_up": {
+  "name": "Stairs up",
+  "cost": {
+   "wood": 10
+  },
+  "work": 6,
+  "icon": 10,
+  "desc": "Leads to the upper layer. Add floors there to build on.",
+  "stairs": 1
+ },
+ "grave": {
+  "name": "Grave",
+  "cost": {},
+  "work": 0,
+  "icon": 11,
+  "desc": "Someone is buried here.",
+  "hidden": true
+ }
+}

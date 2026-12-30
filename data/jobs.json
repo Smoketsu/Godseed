@@ -1,0 +1,34 @@
+{
+ "tend": {
+  "name": "Egg",
+  "desc": "Sits with the egg, and feeds the fires beside it"
+ },
+ "cook": {
+  "name": "Cook",
+  "desc": "Turns raw food into meals at a stove or campfire"
+ },
+ "farm": {
+  "name": "Farm",
+  "desc": "Sows and harvests fields, and picks marked berry bushes"
+ },
+ "build": {
+  "name": "Build",
+  "desc": "Brings materials to plans, builds them and takes things down"
+ },
+ "chop": {
+  "name": "Chop",
+  "desc": "Fells marked trees"
+ },
+ "mine": {
+  "name": "Mine",
+  "desc": "Digs marked rock and earth, and salvages marked ruins"
+ },
+ "haul": {
+  "name": "Haul",
+  "desc": "Feeds fires, brings materials to plans and puts things in storage"
+ },
+ "clean": {
+  "name": "Clean",
+  "desc": "Sweeps floors in cleaning zones, or in any room if there are none"
+ }
+}

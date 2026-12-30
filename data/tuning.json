@@ -1,0 +1,262 @@
+{
+ "year_minutes": {
+  "group": "Time",
+  "value": 20,
+  "min": 5,
+  "max": 60,
+  "step": 1,
+  "unit": "real minutes at normal speed",
+  "meaning": "How long one year of eight days lasts. A longer year gives people more waking time each day.",
+  "changed_by": "Tuning panel only"
+ },
+ "walk_speed": {
+  "group": "People",
+  "value": 4.5,
+  "min": 1,
+  "max": 12,
+  "step": 0.25,
+  "unit": "tiles per second",
+  "meaning": "How fast people walk at normal speed.",
+  "changed_by": "Tuning panel only"
+ },
+ "work_speed": {
+  "group": "People",
+  "value": 1,
+  "min": 0.25,
+  "max": 4,
+  "step": 0.05,
+  "unit": "multiplier",
+  "meaning": "How fast every job is done.",
+  "changed_by": "Tuning panel only"
+ },
+ "hunger_per_day": {
+  "group": "People",
+  "value": 1,
+  "min": 0.2,
+  "max": 3,
+  "step": 0.05,
+  "unit": "need points per day",
+  "meaning": "How much hunger falls in a day.",
+  "changed_by": "Tuning panel only"
+ },
+ "rest_per_day": {
+  "group": "People",
+  "value": 1.1,
+  "min": 0.2,
+  "max": 3,
+  "step": 0.05,
+  "unit": "need points per waking day",
+  "meaning": "How much rest falls over a whole day awake.",
+  "changed_by": "Tuning panel only"
+ },
+ "sleep_per_day": {
+  "group": "People",
+  "value": 3.2,
+  "min": 1,
+  "max": 8,
+  "step": 0.1,
+  "unit": "need points per day",
+  "meaning": "How fast sleeping in a bed restores rest. The bare ground gives 70% of it.",
+  "changed_by": "Tuning panel only"
+ },
+ "company_per_day": {
+  "group": "People",
+  "value": 0.6,
+  "min": 0.1,
+  "max": 3,
+  "step": 0.05,
+  "unit": "need points per day",
+  "meaning": "How much company falls in a day alone.",
+  "changed_by": "Tuning panel only"
+ },
+ "comfort_temp": {
+  "group": "People",
+  "value": 8,
+  "min": 0,
+  "max": 18,
+  "step": 0.5,
+  "unit": "degrees C",
+  "meaning": "Air temperature at which a dressed person neither warms nor cools.",
+  "changed_by": "Tuning panel only"
+ },
+ "warmth_rate": {
+  "group": "People",
+  "value": 0.25,
+  "min": 0.05,
+  "max": 1,
+  "step": 0.01,
+  "unit": "need points per day per degree",
+  "meaning": "How fast warmth changes for each degree above or below comfort_temp.",
+  "changed_by": "Tuning panel only"
+ },
+ "mood_speed": {
+  "group": "People",
+  "value": 6,
+  "min": 1,
+  "max": 24,
+  "step": 0.5,
+  "unit": "share of the gap closed per day",
+  "meaning": "How fast mood moves toward what needs and memories say it should be.",
+  "changed_by": "Tuning panel only"
+ },
+ "starve_harm": {
+  "group": "People",
+  "value": 0.6,
+  "min": 0.1,
+  "max": 3,
+  "step": 0.05,
+  "unit": "condition points per day",
+  "meaning": "How fast condition falls while hunger is empty.",
+  "changed_by": "Tuning panel only"
+ },
+ "cold_harm": {
+  "group": "People",
+  "value": 2.0,
+  "min": 0.1,
+  "max": 6,
+  "step": 0.05,
+  "unit": "condition points per day",
+  "meaning": "How fast condition falls while warmth is empty.",
+  "changed_by": "Tuning panel only"
+ },
+ "crop_days": {
+  "group": "Food",
+  "value": 2.2,
+  "min": 0.5,
+  "max": 6,
+  "step": 0.1,
+  "unit": "days",
+  "meaning": "Time for a crop on good soil to ripen.",
+  "changed_by": "Tuning panel only"
+ },
+ "crop_yield": {
+  "group": "Food",
+  "value": 3,
+  "min": 1,
+  "max": 20,
+  "step": 1,
+  "unit": "turnips per tile",
+  "meaning": "Food harvested from one ripe tile.",
+  "changed_by": "Tuning panel only"
+ },
+ "spoil_days": {
+  "group": "Food",
+  "value": 5,
+  "min": 1,
+  "max": 20,
+  "step": 0.5,
+  "unit": "days",
+  "meaning": "How long raw food keeps at 15 degrees C on bare ground. Meals keep half as long. Cold and shelves slow it.",
+  "changed_by": "Tuning panel only"
+ },
+ "spring_temp": {
+  "group": "Climate",
+  "value": 12,
+  "min": -20,
+  "max": 30,
+  "step": 1,
+  "unit": "degrees C",
+  "meaning": "Average outdoor temperature in mid spring.",
+  "changed_by": "Tuning panel only"
+ },
+ "summer_temp": {
+  "group": "Climate",
+  "value": 21,
+  "min": -20,
+  "max": 40,
+  "step": 1,
+  "unit": "degrees C",
+  "meaning": "Average outdoor temperature in mid summer.",
+  "changed_by": "Tuning panel only"
+ },
+ "autumn_temp": {
+  "group": "Climate",
+  "value": 9,
+  "min": -20,
+  "max": 30,
+  "step": 1,
+  "unit": "degrees C",
+  "meaning": "Average outdoor temperature in mid autumn.",
+  "changed_by": "Tuning panel only"
+ },
+ "winter_temp": {
+  "group": "Climate",
+  "value": -9,
+  "min": -40,
+  "max": 20,
+  "step": 1,
+  "unit": "degrees C",
+  "meaning": "Average outdoor temperature in mid winter.",
+  "changed_by": "Tuning panel only"
+ },
+ "storm_drop": {
+  "group": "Climate",
+  "value": 11,
+  "min": 0,
+  "max": 30,
+  "step": 1,
+  "unit": "degrees C",
+  "meaning": "How much colder it gets during a winter storm.",
+  "changed_by": "Tuning panel only"
+ },
+ "cellar_temp": {
+  "group": "Climate",
+  "value": 5,
+  "min": -5,
+  "max": 20,
+  "step": 1,
+  "unit": "degrees C",
+  "meaning": "Steady temperature below ground.",
+  "changed_by": "Tuning panel only"
+ },
+ "insulation": {
+  "group": "Climate",
+  "value": 7,
+  "min": 0,
+  "max": 20,
+  "step": 0.5,
+  "unit": "degrees C",
+  "meaning": "How much warmer an unheated closed room is than outdoors.",
+  "changed_by": "Tuning panel only"
+ },
+ "fire_reach_heat": {
+  "group": "Climate",
+  "value": 20,
+  "min": 5,
+  "max": 60,
+  "step": 1,
+  "unit": "degrees C",
+  "meaning": "Warmth felt right beside an open fire. It fades to nothing five tiles away.",
+  "changed_by": "Tuning panel only"
+ },
+ "fuel_per_day": {
+  "group": "Climate",
+  "value": 9,
+  "min": 1,
+  "max": 40,
+  "step": 1,
+  "unit": "wood per day",
+  "meaning": "Wood burned by one lit fire or stove in a day.",
+  "changed_by": "Tuning panel only"
+ },
+ "egg_cool_rate": {
+  "group": "The egg",
+  "value": 0.14,
+  "min": 0.01,
+  "max": 1,
+  "step": 0.01,
+  "unit": "warmth points per day per degree",
+  "meaning": "How fast the egg warms or cools for each degree above or below 10 degrees C.",
+  "changed_by": "Tuning panel only"
+ },
+ "egg_tend_rate": {
+  "group": "The egg",
+  "value": 3,
+  "min": 0.5,
+  "max": 12,
+  "step": 0.25,
+  "unit": "points per day",
+  "meaning": "How fast one tender warms the egg and keeps it company.",
+  "changed_by": "Tuning panel only"
+ }
+}
