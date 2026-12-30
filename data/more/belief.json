@@ -1,1 +1,242 @@
-{}
+{
+ "own": {
+  "beliefs": {
+   "guardian": {
+    "name": "Guardian",
+    "says": "{god} keeps watch over us. I sleep better for it.",
+    "feature": "a broad, calm sheepdog's face",
+    "remark": "Has {god} always looked at us like that?",
+    "carved": "gave it a broad face and patient eyes",
+    "power": "Shield costs less."
+   },
+   "devourer": {
+    "name": "Devourer",
+    "says": "{god} is hungry. Everything else about it is manners.",
+    "feature": "a wolf's jaw",
+    "remark": "Don't let the little ones near {god}'s mouth.",
+    "carved": "gave it teeth",
+    "power": "Fire costs less, and it eats more."
+   },
+   "healer": {
+    "name": "Healer",
+    "says": "{god} mends things. That's what it's for.",
+    "feature": "pale, glowing eyes",
+    "remark": "{god}'s eyes were shining last night. I wasn't dreaming.",
+    "carved": "gave it wide, pale eyes",
+    "power": "Mend costs less."
+   },
+   "judge": {
+    "name": "Judge",
+    "says": "{god} sees what we do, and it keeps count.",
+    "feature": "a still face, like a mask",
+    "remark": "{god} hasn't blinked since breakfast.",
+    "carved": "gave it a mask for a face",
+    "power": "Calm costs less."
+   }
+  },
+  "events": {
+   "storm_end": {
+    "guardian": 1.2
+   },
+   "prayer_granted": {
+    "guardian": 2.0
+   },
+   "god_wake": {
+    "guardian": 0.8
+   },
+   "god_grief": {
+    "healer": 0.6
+   },
+   "death": {
+    "devourer": 1.0
+   },
+   "hungry": {
+    "devourer": 0.4
+   },
+   "wound_bad": {
+    "devourer": 0.3
+   }
+  },
+  "acts": {
+   "comfort": {
+    "healer": 0.5,
+    "guardian": 0.3
+   },
+   "give": {
+    "guardian": 0.6
+   },
+   "sleep_near": {
+    "guardian": 0.25
+   },
+   "haul": {
+    "guardian": 0.15
+   },
+   "grave": {
+    "healer": 0.3
+   },
+   "own_up": {
+    "judge": 0.3
+   },
+   "growl": {
+    "judge": 0.6
+   },
+   "snatch": {
+    "devourer": 0.8
+   },
+   "eat_store": {
+    "devourer": 0.08
+   },
+   "howl": {
+    "devourer": 0.4
+   },
+   "sleep_bed": {
+    "devourer": 0.1
+   }
+  }
+ },
+ "buildings": {
+  "shrine_guardian": {
+   "name": "Shrine",
+   "cost": {
+    "wood": 10,
+    "stone": 8
+   },
+   "work": 14,
+   "desc": "People worship here once a day and make faith. A well-fed god leaves ichor here. Miracles need both. One is enough.",
+   "solid": true,
+   "shrine": true,
+   "pixels": [
+    "................",
+    "..kk........kk..",
+    ".kwwkkkkkkkkwwk.",
+    ".kwkbbwwwwbbkwk.",
+    "..kbbbwwwwbbbk..",
+    "..kbkkbwwbkkbk..",
+    "..kbbbbbbbbbbk..",
+    "...kbbbkkbbbk...",
+    "....kbbbbbbk....",
+    ".....kkkkkk.....",
+    "....kppsssnk....",
+    "..kkkkkkkkkkkk..",
+    ".kppbbbbbbppsnk.",
+    ".kpsssssssssnnk.",
+    ".kssnnnnnnnnnnk.",
+    ".kkkkkkkkkkkkkk."
+   ],
+   "hidden": true
+  },
+  "shrine_devourer": {
+   "name": "Shrine",
+   "cost": {
+    "wood": 10,
+    "stone": 8
+   },
+   "work": 14,
+   "desc": "People worship here once a day and make faith. A well-fed god leaves ichor here. Miracles need both. One is enough.",
+   "solid": true,
+   "shrine": true,
+   "pixels": [
+    "...k........k...",
+    "..knk......knk..",
+    "..knnkkkkkknnk..",
+    "..knnnnnnnnnnk..",
+    "..knyynnnnyynk..",
+    "..knnnnnnnnnnk..",
+    ".knrrrrrrrrrrnk.",
+    ".krbkbkbkbkbkrk.",
+    ".kbkbkbkbkbkbbk.",
+    "..kkkkkkkkkkkk..",
+    "....kppsssnk....",
+    "..kkkkkkkkkkkk..",
+    ".kppbbbbbbppsnk.",
+    ".kpsssssssssnnk.",
+    ".kssnnnnnnnnnnk.",
+    ".kkkkkkkkkkkkkk."
+   ],
+   "hidden": true
+  },
+  "shrine_healer": {
+   "name": "Shrine",
+   "cost": {
+    "wood": 10,
+    "stone": 8
+   },
+   "work": 14,
+   "desc": "People worship here once a day and make faith. A well-fed god leaves ichor here. Miracles need both. One is enough.",
+   "solid": true,
+   "shrine": true,
+   "pixels": [
+    "................",
+    "....kkkkkkkk....",
+    "...kbbbbbbbbk...",
+    "..kbbbbbbbbbbk..",
+    "..kbffbbbbffbk..",
+    "..kfffbbbbfffk..",
+    "..kbffbbbbffbk..",
+    "...kbbbbbbbbk...",
+    "....kbbppbbk....",
+    ".....kkkkkk.....",
+    "....kppsssnk....",
+    "..kkkkkkkkkkkk..",
+    ".kppbbbbbbppsnk.",
+    ".kpsssssssssnnk.",
+    ".kssnnnnnnnnnnk.",
+    ".kkkkkkkkkkkkkk."
+   ],
+   "hidden": true
+  },
+  "shrine_judge": {
+   "name": "Shrine",
+   "cost": {
+    "wood": 10,
+    "stone": 8
+   },
+   "work": 14,
+   "desc": "People worship here once a day and make faith. A well-fed god leaves ichor here. Miracles need both. One is enough.",
+   "solid": true,
+   "shrine": true,
+   "pixels": [
+    "......kyyk......",
+    "....kkkyykkk....",
+    "...kppppppppk...",
+    "...kppppppppk...",
+    "...kpkkppkkpk...",
+    "...kppppppppk...",
+    "...kppppppppk...",
+    "...kppkkkkppk...",
+    "....kppppppk....",
+    ".....kkkkkk.....",
+    "....kppsssnk....",
+    "..kkkkkkkkkkkk..",
+    ".kppbbbbbbppsnk.",
+    ".kpsssssssssnnk.",
+    ".kssnnnnnnnnnnk.",
+    ".kkkkkkkkkkkkkk."
+   ],
+   "hidden": true
+  }
+ },
+ "events": {
+  "carved": {
+   "text": "{who} worked on the shrine's idol, and {what}.",
+   "notable": true,
+   "recall": "{dead} carved the idol one season. I still see the chisel in their hand."
+  },
+  "god_changed": {
+   "text": "{who} has {what}. Nobody saw it happen.",
+   "notable": true
+  }
+ },
+ "tuning": {
+  "belief_days": {
+   "group": "Worship",
+   "value": 20,
+   "min": 2,
+   "max": 100,
+   "step": 1,
+   "unit": "days",
+   "meaning": "How long one belief must lead before it starts to change the god, and how long the change then takes.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}
