@@ -86,19 +86,24 @@ static func hit(sim: Sim, q: Person, size: float, wound: String, cause: String) 
 
 ## Creature `c` dies and leaves what it had.
 static func fell(sim: Sim, c: Creature) -> void:
+	Raids.beaten(sim, c, true)
 	sim._doer.stop(sim, c)
 	sim.creatures.erase(c.id)
 	var drops: Dictionary = Data.creatures[c.kind].get("drops", {}) # item kind -> pieces
 	for kind in drops:
 		sim.drop(kind, int(drops[kind]), c.cell)
+	var leaves: Dictionary = Data.creatures[c.kind].get("leaves", {}) # gear it may leave, kind -> chance
+	for kind in leaves:
+		if sim.rng("squads").randf() < leaves[kind]:
+			sim.drop(kind, 1, c.cell, 0.5)
 	if Data.creatures[c.kind].has("hostile"):
 		sim.note_first("killed", sim.being(c.foe), Data.creatures[c.kind].one)
 
 
 ## What the game remembers about fighting: tick of the last alarm, the day and time wolves come next (-1 for none), whether they have howled,
-## and whether the next pack holds off because the last one killed.
+## and the day until which attacks hold off because the last one killed.
 static func start(_sim: Sim) -> Dictionary:
-	return {"alarm": -1, "wolves": -1.0, "howled": false, "mercy": false}
+	return {"alarm": -1, "wolves": -1.0, "howled": false, "mercy": 0.0}
 
 
 ## True if `c` is out to harm the village.
@@ -220,10 +225,11 @@ static func tick(sim: Sim) -> void:
 			sim._doer.run(sim, c)
 		elif sim.tick >= c.think_at:
 			c.think_at = sim.tick + 5
-			var plan := _beast(sim, c) # what it does next
+			var plan := _beast(sim, c) if Data.creatures[c.kind].has("beast") else Raids.plan(sim, c) # what it does next
 			if not plan.is_empty():
 				sim._brain.begin(sim, c, plan)
 		if c.condition < BEATEN and not c.more.has("leaving"):
+			Raids.beaten(sim, c, false)
 			sim._doer.stop(sim, c)
 	if sim.tick % 5:
 		return
@@ -282,6 +288,7 @@ static func leaving(sim: Sim, c: Creature) -> Dictionary:
 
 ## Step ["vanish"]: `p` is gone from the map.
 static func do_vanish(sim: Sim, p: Person, _step: Array) -> int:
+	Raids.away(sim, p)
 	sim._doer.stop(sim, p)
 	sim.creatures.erase(p.id)
 	return Doer.RUNNING
@@ -311,11 +318,10 @@ static func new_season(sim: Sim) -> void:
 	var own: Dictionary = sim.state.squads # shorthand
 	if sim.season() < 2 or sim.tune.wolves <= 0.0:
 		return
-	if own.mercy:
-		own.mercy = false
-		return
 	own.wolves = sim.day + sim.rng("squads").randi_range(1, Sim.DAYS_PER_SEASON - 2) + DUSK
 	own.howled = false
+	if own.wolves < float(own.mercy):
+		own.wolves = -1.0
 
 
 ## Wolves howl the evening before they come, and then they come. The hatchling's wounds heal here, since people's do in Sim.
@@ -362,7 +368,7 @@ static func event(sim: Sim, event: Dictionary) -> void:
 		return
 	sim.people[event.who].drafted = false
 	if sim.people[event.who].wounds.any(func(w: Dictionary) -> bool: return w.has("by")):
-		sim.state.squads.mercy = true
+		sim.state.squads.mercy = float(sim.day + Sim.DAYS_PER_SEASON)
 
 
 ## The people in squad `k`, from 1 to COUNT, who are here and able to fight.
@@ -388,8 +394,9 @@ static func command(sim: Sim, order: Dictionary) -> bool:
 	for p in who:
 		if p.drafted == on and c == Vector3i.MAX:
 			continue
-		sim._doer.stop(sim, p)
-		p.think_at = sim.tick
+		if p.task.get("job", "") != "eat" or p.hunger > 0.15: # nobody starves for a new order
+			sim._doer.stop(sim, p)
+			p.think_at = sim.tick
 		p.drafted = on
 		p.foe = foe.id if foe else 0
 		p.post = Vector3i.MIN if foe else Vector3i.MAX

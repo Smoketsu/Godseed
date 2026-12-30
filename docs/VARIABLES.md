@@ -50,6 +50,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `skill_rate` | How fast a beginner's skill rises with use. It slows as they get better. | levels per minute | 0.0 to 5.0 | 0.5 |
 | `skill_fade` | How much a skill fades each day once it hasn't been used for five days. | levels per day | 0.0 to 1.0 | 0.05 |
 | `wolves` | How many wolves come in autumn and winter. 0 for none. | multiplier | 0.0 to 5.0 | 1.0 |
+| `raids` | Chance each season, from the second spring, that people attack. | chance per season | 0.0 to 1.0 | 0.9 |
+| `raid_strength` | How many raiders come. | multiplier | 0.0 to 4.0 | 1.0 |
 | `newcomer_rate` | Chance that people come and ask to stay in a season, outside winter and from the second year. It falls to nothing between 12 and 20 people. | chance per season | 0.0 to 1.0 | 0.85 |
 | `study_work` | How much work every idea takes at the desk. | multiplier | 0.1 to 5.0 | 1.0 |
 | `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
@@ -465,6 +467,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `BAD_HARM` | Health lost in a day to a wound as large as its part that has gone bad. | share | share | Fixed |
 | `PLAIN_CARE` | How well a wound can be treated with bare hands and clean water. | share | share | Fixed |
 | `SKILL_CARE` | How much better each level of medicine makes it. | share | share | Fixed |
+| `HERBS` | How much better herbs make it, once the village has studied them. | share | share | Fixed |
 | `BANDAGE_CARE` | How well a wound is treated with a bandage. | share | share | Fixed |
 | `ALONE` | How well people treat themselves, beside being treated by someone else. | multiplier | multiplier | Fixed |
 | `SCARS` | Size a wound must have reached to leave a scar. | share | share | Fixed |
@@ -538,6 +541,19 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `BOUND_MOOD` | Mood below which someone Bound can't fall, so they never break down. | mood points | mood points | Fixed |
 | `DEAR` | Opinion above which a relationship can be taken by the Mark. | opinion points | opinion points | Fixed |
 | `FEAR_REACH` | How near the god someone who fears it is uneasy. | tiles | tiles | Fixed |
+
+## sim/systems/raids.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `LOSSES` | Share of a group that has to fall before the rest give up. | share | share | Fixed |
+| `STAY` | How long a group stays at most. | days | days | Fixed |
+| `SEEN` | How long before they arrive someone sees them coming, and with a watchtower. | days | days | Fixed |
+| `SEEN_FAR` | See SEEN. | days | days | Fixed |
+| `TURNS` | How near someone awake must be for a raider to turn on them. | tiles | tiles | Fixed |
+| `LOAD` | Pieces one raider carries off. | pieces | pieces | Fixed |
+| `BLED` | Health at which the hatchling counts as beaten, and they leave with its blood. | share | share | Fixed |
+| `THIEVES` | Share of attacks after the first that are one thief at night. | share | share | Fixed |
 
 ## sim/systems/research.gd
 

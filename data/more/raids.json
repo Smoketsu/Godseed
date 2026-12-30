@@ -1,1 +1,278 @@
-{}
+{
+ "own": {
+  "names": {
+   "oath": "The Last Oath",
+   "husbandry": "The Husbandry",
+   "sealed": "The Sealed",
+   "kin": "The Ash Kin"
+  },
+  "cloths": [
+   "4a3a3a",
+   "5b4033",
+   "3d4452",
+   "6b2f2f"
+  ],
+  "holds": {
+   "door": 6,
+   "wall": 10,
+   "stone_wall": 25,
+   "brick_wall": 25,
+   "spikes": 8
+  },
+  "spikes": 0.3
+ },
+ "creatures": {
+  "raider": {
+   "name": "Raider",
+   "one": "a raider",
+   "many": "raiders",
+   "hostile": true,
+   "speed": 1.0,
+   "tough": 1.0,
+   "kills": "a raider's spear",
+   "weapon": {
+    "hit": 0.6,
+    "harm": 0.2,
+    "reach": 2.2,
+    "pause": 1.8,
+    "wound": "stab"
+   },
+   "drops": {
+    "cloth": 1,
+    "scrap": 1
+   },
+   "leaves": {
+    "spear": 0.4
+   },
+   "pixels": [
+    "...rrrr...",
+    "...rbbr...",
+    "...bbbb...",
+    "..dddddd..",
+    "..dddddd..",
+    "..dddddd..",
+    "...n..n...",
+    "...n..n..."
+   ]
+  },
+  "archer": {
+   "name": "Archer",
+   "one": "a raider",
+   "many": "archers",
+   "hostile": true,
+   "speed": 1.0,
+   "tough": 0.8,
+   "kills": "a raider's arrow",
+   "weapon": {
+    "hit": 0.45,
+    "harm": 0.17,
+    "reach": 8.0,
+    "pause": 2.6,
+    "wound": "stab"
+   },
+   "drops": {
+    "cloth": 1,
+    "scrap": 1
+   },
+   "leaves": {
+    "bow": 0.4
+   },
+   "pixels": [
+    "...rrrr...",
+    "...rbbr...",
+    "...bbbb..w",
+    "..dddddd.w",
+    "..dddddd.w",
+    "..dddddd.w",
+    "...n..n...",
+    "...n..n..."
+   ]
+  },
+  "thief": {
+   "name": "Thief",
+   "one": "a thief",
+   "many": "thieves",
+   "hostile": true,
+   "speed": 1.1,
+   "tough": 0.8,
+   "kills": "a thief's knife",
+   "weapon": {
+    "hit": 0.45,
+    "harm": 0.12,
+    "reach": 1.6,
+    "pause": 1.6,
+    "wound": "stab"
+   },
+   "drops": {
+    "cloth": 1
+   },
+   "pixels": [
+    "...nnnn...",
+    "...nbbn...",
+    "...bbbb...",
+    "..nnnnnn..",
+    "..nnnnnn..",
+    "..nnnnnn..",
+    "...n..n...",
+    "...n..n..."
+   ]
+  }
+ },
+ "items": {
+  "bow": {
+   "name": "bows",
+   "one": "bow",
+   "stack": 20,
+   "food": 0,
+   "idea": "bows",
+   "meaning": "A weapon that strikes from eight tiles away, but hits less often than a spear. Hunters can use it too",
+   "slot": "weapon",
+   "make": {
+    "wood": 6,
+    "stone": 2
+   },
+   "work": 14,
+   "hit": 0.55,
+   "harm": 0.24,
+   "reach": 8,
+   "pause": 2.4,
+   "wound": "stab",
+   "wears": 0.015,
+   "pixels": [
+    "....www...",
+    ".....pww..",
+    ".....p.ww.",
+    ".....p..w.",
+    ".uuuuuuuwy",
+    ".....p..w.",
+    ".....p.ww.",
+    ".....pww..",
+    "....www..."
+   ]
+  },
+  "forged_spear": {
+   "name": "forged spears",
+   "one": "forged spear",
+   "stack": 20,
+   "food": 0,
+   "idea": "forging",
+   "meaning": "A spear with a metal head. It bites deeper and lasts twice as long",
+   "slot": "weapon",
+   "make": {
+    "wood": 2,
+    "scrap": 5
+   },
+   "work": 18,
+   "hit": 0.75,
+   "harm": 0.4,
+   "reach": 2.3,
+   "pause": 1.6,
+   "wound": "stab",
+   "wears": 0.01,
+   "pixels": [
+    "........bb",
+    ".......bbb",
+    "......bbb.",
+    "......pb..",
+    ".....d....",
+    "....d.....",
+    "...d......",
+    "..d.......",
+    ".d........",
+    "d........."
+   ]
+  }
+ },
+ "buildings": {
+  "spikes": {
+   "name": "Spikes",
+   "cost": {
+    "wood": 3
+   },
+   "work": 3,
+   "idea": "spikes",
+   "desc": "Hurts every enemy that steps on it, until it breaks. Your own people know where to step. Put it before a door.",
+   "drag": "fill",
+   "pixels": [
+    "..........",
+    ".b..b..b..",
+    ".w..w..w..",
+    ".wb.wb.wb.",
+    ".ww.ww.ww.",
+    "dddddddddd",
+    ".d..d..d.."
+   ]
+  },
+  "watchtower": {
+   "name": "Watchtower",
+   "cost": {
+    "wood": 24,
+    "stone": 6
+   },
+   "work": 14,
+   "idea": "watchtower",
+   "desc": "Raiders are seen a full day before they arrive, instead of a few hours.",
+   "solid": true,
+   "pixels": [
+    "..rrrrrr..",
+    ".rrrrrrrr.",
+    "..w.yy.w..",
+    "..wwwwww..",
+    "..uuuuuu..",
+    "...w..w...",
+    "...wdww...",
+    "...wwdw...",
+    "..ww..ww..",
+    "..w....w.."
+   ]
+  }
+ },
+ "events": {
+  "raid_seen": {
+   "text": "{what} were seen on the road, coming this way.",
+   "notable": true
+  },
+  "raid": {
+   "text": "{what}.",
+   "notable": true
+  },
+  "raid_won": {
+   "text": "The raiders left with nothing.",
+   "notable": true
+  },
+  "raid_lost": {
+   "text": "The raiders got away with {what}.",
+   "notable": true
+  },
+  "stolen": {
+   "text": "A thief came in the night and took {what}.",
+   "notable": true
+  },
+  "broken_in": {
+   "text": "Raiders broke through a {what}.",
+   "notable": false
+  }
+ },
+ "tuning": {
+  "raids": {
+   "group": "Danger",
+   "value": 0.9,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "unit": "chance per season",
+   "meaning": "Chance each season, from the second spring, that people attack.",
+   "changed_by": "Tuning panel only"
+  },
+  "raid_strength": {
+   "group": "Danger",
+   "value": 1,
+   "min": 0,
+   "max": 4,
+   "step": 0.25,
+   "unit": "multiplier",
+   "meaning": "How many raiders come.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}
