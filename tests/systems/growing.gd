@@ -64,3 +64,10 @@ func test_hearth_becomes_village(t: SceneTree) -> void:
 	t.check(Growing.stage(sim) == 1 and p.priorities.cook == 1 and Growing.no_orders(sim) != "", "it should be a village that chooses its own tasks")
 	p.fallen = true
 	t.check(Growing.no_orders(sim) == "", "an emergency should allow orders")
+
+
+func test_wakes_can_speak_of_the_hatching(t: SceneTree) -> void:
+	var sim := Holy.holy(t, 2) # both saw it hatch
+	for event in sim.events:
+		event.saw = sim.living().map(func(p: Person) -> int: return p.id)
+	t.check(sim._recall(sim.living()[0], sim.living()[1]) != "", "nobody could speak of the dead")

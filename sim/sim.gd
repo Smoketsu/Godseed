@@ -600,7 +600,7 @@ func _recall(p: Person, lost: Person) -> String:
 		if event.who == lost.id and template.has("recall"):
 			own[template.recall.format({"dead": lost.name, "what": event.what})] = true
 		elif lost.id in event.saw and event.who != p.id and template.has("recall_both"):
-			shared[template.recall_both.format({"dead": lost.name, "who": people[event.who].name if event.who else ""})] = true
+			shared[template.recall_both.format({"dead": lost.name, "who": being(event.who).name if being(event.who) else ""})] = true
 	if own.size() < 3: # too few to choose among, so wakes would all sound alike
 		own.merge(shared)
 	return own.keys()[rng("social").randi() % own.size()] if not own.is_empty() else "I wish I had known %s better." % lost.name

@@ -21,7 +21,7 @@
   "misread": ["It wants something. I'm nearly sure of it.", "It was all teeth and singing. What does that mean?", "I think I'm meant to dig. Or not to dig."]
  },
  "events": {
-  "miracle_mend": {"text": "Gold light ran over {who}, and every wound closed.", "notable": true, "recall": "{dead} was mended by {egg} once. Never talked about it."},
+  "miracle_mend": {"text": "Gold light ran over {who}, and every wound closed.", "notable": true, "recall": "{dead} was mended by a miracle once. Never talked about it."},
   "miracle_cleanse": {"text": "{who}'s fever broke between one breath and the next.", "notable": true},
   "miracle_calm": {"text": "{who} stopped shaking and smiled, as if somebody had told them to.", "notable": true},
   "miracle_dream": {"text": "{who} dreamed of {egg}, and {what}.", "notable": true},

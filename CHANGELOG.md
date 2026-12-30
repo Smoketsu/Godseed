@@ -68,6 +68,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | The god gets older, and its body grows once enough people live here: horse-sized at 6 with 20 people, house-sized at 10 with 35. It is drawn larger, eats more, makes more ichor and learns more slowly. A belief that shows when it grows becomes permanent | From the design document | `state.growing` (size, lived), `SCALES`, `APPETITES`, `PORTION_A_YEAR`, `GREED`, `god_age_rate` (new); food given to the god is divided by its appetite |
 | From age 6 the god heals someone near it now and then, by itself. It never does so against their will or into a new level of the Mark | The same | `mend_at`, `MENDS_AT`, `MENDS_MARK`, `MENDS_REST`, `MENDS_COST` (new) |
 | Hearth can become Village when you choose, with 20 people, a shrine and a god aged 6. Everyone then puts the work they love first, and takes direct orders only in an emergency. The Village window has a Growth page | The second of the four stages | `stage`, `village_people`, `FESTIVAL` (new); `priorities` also change |
+| Fixed: a wake stopped with an error when the dead and a guest had both seen something the god did, such as hatching | Found in bot games with many deaths | none |
 
 ### Before the basic structure
 
