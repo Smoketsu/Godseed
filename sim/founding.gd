@@ -9,6 +9,8 @@ const TRAITS := 2
 const TRAIT_LIMIT := 2
 ## Trait pairs that work against each other, so nobody gets both.
 const CLASHES := [["hoarder", "generous"], ["loner", "storyteller"], ["egg_drawn", "night_owl"]]
+## What someone may have done to another on the way here, as keys of data/ties.json.
+const GRUDGES: Array[String] = ["road_map", "road_food", "road_left"]
 ## Tries at dealing traits before a rule is let go. Unit: tries.
 const TRIES := 200
 
@@ -46,7 +48,8 @@ static func make(sim: Sim, count: int) -> Array:
 	if count >= 4:
 		var some := shuffled(stream, range(mini(8, count))) # two people for each starting tie
 		_make_family(stream, out[some[0]], out[some[1]])
-		out[some[2]].opinion[out[some[3]].id] = Sim.RIVAL_OPINION
+		var grudge: String = GRUDGES[stream.randi() % GRUDGES.size()] # what one did to the other on the way here
+		Ties.feel(sim, out[some[2]], out[some[3]], grudge, true)
 		out[some[3]].opinion[out[some[2]].id] = Sim.RIVAL_OPINION
 	for p in out: # hair comes after the family has settled everyone's age
 		var hairs: Array = words.greys if p.age_years > 54 else words.hairs # colours for their age

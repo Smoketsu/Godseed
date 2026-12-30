@@ -24,6 +24,10 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Ten traits that change what people do: hoarder, wanderer, sleeps anywhere, night owl, loner, storyteller, worrier, generous, egg-drawn and hot-tempered. Each helps, causes trouble and says why. Hunger, cold, tiredness and direct orders come first | From the design document | `keeper` (new, on items), `VIGIL_CHANCE`, `WOOD_DAYS`, `ELBOW`, `ROAM`, `SHARE_REACH`, `MORNING_PACE`, `EARSHOT`, `HOARD`, `HOARD_SPOILS`, `FAMINE` (new) |
 | Hidden food doesn't count as store, keeps four times as long, and goes back to everyone when someone is starving or its keeper dies | So that no trait can kill | `keeper`, `FAMINE` |
 | Fixed: people shut in by a wall before its door was built took a wall down and nobody put it back, which left a cabin open in winter | Found by playing twenty different games: in one, all eight froze beside a full woodpile | `rebuild` (new, on buildings) |
+| Relationships: being wronged costs 10 opinion points and being helped adds 10, for a season. Below -20 two people sit apart and argue; above 40 they bring each other food and fetch each other out of the cold. Living through a storm or a death together softens bad feeling | From the design document | `ties`, `help_at`, `SOUR`, `FOND`, `REPEATS`, `AGAIN`, `FRIEND_HUNGRY`, `FRIEND_COLD`, `SHARED_DANGER`, `APART` (new); `data/ties.json` |
+| Talking and singing alone now bring people only so close | Everyone used to end up equally fond of everyone | `TALK_LIMIT` (new, 15), `opinion` |
+| People talk about what others did to them, and the person panel shows their three strongest ties with the reason | So the player hears who did what | `GOSSIP_CHANCE` (new), `ties` |
+| Fixed: two people who chose a seat at the same moment could sit on the same tile | Found by a test | none |
 
 ## 0.1.0: Milestone 1, the first colony (2026-12-30)
 

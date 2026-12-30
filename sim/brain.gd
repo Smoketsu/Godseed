@@ -20,6 +20,8 @@ const CARRY := 20
 const LEVELS := [1, 2, 3, 4]
 ## Most people tending the egg at once. Unit: people.
 const TENDERS := 2
+## Room people leave between themselves and someone they can't stand. Unit: tiles.
+const APART := 4.0
 
 
 ## Makes a task. `job`, `label`, `steps`, `keys` and `promised` (item pairs) fill the fields described above.
@@ -35,6 +37,8 @@ func think(sim: Sim, p: Person) -> void:
 		plan = _eat(sim, p)
 	if plan.is_empty() and p.warmth < 0.35 and sim.temp_at(p.cell) < sim.tune.comfort_temp + 4.0:
 		plan = _warm(sim, p)
+	if plan.is_empty():
+		plan = Ties.plan(sim, p, self)
 	var urge := Traits.wants(sim, p) if plan.is_empty() else "" # trait they would act on
 	if urge:
 		plan = Traits.plan(sim, p, self, urge)
@@ -230,6 +234,13 @@ func _best_fire(sim: Sim, p: Person) -> Building:
 	return best
 
 
+## Tile person `q` is walking to, or about to, or standing on.
+func _headed(q: Person) -> Vector3i:
+	if not q.path.is_empty():
+		return q.path.back()
+	return q.task.steps[q.task.at][1] if not q.task.is_empty() and q.task.steps[q.task.at][0] == "go" else q.cell
+
+
 ## A free tile for `p` about `gap` tiles from the nearest fire, or where they stand if no fire burns.
 func _by_fire(sim: Sim, p: Person, gap: int) -> Vector3i:
 	var fire := _best_fire(sim, p) # fire to sit by
@@ -239,8 +250,12 @@ func _by_fire(sim: Sim, p: Person, gap: int) -> Vector3i:
 	var taken := {} # tiles others are on or heading to
 	for q in sim.living():
 		if q != p:
-			taken[q.path.back() if q.path else q.cell] = true
-	var spot := sim.map.nearest_where(fire.cell, 5, func(c: Vector3i) -> bool: return sim.map.can_reach(p.cell, c) and not taken.has(c) and maxi(absi(c.x - fire.cell.x), absi(c.y - fire.cell.y)) >= gap and sim.map.building_at[WorldMap.index(c)] == 0 and maxi(-1, sim.map.room_of(WorldMap.index(c))) == maxi(-1, room)) # a seat
+			taken[_headed(q)] = true
+	var foes := sim.living().filter(func(q: Person) -> bool: return q != p and Ties.sour(p, q)) # people they won't sit with
+	var seat := func(c: Vector3i) -> bool: return sim.map.can_reach(p.cell, c) and not taken.has(c) and maxi(absi(c.x - fire.cell.x), absi(c.y - fire.cell.y)) >= gap and sim.map.building_at[WorldMap.index(c)] == 0 and maxi(-1, sim.map.room_of(WorldMap.index(c))) == maxi(-1, room) # whether a tile is a free seat
+	var spot := sim.map.nearest_where(fire.cell, 5, func(c: Vector3i) -> bool: return seat.call(c) and foes.all(func(q: Person) -> bool: return WorldMap.distance(_headed(q), c) > APART)) # a seat away from them
+	if spot == Vector3i.MAX:
+		spot = sim.map.nearest_where(fire.cell, 5, seat) # better a bad seat than the cold
 	return p.cell if spot == Vector3i.MAX else spot
 
 

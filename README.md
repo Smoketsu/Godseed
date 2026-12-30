@@ -36,7 +36,7 @@ A report is a folder holding `report.txt` (your note, everyone's state, tuning c
 
 ## People
 
-Every new game makes eight people from its seed, using the names, pasts and looks in `data/people.json` and the traits in `data/traits.json`. `sim/founding.gd` makes them and `sim/traits.gd` holds what each trait does. A new past, name or line needs no code. A new trait needs its words in the data file and its rule in `sim/traits.gd`.
+Every new game makes eight people from its seed, using the names, pasts and looks in `data/people.json` and the traits in `data/traits.json`. `sim/founding.gd` makes them and `sim/traits.gd` holds what each trait does. A new past, name or line needs no code. What people do to each other changes their opinions; `sim/ties.gd` holds those rules and `data/ties.json` the reasons and words. A new trait needs its words in the data file and its rule in `sim/traits.gd`.
 
 ## How the code is laid out
 

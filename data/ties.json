@@ -1,0 +1,102 @@
+{
+ "bed": {
+  "points": -10,
+  "text": "Took my bed",
+  "accuse": "You were in my bed. Again.",
+  "deny": "It was empty! I was keeping it warm.",
+  "tell": "{who} took my bed. Just lay down in it."
+ },
+ "hoard": {
+  "points": -10,
+  "text": "Hid food from us",
+  "accuse": "You had food. We were starving, and you had food.",
+  "deny": "And who'd have thanked me for saying so?",
+  "tell": "{who} had food hidden the whole time. Ask."
+ },
+ "last_food": {
+  "points": -10,
+  "text": "Took the last of the food",
+  "accuse": "You saw me standing there. You took it anyway.",
+  "deny": "You never said you were hungry.",
+  "tell": "{who} took the last of it. Looked right at me."
+ },
+ "walked_off": {
+  "points": -10,
+  "text": "Walked off when I came to help",
+  "accuse": "I came to help you, and you left.",
+  "deny": "I was doing fine until you helped.",
+  "tell": "I picked up a tool to help {who}, and they walked off."
+ },
+ "shouted": {
+  "points": -10,
+  "text": "Shouted at me",
+  "accuse": "Half the crater heard what you called me.",
+  "deny": "I'd finished being angry. You weren't listening by then.",
+  "tell": "{who} shouted at me in front of everyone."
+ },
+ "shared": {
+  "points": 10,
+  "text": "Gave me half a meal",
+  "thank": "I still owe you half a supper.",
+  "tell": "{who} gave me half their food. Didn't even ask."
+ },
+ "fed": {
+  "points": 10,
+  "text": "Brought me food",
+  "thank": "You brought me supper. I haven't forgotten.",
+  "tell": "{who} came and found me, with food. Who does that?"
+ },
+ "fetched": {
+  "points": 10,
+  "text": "Fetched me out of the cold",
+  "thank": "I'd be a lump of ice if you hadn't come.",
+  "tell": "{who} came out in that cold to get me."
+ },
+ "tale": {
+  "points": 10,
+  "text": "Told me a good story",
+  "thank": "Tell the one from last time again.",
+  "tell": "I keep thinking about that story of {who}'s."
+ },
+ "gift": {
+  "points": 10,
+  "text": "Brought something home for us",
+  "thank": "Good find, that. Where was it?",
+  "tell": "{who} came back with an armful. I'd have kept walking."
+ },
+ "gave_up": {
+  "points": 10,
+  "text": "Gave up what they had hidden",
+  "thank": "You could have kept quiet. You didn't.",
+  "tell": "{who} handed it all over, in the end."
+ },
+ "road_map": {
+  "points": -40,
+  "text": "Lost us two days on the road",
+  "accuse": "Two days we walked the wrong way. Two days.",
+  "deny": "You had the map first!",
+  "tell": "{who} got us lost on the way here. Never said sorry."
+ },
+ "road_food": {
+  "points": -40,
+  "text": "Ate my share on the road",
+  "accuse": "You ate my share on the road. I counted.",
+  "deny": "It had gone off. I did you a favour.",
+  "tell": "{who} ate my share on the road. I counted."
+ },
+ "road_left": {
+  "points": -40,
+  "text": "Left me behind on the road",
+  "accuse": "You left me at that river.",
+  "deny": "I went to find a way across. I came back!",
+  "tell": "There was a river. {who} left me on the wrong side of it."
+ },
+ "storm": {
+  "points": 0,
+  "text": "the storm"
+ },
+ "death": {
+  "points": 0,
+  "text": "the death they had both seen"
+ }
+}

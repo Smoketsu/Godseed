@@ -54,8 +54,12 @@ var mood: float = 50.0
 var condition: float = 1.0
 ## Recent memories that move mood: key, text, value (mood points) and until (tick). Unit: see each field. Range: value -30 to 30. Changed by: events; each fades when its time is up.
 var memories: Array = []
-## How they feel about others, person ID -> opinion. Unit: points. Range: -100 to 100. Changed by: talking and singing together.
+## How they feel about others, person ID -> opinion. Unit: points. Range: -100 to 100. Changed by: talking and singing together, and every entry of ties.
 var opinion: Dictionary = {}
+## Why they feel so. Each entry has who (person ID), key (in data/ties.json), count (times), points (opinion moved), until (tick it wears off, 0 for never) and at (tick it last counted). Unit: see each field. Range: one entry for each person and reason. Changed by: what others do to them, time.
+var ties: Array = []
+## Tick before which they don't set out to help a friend again. Unit: ticks. Range: 0 upward. Changed by: setting out.
+var help_at: int = 0
 ## Work priorities, job key -> level. Unit: none. Range: 1 (first) to 4 (last), 0 for never. Changed by: the Work panel.
 var priorities: Dictionary = {}
 ## What they are doing: job, label, steps, at (current step), work (seconds done), held and promised things, ordered. Empty when idle. Unit: see each field. Range: see Brain.task. Changed by: Brain, Doer, orders.

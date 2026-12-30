@@ -173,7 +173,7 @@ func test_all_eight_jobs_finish() -> void:
 	var sim := flat(8) # everyone
 	var map := sim.map # shorthand
 	sim.drop("wood", 120, at(4, 4))
-	sim.drop("turnip", 60, at(5, 4))
+	sim.drop("turnip", 160, at(5, 4)) # enough that some stays in store until the harvest
 	map.set_feature(WorldMap.index(at(8, 0)), WorldMap.Feature.TREE)
 	map.set_feature(WorldMap.index(at(-8, 0)), WorldMap.Feature.RUIN)
 	map.set_terrain(WorldMap.index(at(-9, 3)), WorldMap.Terrain.ROCK)
@@ -189,7 +189,7 @@ func test_all_eight_jobs_finish() -> void:
 	map.dirt[WorldMap.index(at(0, 6))] = 1.0
 	sim.command({"do": "build", "kind": "campfire", "cells": [at(0, 4)]})
 	var done := func() -> bool: return map.feature[WorldMap.index(at(8, 0))] == 0 and map.feature[WorldMap.index(at(-8, 0))] == 0 and map.terrain[WorldMap.index(at(-9, 3))] == WorldMap.Terrain.STONY and map.growth[WorldMap.index(at(9, 5))] < 0.5 and sim.tally.has("harvest_first") and sim.tally.has("cooked") and map.dirt[WorldMap.index(at(0, 6))] < 0.4 and map.item_at[WorldMap.index(at(-5, 6))] > 0 and sim.egg.warmth > 0.7 # all eight have been done
-	check(until(sim, int(sim.day_ticks() * 6), done), "a job was never finished: %s" % [sim.tally])
+	check(until(sim, int(sim.day_ticks() * 6), done), "a job was never finished: %s, %s" % [sim.egg.warmth, sim.tally])
 
 
 func test_priority_zero_is_never_done() -> void:
@@ -567,13 +567,88 @@ func test_a_hot_temper_shouts_when_wronged() -> void:
 	check(sim.tally.argument == 1, "someone calm argued too")
 
 
+func test_wrongs_and_kindness_change_opinions_for_a_season() -> void:
+	var sim := flat(3) # the world
+	var p := first(sim) # who feels it
+	var q: Person = sim.living()[1] # who did it
+	Traits.wrong(sim, p, q, "bed", "They took my bed")
+	Traits.wrong(sim, p, q, "bed", "They took my bed")
+	check(p.opinion[q.id] == 0 and p.ties.size() == 1, "one night counts as %d" % (10 - p.opinion[q.id]))
+	for k in 5:
+		sim.tick += sim.ticks(0.6)
+		Traits.wrong(sim, p, q, "bed", "They took my bed")
+	check(p.opinion[q.id] == -30, "the same wrong adds up to %d" % p.opinion[q.id])
+	check(Ties.strongest(sim, p, 3)[0][2] == "Took my bed 6 times", "the panel says " + str(Ties.strongest(sim, p, 3)))
+	sim.tick += sim.ticks(5.1)
+	Ties.fade(sim, p)
+	check(p.opinion[q.id] == 10 and p.ties.is_empty(), "a season later it is %d" % p.opinion[q.id])
+	p.opinion[q.id] = 95
+	Ties.feel(sim, p, q, "fed")
+	sim.tick += sim.ticks(5.1)
+	Ties.fade(sim, p)
+	check(p.opinion[q.id] == 95, "wearing off at the limit leaves %d" % p.opinion[q.id])
+	var hot: Person = sim.living()[2] # forgives by morning
+	hot.traits = ["hot_tempered"]
+	sim.day_time = 0.6
+	Traits.wrong(sim, hot, q, "bed", "They took my bed")
+	sim.tick += sim.ticks(0.7)
+	Ties.fade(sim, hot)
+	check(hot.opinion[q.id] == 10, "a hot temper is still angry in the morning")
+
+
+func test_people_who_dislike_each_other_sit_apart_and_argue() -> void:
+	var sim := flat(4) # the world
+	fireside(sim)
+	var p := first(sim) # one of the two
+	var q: Person = sim.living()[1] # the other
+	Ties.feel(sim, p, q, "road_left", true)
+	until(sim, 60, func() -> bool: return false)
+	check(p.task.get("job", "") == "gather" and q.task.get("job", "") == "gather", "they aren't at the fire")
+	check(WorldMap.distance(p.cell, q.cell) > 4.0, "they sit %.1f tiles apart" % WorldMap.distance(p.cell, q.cell))
+	var before: int = p.opinion[q.id] # opinion before they talk
+	sim._chat(q, p)
+	check(p.say == Data.ties.road_left.accuse and q.say == Data.ties.road_left.deny, "they said %s and %s" % [p.say, q.say])
+	check(p.opinion[q.id] == before and sim.tally.has("quarrel_first"), "arguing changed their minds")
+	Ties.share_danger(sim, sim.living(), "storm")
+	check(not Ties.sour(p, q) and sim.tally.has("mended"), "the storm mended nothing")
+
+
+func test_friends_bring_food_and_fetch_each_other_from_the_cold() -> void:
+	var sim := flat(2) # the world
+	var p := first(sim) # who helps
+	var q: Person = sim.living()[1] # who needs it
+	p.opinion[q.id] = 50
+	sim.drop("meal", 5, at(4, 4))
+	q.hunger = 0.1
+	q.task = Brain.task("chop", "Chopping", [["wait", 1000]])
+	check(until(sim, 300, func() -> bool: return sim.tally.has("fed_first")), "no food was brought")
+	check(q.hunger > 0.6 and q.opinion[p.id] >= 20, "help did nothing")
+	var fire := sim._add_building("campfire", at(5, 5)) # somewhere warm
+	fire.built = true
+	fire.fuel = 20.0
+	fire.lit = true
+	for key in ["spring_temp", "summer_temp", "autumn_temp", "winter_temp"]:
+		sim.tune[key] = -5.0
+	sim._update_weather()
+	p.cell = at(5, 6)
+	p.warmth = 1.0
+	q.cell = at(16, 16)
+	q.warmth = 0.24
+	p.help_at = 0
+	sim._doer.stop(sim, p)
+	q.task = Brain.task("sleep", "Sleeping", [["wait", 1000], ["sleep", 0]])
+	check(until(sim, 200, func() -> bool: return sim.tally.has("fetched_first")), "nobody came")
+	check(q.task.get("job", "") == "warm", "the friend is " + q.task.get("label", "idle"))
+
+
 func test_saves_from_before_traits_still_open() -> void:
 	var sim := Sim.start(1) # the game
 	var data := sim.snapshot() # made to look like a save from before traits
 	data.rng_state.erase("traits")
 	for p in data.people:
 		p.erase("traits")
-		p.erase("trait_at")
+		for key in ["trait_at", "ties", "help_at"]:
+			p.erase(key)
 	for item in data.items:
 		item.erase("keeper")
 	var loaded := Sim.restore(data) # the opened save

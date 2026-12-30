@@ -241,6 +241,7 @@ func _update_weather() -> void:
 		egg.feel("afraid", tick, tick + ticks(0.2))
 	elif was and not storm:
 		note("storm_end")
+		Ties.share_danger(self, living(), "storm")
 
 
 ## Burns fuel, and lights or puts out each fire. Fires rest on warm days, except while someone cooks.
@@ -415,9 +416,13 @@ func _chat(p: Person, q: Person) -> void:
 		choices = [p.urgent.hungry] if p.urgent.has("hungry") else common.hungry
 	elif p.rest < 0.25:
 		choices = [p.urgent.tired] if p.urgent.has("tired") else common.tired
-	p.speak(choices[stream.randi() % choices.size()], tick + 45)
+	if Ties.sour(p, q):
+		Ties.quarrel(self, p, q)
+		return
+	var news := Ties.gossip(self, p, q) # something someone did, if that is what they talk about
+	p.speak(news if news else choices[stream.randi() % choices.size()], tick + 45)
 	for pair in [[p, q], [q, p]]:
-		pair[0].opinion[pair[1].id] = clampi(pair[0].opinion.get(pair[1].id, 0) + 1, -100, 100)
+		Ties.warm_to(pair[0], pair[1], 1)
 		for k in range(events.size() - 1, maxi(-1, events.size() - 60), -1):
 			var event: Dictionary = events[k] # a recent event
 			if event.notable and knows(pair[0], event) and not knows(pair[1], event):
@@ -445,7 +450,7 @@ func _sing(group: Array) -> void:
 		near_egg = near_egg or WorldMap.distance(p.cell, egg.cell) < 14.0
 		for q in group:
 			if p != q:
-				p.opinion[q.id] = clampi(p.opinion.get(q.id, 0) + 2, -100, 100)
+				Ties.warm_to(p, q, 2)
 	var voices := group.filter(func(p: Person) -> bool: return not Traits.has(p, "loner")) # who might have started it
 	note("song", voices[stream.randi() % voices.size()])
 	if near_egg:
@@ -571,6 +576,7 @@ func _update_body(p: Person, asleep: bool) -> void:
 	if p.condition <= 0.0:
 		_die(p, "hunger" if p.hunger <= 0.0 else "cold")
 		return
+	Ties.fade(self, p)
 	p.memories = p.memories.filter(func(m: Dictionary) -> bool: return m.until > tick)
 	var aim := mood_parts(p).reduce(func(sum: float, part: Array) -> float: return sum + part[1], 50.0) as float # mood they are heading for
 	p.mood = clampf(lerpf(p.mood, clampf(aim, 0.0, 100.0), minf(1.0, tune.mood_speed * days)), 0.0, 100.0)
@@ -583,6 +589,9 @@ func _update_body(p: Person, asleep: bool) -> void:
 		if (p.hunger < 0.15 and _brain.food_for(self, p) != null) or (p.warmth < 0.2 and felt < tune.comfort_temp) or p.rest < 0.05:
 			_doer.stop(self, p)
 		elif job == "gather" and Traits.wants(self, p):
+			_doer.stop(self, p)
+			p.think_at = tick
+		elif job not in ["help", "trait"] and Ties.friend_in_need(self, p):
 			_doer.stop(self, p)
 			p.think_at = tick
 		elif Traits.has(p, "loner") and tick >= p.trait_at.get("loner", 0) and Traits.crowder(self, p):
@@ -623,6 +632,7 @@ func _die(p: Person, cause: String) -> void:
 		if closest == null or fondness > closest.opinion.get(p.id, 0):
 			closest = q
 	var event := note("death", p, closest, cause) # the obituary
+	Ties.share_danger(self, living().filter(func(q: Person) -> bool: return q.id in event.saw), "death")
 	event.text = event.text.replace("{left}", closest.name + " is" if closest else "Nobody is")
 	egg.feel("grief", tick, tick + ticks(0.5))
 	note("egg_grief", null, p)
