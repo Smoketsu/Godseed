@@ -4,6 +4,17 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### Fixes from Nate's play
+
+| Change | Why | Variables affected |
+|---|---|---|
+| Whatever is selected is filled with gold in a thick edge, the same on every screen: research, laws, expeditions, the tithe, tool groups, Remove and Clear, the pages of the Village window, open windows, Follow and Pin | Nate: "When you select a research target, it has no feedback … Quite a few options have this issue" | `Look.choice()`, `_commands`, `_opens` (new) |
+| Pages of the Village window show a choice at once. They used to wait until the mouse left the page | The same; this was the cause | `_again` (new) |
+| Cancel order buttons for each squad, under Orders and on the Squads page, and for one person on their card. Whoever was working goes back to work, and whoever was called up stays called up | Nate: "Will need a cancel order button" | `sent` (new, on a person), order `cancel_order` |
+| The Orders group keeps itself up to date while it is open | A squad that had been sent off still said Call up | `_orders` (new) |
+| No words over people's heads. Two people talking share a wordless bubble that goes back and forth, and singers have a note. What anyone says is in the Chronicle, which can show or hide talk | Nate: "Just put a indistinct speech bubble when two people are speaking and only record what they say in the chronicle" | `Sim.talk`, `TALK` 400 lines, `say_to`, `say_new`, `_chronicle` (new) |
+| What you read about the ground follows the mouse, so there is no need to click, and it sits 24 pixels clear of the row of colonists, however tall that is. It hides while a card is open in the same corner. Buildings are told about the same way, and clicking one still opens its panel with buttons | Nate: "The info thing is too close to the bottom bar … needs to update on mouse over, not on click" | `GROUND_GAP` 24 pixels, `_ground`, `_ground_tile` (new) |
+
 ### The basic structure: shared by all systems
 
 | Change | Why | Variables affected |

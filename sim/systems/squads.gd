@@ -7,6 +7,8 @@ extends RefCounted
 
 ## Squads there can be.
 const COUNT := 3
+## What the button that cancels an order says about itself.
+const CANCEL := "They drop it at once. Whoever was working before goes back to work, and whoever you called up stays called up."
 ## Age from which people may fight. Unit: years.
 const ADULT := 16
 ## How near an enemy must be before people act on it. Unit: tiles.
@@ -376,14 +378,35 @@ static func members(sim: Sim, k: int) -> Array:
 	return sim.living().filter(func(p: Person) -> bool: return p.squad == k and not p.fallen and p.age_years >= ADULT)
 
 
-## The player's `order`: "squad" (person, squad), "draft" (squad or people, on) and "march" (squad or people, cells: where to, or who to attack there).
+## True if `p` is on their way somewhere, holding a place or attacking someone, because the player said so.
+static func sent(p: Person) -> bool:
+	return p.drafted and p.post != Vector3i.MAX
+
+
+## Drops the order each of `who` was given. Whoever was called up only by that order goes back to work; the rest stay called up where they are.
+static func _cancel(sim: Sim, who: Array) -> void:
+	for p in who:
+		if not sent(p) and not p.task.get("ordered", false):
+			continue
+		sim._doer.stop(sim, p)
+		p.think_at = sim.tick
+		p.drafted = p.drafted and not p.sent
+		p.post = Vector3i.MAX
+		p.foe = 0
+		p.sent = false
+
+
+## The player's `order`: "squad" (person, squad), "draft" (squad or people, on), "cancel_order" (squad or people) and "march" (squad or people, cells: where to, or who to attack there).
 static func command(sim: Sim, order: Dictionary) -> bool:
 	if order.do == "squad":
 		sim.people[order.person].squad = clampi(order.squad, 0, COUNT)
 		return true
-	if order.do not in ["draft", "march"]:
+	if order.do not in ["draft", "march", "cancel_order"]:
 		return false
 	var who: Array = members(sim, order.squad) if order.has("squad") else order.people.map(func(id: int) -> Person: return sim.people[id]).filter(func(p: Person) -> bool: return p.here() and not p.fallen and p.age_years >= ADULT) # who is told
+	if order.do == "cancel_order":
+		_cancel(sim, who)
+		return true
 	var on: bool = order.get("on", true) # false to stand down
 	var c: Vector3i = order.cells[0] if order.has("cells") else Vector3i.MAX # where to
 	var foe: Creature = null # who to attack
@@ -392,6 +415,7 @@ static func command(sim: Sim, order: Dictionary) -> bool:
 			foe = one
 	var taken: Array = [] # places given out
 	for p in who:
+		p.sent = c != Vector3i.MAX and (p.sent or not p.drafted)
 		if p.drafted == on and c == Vector3i.MAX:
 			continue
 		if p.task.get("job", "") != "eat" or p.hunger > 0.15: # nobody starves for a new order
@@ -432,6 +456,8 @@ static func tools(sim: Sim) -> Array:
 		var up := some.any(func(p: Person) -> bool: return p.drafted) # whether it is called up
 		out.append(["Squad %d: go or attack" % k, {"do": "march", "squad": k, "drag": ""}, "%s. Click a tile to send them there, or an enemy to attack it." % names])
 		out.append(["Stand down" if up else "Call up squad %d" % k, {"do": "draft", "squad": k, "on": not up, "now": true}, "%s. People who are called up do no other work." % names])
+		if some.any(sent):
+			out.append(["Cancel squad %d's order" % k, {"do": "cancel_order", "squad": k, "now": true}, CANCEL])
 	return out
 
 
@@ -448,5 +474,5 @@ static func why_not(sim: Sim, tool: Dictionary, c: Vector3i) -> String:
 static func person_buttons(_sim: Sim, p: Person, tab: String) -> Array:
 	if tab != "work" or p.fallen or p.age_years < ADULT:
 		return []
-	return [["Stand down" if p.drafted else "Call up", {"do": "draft", "people": [p.id], "on": not p.drafted}, "While called up they do no work. Right-click a tile to send them there, or an enemy to attack it."],
+	return ([["Cancel order", {"do": "cancel_order", "people": [p.id]}, CANCEL]] if sent(p) or p.task.get("ordered", false) else []) + [["Stand down" if p.drafted else "Call up", {"do": "draft", "people": [p.id], "on": not p.drafted}, "While called up they do no work. Right-click a tile to send them there, or an enemy to attack it."],
 		["Squad: %s" % (str(p.squad) if p.squad else "none"), {"do": "squad", "person": p.id, "squad": (p.squad + 1) % (COUNT + 1)}, "Click to change. Whole squads are commanded under Orders (O)."]]

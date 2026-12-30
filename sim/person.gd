@@ -76,6 +76,8 @@ var gear: Dictionary = {}
 var squad: int = 0
 ## Whether they are called up: they do no work, and go and fight where they are told. Unit: none. Range: true or false. Changed by: the player, their death.
 var drafted: bool = false
+## Whether they were called up only by being sent somewhere, so that cancelling the order puts them back to work. Unit: none. Range: true or false. Changed by: the player.
+var sent: bool = false
 ## Tile to hold while called up. Unit: tiles. Range: inside the map; Vector3i.MAX to stay where they are, Vector3i.MIN to attack `foe`. Changed by: the player.
 var post: Vector3i = Vector3i.MAX
 ## Who they fight now, or last fought. Unit: ID. Range: 0 for nobody, or someone who may be gone. Changed by: blows, the player.
@@ -118,10 +120,14 @@ var carry_fresh: float = 1.0
 var think_at: int = 0
 ## Tick until which they refuse work after a breakdown. Unit: ticks. Range: 0 upward. Changed by: very low mood.
 var break_until: int = 0
-## Words in their speech bubble. Unit: none. Range: any text. Changed by: talking, singing, urgent needs.
+## Words they said last. They go in the Chronicle, and are never shown over their head. Unit: none. Range: any text. Changed by: talking, singing, urgent needs.
 var say: String = ""
-## Tick at which the speech bubble closes. Unit: ticks. Range: 0 upward. Changed by: speaking.
+## Tick at which they finish saying it. Unit: ticks. Range: 0 upward. Changed by: speaking.
 var say_until: int = 0
+## Who they said it to. Unit: person ID. Range: 0 for nobody in particular. Changed by: speaking.
+var say_to: int = 0
+## True until the Chronicle has written it down, which happens within a tick. Unit: none. Range: true or false. Changed by: speaking, Sim._write_down().
+var say_new: bool = false
 
 
 ## The bed or ground, meal or cold: remembers `text` with key `key`, worth `value` mood points, until tick `until`.
@@ -131,10 +137,12 @@ func remember(key: String, text: String, value: float, until: int) -> void:
 	memories.append({"key": key, "text": text, "value": value, "until": until})
 
 
-## Opens a speech bubble with `text` until tick `until`.
-func speak(text: String, until: int) -> void:
+## Says `text`, which takes until tick `until`, to person ID `to`, or 0 for nobody in particular.
+func speak(text: String, until: int, to: int = 0) -> void:
 	say = text
 	say_until = until
+	say_to = to
+	say_new = true
 
 
 ## False while they are asleep or have collapsed.

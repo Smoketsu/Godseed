@@ -24,7 +24,5 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 		Look.label(box, law.name, Art.GOLD, 15)
 		var row := Look.row(box) # its settings
 		for setting in law.settings:
-			var button := Look.button(row, law.settings[setting].name, func() -> void: send.call({"do": "law", "law": key, "setting": setting}), law.settings[setting].text) # one setting
-			button.toggle_mode = true
-			button.button_pressed = Government.law(sim, key) == setting
+			Look.choice(row, law.settings[setting].name, Government.law(sim, key) == setting, func() -> void: send.call({"do": "law", "law": key, "setting": setting}), law.settings[setting].text)
 		Look.label(box, law.settings[Government.law(sim, key)].text, Art.SLATE, 13, 620)

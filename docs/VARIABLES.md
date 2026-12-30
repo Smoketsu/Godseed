@@ -278,6 +278,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `gear` | What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear. | wear is a share | wear 0 (new) to 1 (worn out) | picking things up, blows, cold days. |
 | `squad` | Squad they fight in. | squad number | 0 for none, 1 to Squads.COUNT | the player. |
 | `drafted` | Whether they are called up: they do no work, and go and fight where they are told. | none | true or false | the player, their death. |
+| `sent` | Whether they were called up only by being sent somewhere, so that cancelling the order puts them back to work. | none | true or false | the player. |
 | `post` | Tile to hold while called up. | tiles | inside the map; Vector3i.MAX to stay where they are, Vector3i.MIN to attack `foe` | the player. |
 | `foe` | Who they fight now, or last fought. | ID | 0 for nobody, or someone who may be gone | blows, the player. |
 | `strike_at` | Tick before which they can't strike again. | ticks | 0 upward | striking. |
@@ -299,8 +300,10 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `carry_fresh` | Freshness of carried food. | share | 0 to 1 | the stack it came from. |
 | `think_at` | Tick at which they next look for something to do. | ticks | 0 upward | finishing or failing a task. |
 | `break_until` | Tick until which they refuse work after a breakdown. | ticks | 0 upward | very low mood. |
-| `say` | Words in their speech bubble. | none | any text | talking, singing, urgent needs. |
-| `say_until` | Tick at which the speech bubble closes. | ticks | 0 upward | speaking. |
+| `say` | Words they said last. They go in the Chronicle, and are never shown over their head. | none | any text | talking, singing, urgent needs. |
+| `say_until` | Tick at which they finish saying it. | ticks | 0 upward | speaking. |
+| `say_to` | Who they said it to. | person ID | 0 for nobody in particular | speaking. |
+| `say_new` | True until the Chronicle has written it down, which happens within a tick. | none | true or false | speaking, Sim._write_down(). |
 
 ## sim/prayers.gd
 
@@ -338,6 +341,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SLOW` | Ticks between slow updates: plants, rooms, spoiling and the egg. | ticks | ticks | Fixed |
 | `STREAMS` | Independent random streams. Every system in Data.SYSTEMS has one of its own name too, so none can disturb the others. |  |  | Fixed |
 | `ROUTINE_EVENTS` | Most routine events kept. Chronicle events are never dropped. | events | events | Fixed |
+| `TALK` | Fewest of the newest spoken lines kept for the Chronicle. | lines | lines | Fixed |
 | `MAX_PINS` | Most living people the player can pin. | people | people | Fixed |
 | `FELLOW_OPINION` | How much founders like each other after walking here together. | opinion points | opinion points | Fixed |
 | `KIN_OPINION` | How much family like each other at the start. | opinion points | opinion points | Fixed |
@@ -364,6 +368,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `held` | Things promised to one person, key -> person ID. Keys are "c" and a tile index, "b" and a building ID, or "egg0" and "egg1". | person ID | any number | tasks starting and ending. |
 | `events` | Event log. Each entry has id, tick, day, kind, who, whom, what, cell, map_id, notable, saw (IDs) and heard (IDs). | see each field | notable events plus ROUTINE_EVENTS others | note(), gossip. |
 | `tally` | How often each kind of event has happened. | times | 0 upward | note(). |
+| `talk` | What people said, oldest first: "tick", "day", "who" and "to" (person IDs, 0 for nobody in particular) and "text". | none | up to twice TALK | _write_down(). |
 | `commands` | Player commands with the tick each was given at, since the last checkpoint. | none | any number | command(), checkpoints. |
 | `meal_target` | Meals the cooks try to keep in store. | meals | 0 to 200 | the Work panel. |
 | `outdoor` | Outdoor temperature. | degrees C | -60 to 60 | season, time of day, storms. |
@@ -691,6 +696,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `COUNT` | Squads there can be. |  |  | Fixed |
+| `CANCEL` | What the button that cancels an order says about itself. |  |  | Fixed |
 | `ADULT` | Age from which people may fight. | years | years | Fixed |
 | `NOTICE` | How near an enemy must be before people act on it. | tiles | tiles | Fixed |
 | `WAKES` | How near it must be to wake sleepers. | tiles | tiles | Fixed |
@@ -783,7 +789,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `world` | World being labelled. | none | one | set once by Main. |
 | `show_names` | True to show everyone's name. | none | true or false | the Names key. |
 | `_clock` | Seconds of play shown, for falling snow. | seconds | 0 upward | every frame. |
-| `_speech` | Speech on screen, person ID -> "text", "left" (seconds), "until" (the line's closing tick, to tell a new line from an old one) and "next" (a line that waits its turn, or empty). | see each field | the living | listen(). |
+| `_speech` | Speech on screen, person ID -> "text", "to" (who hears it, 0 for nobody in particular), "left" (seconds), "until" (the line's closing tick, to tell a new line from an old one) and "next" (a line that waits its turn, or empty). | see each field | the living | listen(). |
 | `_heard` | Game the speech belongs to. | none | one, or null | listen(). |
 
 ## view/world_view.gd
@@ -847,6 +853,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_people` | Cards in the row of colonists, person ID -> its "button", "state" label and coloured "light". | none | the living | show_people(). |
 | `_people_box` | Holds the row of colonists. | none | one | show_people(). |
 | `_people_scroll` | Lets the row of colonists scroll sideways when more live here than fit. | none | one | never. |
+| `_commands` | Buttons of the tool groups, by name, and of Remove and Clear, by the order they give. | none | six | _build_bottom(). |
+| `_opens` | Buttons that open a window, by its name. | none | six | _build_top(), _build_bottom(). |
+| `_orders` | What the Orders group offers now. | none | as Systems tools() | _fill_tools(). |
 | `_inspector` | Holds the inspector's contents. | none | one | _inspect(). |
 | `_inspector_frame` | Frame of the inspector, hidden when nothing is picked. | none | one | _inspect(). |
 | `_close` | Its close button. | none | one, hidden while the panel only tells about the ground | _show_plain(). |
@@ -890,7 +899,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `replaying` | True while a report is being replayed. | none | true or false | Main. |
 | `_root` | Full-screen parent of the window. | none | one | never. |
 | `_frame` | Frame of the open window. | none | one, or null when closed | open(), close(). |
+| `_again` | Draws the open page of the Village window again. | none | a function, or nothing before one was open | _fill_village(). |
 | `_page` | Page of the Village window that is open. | none | a system with a script in ui/pages | choosing one. |
+| `_chronicle` | What the Chronicle shows: "events" and "talk". | none | true or false each | the buttons at its top. |
 | `_note` | Words typed in the report window, kept if it is closed by mistake. | none | any text | typing, sending. |
 
 ## ui/pages/belief.gd

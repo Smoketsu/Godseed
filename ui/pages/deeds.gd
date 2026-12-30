@@ -34,7 +34,7 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 				else:
 					Look.button(box, info.name, func() -> void: send.call({"do": "deed", "act": "blood"}), "It can't be undone.")
 			"tithe":
-				Look.button(box, "End the tithe" if state.tithe else "Begin the tithe", func() -> void: send.call({"do": "deed", "act": "tithe", "on": not state.tithe}), "Taken at the start of each season.")
+				Look.choice(box, "The tithe is taken" if state.tithe else "Begin the tithe", state.tithe, func() -> void: send.call({"do": "deed", "act": "tithe", "on": not state.tithe}), "Click to end it" if state.tithe else "Taken at the start of each season.")
 			"eat":
 				for b in Deeds.fresh_graves(sim):
 					Look.button(box, "Open %s's grave" % sim.people[b.owner].name, func() -> void: send.call({"do": "deed", "act": "eat", "building": b.id}), "It can't be undone.")

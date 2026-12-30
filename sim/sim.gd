@@ -19,6 +19,8 @@ const SLOW := 20
 const STREAMS: Array[String] = ["map", "weather", "people", "social", "egg", "traits", "god"]
 ## Most routine events kept. Chronicle events are never dropped. Unit: events.
 const ROUTINE_EVENTS := 1500
+## Fewest of the newest spoken lines kept for the Chronicle. Unit: lines.
+const TALK := 400
 ## Most living people the player can pin. Unit: people.
 const MAX_PINS := 3
 ## How much founders like each other after walking here together. Unit: opinion points.
@@ -72,6 +74,8 @@ var held: Dictionary = {}
 var events: Array = []
 ## How often each kind of event has happened. Unit: times. Range: 0 upward. Changed by: note().
 var tally: Dictionary = {}
+## What people said, oldest first: "tick", "day", "who" and "to" (person IDs, 0 for nobody in particular) and "text". Unit: none. Range: up to twice TALK. Changed by: _write_down().
+var talk: Array = []
 ## Player commands with the tick each was given at, since the last checkpoint. Unit: none. Range: any number. Changed by: command(), checkpoints.
 var commands: Array = []
 ## Meals the cooks try to keep in store. Unit: meals. Range: 0 to 200. Changed by: the Work panel.
@@ -278,7 +282,20 @@ func step() -> void:
 	Systems.ask("tick", [self])
 	if tick % (SLOW * 6) == 0:
 		Prayers.update(self)
+	_write_down()
 	map.refresh()
+
+
+## Keeps what people have just said for the Chronicle, in the order they said it. Songs aren't words.
+func _write_down() -> void:
+	var said := living().filter(func(p: Person) -> bool: return p.say_new) # who spoke
+	said.sort_custom(func(a: Person, b: Person) -> bool: return a.say_until < b.say_until or (a.say_until == b.say_until and a.id < b.id)) # an answer ends after what it answers
+	for p in said:
+		p.say_new = false
+		if not p.say.contains("♪"):
+			talk.append({"tick": tick, "day": day, "who": p.id, "to": p.say_to, "text": p.say})
+	if talk.size() > TALK * 2:
+		talk = talk.slice(-TALK)
 
 
 ## Things that happen as people wake: from the second year, an egg that is warm enough hatches.
@@ -516,7 +533,7 @@ func _chat(p: Person, q: Person) -> void:
 		Ties.quarrel(self, p, q)
 		return
 	var news := Ties.gossip(self, p, q) # something someone did, if that is what they talk about
-	p.speak(news if news else choices[stream.randi() % choices.size()], tick + 45)
+	p.speak(news if news else choices[stream.randi() % choices.size()], tick + 45, q.id)
 	for pair in [[p, q], [q, p]]:
 		Ties.warm_to(pair[0], pair[1], 1)
 		for k in range(events.size() - 1, maxi(-1, events.size() - 60), -1):
@@ -572,7 +589,7 @@ func _hold_wake(dead: Array, gathered: Array) -> void:
 	wake_song_at = tick + 60
 	song_until = tick + 140
 	singers = group.map(func(p: Person) -> int: return p.id)
-	speaker.speak(line, wake_song_at)
+	speaker.speak(line, wake_song_at, 0 if near.is_empty() else near[0].id)
 	lost.eulogy = "%s said: “%s”" % [speaker.name, line]
 	if god and god.cell.z == speaker.cell.z and map.can_reach(god.cell, speaker.cell) and not god.task.get("ordered", false):
 		_god_doer.stop(self, god)
