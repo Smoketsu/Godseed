@@ -67,6 +67,9 @@
     "cold": "I packed two coats. I gave away the wrong one.",
     "hungry": "There was always a village by now, on the maps.",
     "tired": "I'll sleep when the roof's on."
+   },
+   "skills": {
+    "study": 5
    }
   },
   {
@@ -118,6 +121,9 @@
     "cold": "The pits were warmer. I won't say better.",
     "hungry": "They fed us twice a day in the pits. Twice.",
     "tired": "In the pits, tired meant bad air. Here it's only tired."
+   },
+   "skills": {
+    "fighting": 2
    }
   },
   {
@@ -135,6 +141,9 @@
     "cold": "Keep moving. That's all I know about cold.",
     "hungry": "I can't run on this. I can't even walk on it.",
     "tired": "So this is what stopping feels like."
+   },
+   "skills": {
+    "speech": 3
    }
   },
   {
@@ -152,6 +161,9 @@
     "cold": "I've been colder. I was also younger.",
     "hungry": "Give mine to the others. No, wait. Half.",
     "tired": "I'm not asleep. I'm remembering."
+   },
+   "skills": {
+    "speech": 6
    }
   },
   {
@@ -169,6 +181,9 @@
     "cold": "This is how it started, last time.",
     "hungry": "Count it again. There must be more.",
     "tired": "Someone else watch the fire."
+   },
+   "skills": {
+    "medicine": 3
    }
   },
   {
@@ -186,6 +201,9 @@
     "cold": "The temple was cold too. We called it holy.",
     "hungry": "We used to leave bread out for it. Imagine.",
     "tired": "Kneeling's easier than standing. That's the secret."
+   },
+   "skills": {
+    "godcare": 3
    }
   },
   {
@@ -237,6 +255,9 @@
     "cold": "Tuck your fingers in. You only get ten.",
     "hungry": "The stomach shrinks. That isn't good news.",
     "tired": "I'd send me to bed, if I were my patient."
+   },
+   "skills": {
+    "medicine": 7
    }
   },
   {
@@ -271,6 +292,9 @@
     "cold": "A goat's the warmest thing there is. I had forty.",
     "hungry": "Don't tell Bishop, but I'd eat him now.",
     "tired": "Counting goats. Don't stop me."
+   },
+   "skills": {
+    "fighting": 3
    }
   },
   {
@@ -305,6 +329,9 @@
     "cold": "I sold winter coats. All of them. All of them!",
     "hungry": "I'll trade you a story for that crust.",
     "tired": "The cart had a mattress. I should have kept the cart."
+   },
+   "skills": {
+    "speech": 6
    }
   },
   {
@@ -322,6 +349,9 @@
     "cold": "Swing an axe. You'll be warm twice.",
     "hungry": "I've chewed bark. The pine's better than the birch.",
     "tired": "Even the axe is tired."
+   },
+   "skills": {
+    "fighting": 4
    }
   }
  ],

@@ -1,1 +1,102 @@
-{}
+{
+ "own": {
+  "skills": {
+   "building": {
+    "name": "Building",
+    "meaning": "Building and taking down"
+   },
+   "crafting": {
+    "name": "Crafting",
+    "meaning": "Making things at the workbench. What good crafters make lasts longer"
+   },
+   "farming": {
+    "name": "Farming",
+    "meaning": "Sowing and harvesting"
+   },
+   "gathering": {
+    "name": "Gathering",
+    "meaning": "Felling, digging and picking berries"
+   },
+   "cooking": {
+    "name": "Cooking",
+    "meaning": "Cooking meals"
+   },
+   "medicine": {
+    "name": "Medicine",
+    "meaning": "Treating wounds and illness. Good healers leave fewer infections and scars"
+   },
+   "study": {
+    "name": "Study",
+    "meaning": "Studying new ideas"
+   },
+   "fighting": {
+    "name": "Fighting",
+    "meaning": "Hitting what they aim at, in hunting too"
+   },
+   "speech": {
+    "name": "Speech",
+    "meaning": "Telling, persuading and bargaining"
+   },
+   "godcare": {
+    "name": "Godcare",
+    "meaning": "Looking after the egg and the hatchling"
+   }
+  },
+  "jobs": {
+   "build": "building",
+   "craft": "crafting",
+   "farm": "farming",
+   "chop": "gathering",
+   "mine": "gathering",
+   "cook": "cooking",
+   "heal": "medicine",
+   "tend": "godcare",
+   "hunt": "fighting"
+  },
+  "steps": {
+   "build": "building",
+   "remove": "building",
+   "make": "crafting",
+   "sow": "farming",
+   "harvest": "farming",
+   "chop": "gathering",
+   "mine": "gathering",
+   "pick": "gathering",
+   "cook": "cooking",
+   "treat": "medicine",
+   "study": "study",
+   "tend": "godcare",
+   "feed_god": "godcare",
+   "tale": "speech"
+  }
+ },
+ "events": {
+  "skilled": {
+   "text": "{who} is now {what}.",
+   "notable": true,
+   "recall": "{dead} was {what}. Nobody else is, now."
+  }
+ },
+ "tuning": {
+  "skill_rate": {
+   "group": "People",
+   "value": 0.5,
+   "min": 0,
+   "max": 5,
+   "step": 0.05,
+   "unit": "levels per minute",
+   "meaning": "How fast a beginner's skill rises with use. It slows as they get better.",
+   "changed_by": "Tuning panel only"
+  },
+  "skill_fade": {
+   "group": "People",
+   "value": 0.05,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "unit": "levels per day",
+   "meaning": "How much a skill fades each day once it hasn't been used for five days.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}
