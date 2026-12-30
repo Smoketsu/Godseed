@@ -50,12 +50,14 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `skill_rate` | How fast a beginner's skill rises with use. It slows as they get better. | levels per minute | 0.0 to 5.0 | 0.5 |
 | `skill_fade` | How much a skill fades each day once it hasn't been used for five days. | levels per day | 0.0 to 1.0 | 0.05 |
 | `wolves` | How many wolves come in autumn and winter. 0 for none. | multiplier | 0.0 to 5.0 | 1.0 |
+| `newcomer_rate` | Chance that people come and ask to stay in a season, outside winter and from the second year. It falls to nothing between 12 and 20 people. | chance per season | 0.0 to 1.0 | 0.85 |
 | `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
 | `faith_cap` | Most faith the shrine holds. | faith | 30.0 to 1000.0 | 120.0 |
 | `ichor_per_day` | Ichor a well-fed, dog-sized god makes in a day once there is a shrine. | ichor per day | 0.0 to 10.0 | 0.5 |
 | `ichor_cap` | Most ichor the shrine holds. | ichor | 5.0 to 500.0 | 40.0 |
 | `first_faith` | Faith in the first shrine when it is finished: enough for one Mend. | faith | 0.0 to 200.0 | 30.0 |
 | `first_ichor` | Ichor in the first shrine when it is finished: enough for one Mend. | ichor | 0.0 to 50.0 | 5.0 |
+| `belief_days` | How long one belief must lead before it starts to change the god, and how long the change then takes. | days | 2.0 to 100.0 | 20.0 |
 
 ## sim/brain.gd
 
@@ -435,6 +437,19 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `redraw` | Tiles that look different since the view last drew them. | tile index | any number | any grid change; the view clears it. |
 | `live` | Worked-out data; see Cache. | none | one | rebuild(), refresh(). |
 
+## sim/systems/belief.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `HOLDS` | Points a belief needs before someone holds it. | points | points | Fixed |
+| `SWAY` | How far another belief must pass the one they hold to take its place. | multiplier | multiplier | Fixed |
+| `FORGETS` | Share of every score forgotten each day. | share | share | Fixed |
+| `LEADS` | Share of residents who must hold a belief for it to lead. | share | share | Fixed |
+| `TALK` | Points a chat adds toward what the other person believes. | points | points | Fixed |
+| `POWER` | Share a belief takes off the price of its own miracle once the god has fully become it. | share | share | Fixed |
+| `RELEARN` | Years a new belief must lead to change a god that has its largest body. | years | years | Fixed |
+| `SHOWS` | Change at which the god's looks alter. | share | share | Fixed |
+
 ## sim/systems/body.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -466,6 +481,17 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `PLAIN_WORK` | How much of its life new gear has when a beginner made it; for gear, a stack's `fresh` is the life left. | share | share | Fixed |
 | `SKILL_WORK` | How much each level of crafting adds. | share | share | Fixed |
 | `STARTLED` | Distance at which deer notice someone and run. | tiles | tiles | Fixed |
+
+## sim/systems/migrants.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `FULL` | Village size at which nobody new comes. Groups grow rarer on the way there. | people | people | Fixed |
+| `ROOMY` | Village size up to which groups come as often as they ever will. | people | people | Fixed |
+| `WAIT` | Days a group waits for an answer. | days | days | Fixed |
+| `MOST` | Most people in one group. | people | people | Fixed |
+| `FAMILY` | Chance that two in a group are family. | share | share | Fixed |
+| `EDGE` | How far from the egg they come in. | tiles | tiles | Fixed |
 
 ## sim/systems/skills.gd
 
@@ -684,6 +710,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_page` | Page of the Village window that is open. | none | a system with a script in ui/pages | choosing one. |
 | `_note` | Words typed in the report window, kept if it is closed by mistake. | none | any text | typing, sending. |
 
+## ui/pages/belief.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
 ## ui/pages/body.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -691,6 +723,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/craft.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/migrants.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

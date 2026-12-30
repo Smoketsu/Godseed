@@ -61,6 +61,10 @@ When someone has gone without something for two days and only you can arrange it
 
 Build a **shrine** (10 wood, 8 stone). Everyone with the Worship job kneels there once a day and makes **faith**, more the more devoted they are. Devotion follows what they think of the god and how life here treats them. A well-fed god leaves **ichor** there. The Village window (V) has a Shrine page with the numbers. The rules are in `sim/systems/worship.gd`.
 
+## Belief
+
+People make up their own minds about what the god is, from what it does near them and from each other. When four in ten agree, the shrine's idol is carved to match at the turn of the season, and if they still agree after a year, the god starts to look the part. The game drops hints and never explains, so expect "something unknown" in the god's pop-out. The rules are in `sim/systems/belief.gd`, and what each event says about the god is in `data/more/belief.json`.
+
 ## How the code is laid out
 
 | Folder | Holds |
