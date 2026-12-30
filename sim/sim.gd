@@ -548,7 +548,7 @@ func _sing(group: Array) -> void:
 			if p != q:
 				Ties.warm_to(p, q, 2)
 	var voices := group.filter(func(p: Person) -> bool: return not Traits.has(p, "loner")) # who might have started it
-	note("song", voices[stream.randi() % voices.size()])
+	note("song", voices[stream.randi() % voices.size()] if voices else group[0])
 	if near_egg and god == null:
 		egg.attention = 1.0
 		_learn("songs")

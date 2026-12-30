@@ -39,8 +39,15 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Three squads. Put people in them on the Squads page of the Village window or the Work tab of their card. Under Orders (O), send a squad to a tile or at an enemy, or call it up and stand it down. Someone called up can also be sent with a right-click | From the design document | `squad`, `drafted`, `post`, `foe`, `COUNT` (new); tools may have `now` |
 | People nobody called up fight back if armed and well, and otherwise get indoors | So that a fight isn't lost while you look elsewhere | `NOTICE`, `WAKES`, `SHAKEN`, `CHASE`, `BUSY` (new) |
 | The hatchling decides for itself to fight, stand over someone it loves or run, by its temper and what you praised. It can be hurt and treated, but it can't die yet | From the design document | `fight`, `guard`, `flee` (new actions); `condition` and `safety` fall when it is hit |
-| The game drops to normal speed when an attack begins. After an attack that kills, the next pack stays away for a season | So a fight is seen, and a bad one doesn't end the game | `alarm`, `mercy`, `howled` (new, in `state.squads`) |
+| The game drops to normal speed when an attack begins. After an attack that kills, the next pack stays away for a season | So a fight is seen, and a bad one doesn't end the game | `alarm`, `mercy` (a day), `howled` (new, in `state.squads`) |
+| Raiders come from the second spring, about once a season. A group wants food, gear or the hatchling, breaks doors and walls in its way, and leaves with what it came for or once a third of it is down. Sometimes one thief comes at night instead. Three come the first time, more to a larger, older and richer village | Nate: the colony "needs to be beset by outside challenges … and fight to survive" | `raids` (0.9 a season), `raid_strength` (new, tuning); `LOSSES`, `STAY`, `SEEN`, `SEEN_FAR`, `TURNS`, `LOAD`, `BLED`, `THIEVES`, `holds` (new) |
+| Raiders are seen a few hours before they arrive, or a day before with the new watchtower | From the design document: every attack is seen coming | `watchtower` (new building) |
+| Spikes hurt enemies who step on them, bows strike from eight tiles away, and forged spears bite deeper and last longer. Stone walls hold two and a half times as long as wooden ones. Herbs make treatment better. Bows, spikes, watchtower, forged spears and herbs will each need an idea from Research | From the design document | `spikes`, `bow`, `forged_spear`, `HERBS` (new); `idea` |
+| What raiders break is planned again by itself, and the fallen leave cloth, scrap and sometimes their weapon | So a lost fight costs work but not clicks | `more.raids` on a building holds its damage |
 | Fixed: a wake stopped with an error when a friend remembered the hatching with the dead | Found by the village thread in bot games | none |
+| A Marked person learns skills more slowly | The price of a miracle, from the design document; asked for by the god thread | `Miracles.learns` |
+| A song sung only by loners no longer stops the game | Found by the village thread | none |
+| The scripted player gives its opening orders once per game, even when a test plays in steps. It used to build a new cabin at each step and run out of wood | Earlier balance figures from stepped games were too harsh | `Bot.day` |
 
 ### The basic structure: village and world
 
