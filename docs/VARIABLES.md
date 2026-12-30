@@ -532,6 +532,15 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `PRIDE` | What that does to their mood. | mood points | mood points | Fixed |
 | `KEPT` | Most entries kept in "why". | entries | entries | Fixed |
 
+## sim/systems/expeditions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `PARTY` | Fewest and most people in a party. | people | people | Fixed |
+| `HOME` | Fewest people who must stay at home. | people | people | Fixed |
+| `FOOD` | Worth of the food each person takes for each day. | value points | value points | Fixed |
+| `SKILL` | How much each level of skill above or below a middling 5 changes the chance that a choice goes well. | share | share | Fixed |
+
 ## sim/systems/factions.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -874,6 +883,14 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/expeditions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+| `_place` | Place chosen for the next party. | none | a key of "places" in data/more/expeditions.json | the player. |
+| `_people` | IDs of the people chosen for it. | person ID | any number; two to four can go | the player. |
 
 ## ui/pages/factions.gd
 
