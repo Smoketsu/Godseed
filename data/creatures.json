@@ -1,0 +1,22 @@
+{
+ "deer": {
+  "name": "Deer",
+  "speed": 1.0,
+  "tough": 1.4,
+  "drops": {
+   "hide": 2,
+   "meat": 5
+  },
+  "pixels": [
+   "d.d.......",
+   ".dd.......",
+   ".uuu......",
+   "uukuu.....",
+   ".uuuuuuuu.",
+   "...uuuuuub",
+   "...uuuuuu.",
+   "...u.u.u.u",
+   "...d.d.d.d"
+  ]
+ }
+}

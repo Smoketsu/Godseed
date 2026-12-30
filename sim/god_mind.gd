@@ -565,7 +565,7 @@ static func _try_give(sim: Sim, g: God) -> Dictionary:
 
 ## There is plenty of raw food, and nothing of its own buried yet.
 static func _try_bury(sim: Sim, g: God) -> Dictionary:
-	if sim.stock("turnip") + sim.stock("berries") < 20 or sim.items.values().any(func(item: Item) -> bool: return item.keeper == g.id):
+	if sim.food_stock(true) < 20 or sim.items.values().any(func(item: Item) -> bool: return item.keeper == g.id):
 		return {}
 	var food := sim._brain._nearest_item(sim, g, func(kind: String) -> bool: return Data.items[kind].has("cook"), 4) # what to bury
 	var map := sim.map # shorthand

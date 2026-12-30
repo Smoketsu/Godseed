@@ -32,7 +32,7 @@ static func task(job: String, label: String, steps: Array, keys: Array = [], pro
 ## Gives idle person `p` something to do in `sim`: urgent needs first, then the hour, then work.
 func think(sim: Sim, p: Person) -> void:
 	var plan := {} # the task chosen
-	var hungry := 0.2 if sim.is_night() else 0.42 # eat when hunger falls below this
+	var hungry := (0.2 if sim.is_night() else 0.42) * Systems.times("hungry_at", [sim, p]) # eat when hunger falls below this
 	if p.hunger < hungry:
 		plan = _eat(sim, p)
 	if plan.is_empty() and p.warmth < 0.35 and sim.temp_at(p.cell) < sim.tune.comfort_temp + 4.0:
@@ -92,7 +92,7 @@ func begin(sim: Sim, p: Person, plan: Dictionary) -> void:
 func _work(sim: Sim, p: Person) -> Dictionary:
 	for level in LEVELS:
 		for job in Data.jobs:
-			if p.priorities.get(job, 0) == level:
+			if p.priorities.get(job, 0) == level and false not in Systems.ask("can_work", [sim, p, job]):
 				var plan: Dictionary = call("_job_" + job, sim, p) if has_method("_job_" + job) else Systems.first_task("job", [sim, p, self, job]) # a task for this job, or empty
 				if not plan.is_empty():
 					return plan

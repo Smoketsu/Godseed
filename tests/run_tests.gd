@@ -1223,7 +1223,7 @@ func test_every_system_has_its_files() -> void:
 		for path in ["res://sim/systems/%s.gd", "res://data/more/%s.json"]:
 			check(FileAccess.file_exists(path % name), "%s is missing" % (path % name))
 		for section in Data.more[name]:
-			check(section in ["own", "events", "tuning", "items", "buildings", "jobs", "ties", "lessons", "traits", "prayers"], "data/more/%s.json has an unknown section, %s" % [name, section])
+			check(section in ["own", "events", "tuning", "items", "buildings", "creatures", "jobs", "ties", "lessons", "traits", "prayers"], "data/more/%s.json has an unknown section, %s" % [name, section])
 
 
 func test_people_can_join_go_away_and_leave() -> void:

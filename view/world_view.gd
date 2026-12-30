@@ -197,7 +197,7 @@ func _move_camera(delta: float) -> void:
 	if push != Vector2.ZERO:
 		following = false
 		_camera.position += push.normalized() * PAN / _camera.zoom.x * delta
-	elif following and shown.has(selected):
+	elif following and shown.has(selected) and sim.being(selected):
 		_camera.position = shown[selected]
 		if sim.being(selected).cell.z != layer:
 			set_layer(sim.being(selected).cell.z)
@@ -207,7 +207,7 @@ func _move_camera(delta: float) -> void:
 ## Moves each person's picture toward where they really are. `delta` is seconds since the last frame.
 func _glide_people(delta: float) -> void:
 	_hand.left = _hand.get("left", 0.0) - delta
-	for p in sim.beings():
+	for p in sim.beings() + sim.creatures.values():
 		var goal := tile_middle(p.cell) # where they are now
 		if not p.path.is_empty() and p.path[0].z == p.cell.z:
 			var step := tile_middle(p.path[0]) - goal # toward the next tile
@@ -218,8 +218,8 @@ func _glide_people(delta: float) -> void:
 		var now := from.lerp(goal, 1.0 - exp(-delta * 14.0 * maxf(1.0, speed))) # where to draw them
 		var moved := now - from # movement this frame
 		if moved.length() > 0.12:
-			facing[p.id] = (2 if moved.x > 0 else 3) if absf(moved.x) > absf(moved.y) or p is God else (0 if moved.y > 0 else 1)
-		elif p.path.is_empty() and p is not God:
+			facing[p.id] = (2 if moved.x > 0 else 3) if absf(moved.x) > absf(moved.y) or p is God or p is Creature else (0 if moved.y > 0 else 1)
+		elif p.path.is_empty() and p is not God and p is not Creature:
 			facing[p.id] = 0
 		shown[p.id] = now
 
@@ -279,7 +279,7 @@ func _draw_actors() -> void:
 	if sim == null:
 		return
 	var order: Array = [] # [row, what] pairs to draw
-	for p in sim.beings():
+	for p in sim.beings() + sim.creatures.values():
 		if p.cell.z == layer and shown.has(p.id):
 			order.append([shown[p.id].y, p])
 	if layer == 0:
@@ -290,6 +290,8 @@ func _draw_actors() -> void:
 	for pair in order:
 		if pair[1] is God:
 			_draw_god()
+		elif pair[1] is Creature:
+			_draw_creature(pair[1])
 		elif pair[1] is Person:
 			_draw_person(pair[1])
 		elif pair[1] is Egg:
@@ -297,6 +299,16 @@ func _draw_actors() -> void:
 		else:
 			_draw_big()
 	_draw_play()
+
+
+## Draws creature `c` with its wounds showing as a bar while it is hurt.
+func _draw_creature(c: Creature) -> void:
+	var at: Vector2 = shown[c.id] + Vector2(0, 7) # where its feet are
+	_actors.draw_circle(at, 4.5, Color(0.08, 0.07, 0.11, 0.35))
+	Art.draw_creature(_actors, at, c.kind, facing.get(c.id, 2) == 3)
+	if c.condition < 1.0:
+		_actors.draw_rect(Rect2(at + Vector2(-6, -19), Vector2(12, 2)), Art.INK)
+		_actors.draw_rect(Rect2(at + Vector2(-6, -19), Vector2(12 * c.condition, 2)), Art.EMBER)
 
 
 ## Draws the hatchling, its pose showing how it feels, with whatever it carries.
@@ -361,9 +373,10 @@ func _draw_egg() -> void:
 func _draw_person(p: Person) -> void:
 	var at: Vector2 = shown[p.id] + Vector2(0, 7) # where their feet are
 	var job: String = p.task.get("job", "") # what they are doing
+	var size: float = p.more.get("families", {}).get("size", 1.0) # children are smaller
 	if (job == "sleep" and p.path.is_empty() and p.task.at > 0) or p.fallen or (job == "rest" and p.path.is_empty() and p.task.steps[p.task.at][0] == "lie"):
 		_actors.draw_set_transform(at + Vector2(0, 4), 0.0, Vector2.ONE)
-		Art.draw_person(_actors, Vector2.ZERO, p.look, 0, 0)
+		Art.draw_person(_actors, Vector2.ZERO, p.look, 0, 0, size)
 		_actors.draw_rect(Rect2(-5, -10, 10, 12), Color("488a84") if p.task.steps[-1][-1] else Color("56603f"))
 		_draw_wounds(p, Vector2(0, -8))
 		_actors.draw_set_transform(Vector2.ZERO)
@@ -373,7 +386,7 @@ func _draw_person(p: Person) -> void:
 	if not walking and job in ["chop", "mine", "build", "farm", "clean", "cook"]:
 		at.y -= absf(sin(_clock * 8.0 + p.id)) * 1.5
 	_actors.draw_circle(at, 4.5, Color(0.08, 0.07, 0.11, 0.35))
-	Art.draw_person(_actors, at, p.look, facing.get(p.id, 0), frame)
+	Art.draw_person(_actors, at, p.look, facing.get(p.id, 0), frame, size)
 	_draw_wounds(p, at)
 	if p.carry_count > 0:
 		_actors.draw_texture_rect_region(Art.ATLAS, Rect2(at + Vector2(-5, -11), Vector2(10, 10)), Art.region(Art.item_place(p.carry_kind)))
@@ -414,7 +427,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_tool({})
 		elif sim.god and selected == sim.god.id:
 			commanded.emit({"do": "hand", "act": "point", "cell": mouse_tile()})
-		elif selected and sim.people[selected].here():
+		elif selected in sim.people and sim.people[selected].here():
 			commanded.emit({"do": "order", "person": selected, "cell": mouse_tile()})
 	elif event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -442,7 +455,7 @@ func _pick() -> void:
 	var mouse := get_global_mouse_position() # where the player clicked
 	var best := 0 # nearest person's ID
 	var best_distance := 12.0 # pixels away
-	for p in sim.beings():
+	for p in sim.beings() + sim.creatures.values():
 		if p.cell.z == layer and shown.has(p.id) and shown[p.id].distance_to(mouse) < best_distance:
 			best = p.id
 			best_distance = shown[p.id].distance_to(mouse)

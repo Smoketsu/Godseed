@@ -26,6 +26,8 @@ const CLOTS := 0.5
 const BAD_HARM := 0.9
 ## How well a wound can be treated with bare hands and clean water. Unit: share.
 const PLAIN_CARE := 0.5
+## How well a wound is treated with a bandage. Unit: share.
+const BANDAGE_CARE := 0.9
 ## How well people treat themselves, beside being treated by someone else. Unit: multiplier.
 const ALONE := 0.5
 ## Size a wound must have reached to leave a scar. Unit: share.
@@ -297,7 +299,11 @@ static func _help(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 	var hold := ["t%d" % q.id] # so nobody else sets out too
 	match need(sim, q):
 		"treat":
-			return Brain.task("heal", "Treating %s" % ("their own wounds" if q == p else q.name), [["meet", q.id], ["treat", q.id]], hold)
+			var steps := [["meet", q.id], ["treat", q.id]] # what to do
+			var cloth := brain._nearest_item(sim, p, func(kind: String) -> bool: return kind == "bandage") if not q.wounds.is_empty() else null # a bandage to bring
+			if cloth and WorldMap.distance(p.cell, cloth.cell) < 40.0:
+				return Brain.task("heal", "Bandaging %s" % ("themselves" if q == p else q.name), [["go", cloth.cell], ["take", cloth.id, 1]] + steps, hold, [[cloth.id, 1]])
+			return Brain.task("heal", "Treating %s" % ("their own wounds" if q == p else q.name), steps, hold)
 		"carry":
 			return Brain.task("heal", "Carrying %s to bed" % q.name, [["meet", q.id], ["carry", q.id, free_bed(sim, q).id]], hold)
 	var food := brain.food_for(sim, p) # what to bring
@@ -331,12 +337,16 @@ static func lie_down(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 
 ## `medic` treats every wound of `p`.
 static func treat(sim: Sim, medic: Person, p: Person) -> void:
-	var care := PLAIN_CARE * (ALONE if medic == p else 1.0) # how well it is done
+	var bound := medic.carry_kind == "bandage" and not p.wounds.is_empty() # whether they brought a bandage
+	if bound:
+		medic.carry_kind = ""
+		medic.carry_count = 0
+	var care := (BANDAGE_CARE if bound else PLAIN_CARE) * (ALONE if medic == p else 1.0) # how well it is done
 	for w in p.wounds:
 		if w.care == 0.0:
 			w.care = care
 			w.bad = false
-			w.bleeding *= 1.0 - care
+			w.bleeding *= 0.0 if bound else 1.0 - care
 	if not p.illness.is_empty():
 		p.illness.care = care
 	var wounded := not p.wounds.is_empty() # whether it was more than an illness

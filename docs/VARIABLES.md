@@ -45,6 +45,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `infection_rate` | Chance that a large, untreated wound goes bad in a day. Small and treated wounds are safer. | chance per day | 0.0 to 5.0 | 0.8 |
 | `flu_rate` | How often flu arrives and how easily it spreads. 0 turns it off. | multiplier | 0.0 to 5.0 | 1.0 |
 | `tree_reseed` | Chance each day that a tree seeds a new one on open ground beside it. | chance per day | 0.0 to 1.0 | 0.01 |
+| `deer` | How many deer the woods hold. Those lost come back a few at a time, each season. | animals | 0.0 to 30.0 | 6.0 |
+| `wear_rate` | How fast spears and coats wear out. | multiplier | 0.0 to 5.0 | 1.0 |
 | `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
 | `faith_cap` | Most faith the shrine holds. | faith | 30.0 to 1000.0 | 120.0 |
 | `ichor_per_day` | Ichor a well-fed, dog-sized god makes in a day once there is a shrine. | ichor per day | 0.0 to 10.0 | 0.5 |
@@ -78,6 +80,13 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `rebuild` | True if someone shut in is taking it down to get out, so it is planned again once they have. | none | true or false | being shut in, the player's own orders. |
 | `more` | What the systems in Data.SYSTEMS keep about this building, system -> plain data. | see each system | any | those systems. |
 
+## sim/creature.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `kind` | What it is. | none | a key of data/creatures.json | set once. |
+| `party` | Attack it came with. | attack number | 0 for wild animals, 1 upward | set once. |
+
 ## sim/data.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -85,6 +94,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SYSTEMS` | Systems that join the game through Systems, in the order they are called. Each has sim/systems/NAME.gd and data/more/NAME.json. |  |  | Fixed |
 | `more` | The data file of each system, name -> sections. | none | data/more/NAME.json for each of SYSTEMS | editing those files. |
 | `items` | Item kinds, key -> definition. | none | data/items.json | editing that file. |
+| `creatures` | Kinds of animal and stranger, key -> name, picture, speed and what they leave. | none | data/creatures.json | editing that file. |
 | `buildings` | Building kinds, key -> definition. | none | data/buildings.json | editing that file. |
 | `jobs` | Jobs, key -> name and description, in the order people try them. | none | data/jobs.json | editing that file. |
 | `people` | What people are made from: names, pasts, looks, stories and common lines. | none | data/people.json | editing that file. |
@@ -234,6 +244,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `illness` | The illness they have: kind, sick (how far it has gone), fight (how far they have fought it off) and care (how well they were looked after). | share | one, or empty; 0 to 1 each | catching it, Body, treatment. |
 | `immune_until` | Day until which they can't catch flu again. | days | 0 upward | getting over it. |
 | `more` | What the systems in Data.SYSTEMS keep about this person, system -> plain data. | see each system | any | those systems. |
+| `gear` | What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear. | wear is a share | wear 0 (new) to 1 (worn out) | picking things up, blows, cold days. |
+| `strike_at` | Tick before which they can't strike again. | ticks | 0 upward | striking. |
 | `fallen` | True while they have collapsed: they can't move, eat or refuse anything. | none | true or false | condition passing Body.COLLAPSE and Body.GET_UP. |
 | `memories` | Recent memories that move mood: key, text, value (mood points) and until (tick). | see each field | value -30 to 30 | events; each fades when its time is up. |
 | `opinion` | How they feel about others, person ID -> opinion. | points | -100 to 100 | talking and singing together, and every entry of ties. |
@@ -304,6 +316,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `tune` | Current value of every tuning variable; see data/tuning.json. | see that file | see that file | the tuning panel. |
 | `rng_state` | Random streams, name -> [seed, state]. | none | names in STREAMS | saving; the live streams are in _rng. |
 | `people` | Everyone who has ever lived here, ID -> Person. | none | any number | the start of the game. |
+| `creatures` | Animals and strangers on the map, ID -> Creature. | none | any number | Sim.add_creature(), their deaths, leaving the map. |
 | `items` | Every stack on the map, ID -> Item. | none | any number | work, eating, spoiling. |
 | `buildings` | Every plan and building, ID -> Building. | none | any number | planning, building, removal. |
 | `egg` | The egg. | none | one | never replaced. |
@@ -424,6 +437,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `CLOTS` | How much of the bleeding stops by itself in a day. | share of a fully open wound | share of a fully open wound | Fixed |
 | `BAD_HARM` | Health lost in a day to a wound as large as its part that has gone bad. | share | share | Fixed |
 | `PLAIN_CARE` | How well a wound can be treated with bare hands and clean water. | share | share | Fixed |
+| `BANDAGE_CARE` | How well a wound is treated with a bandage. | share | share | Fixed |
 | `ALONE` | How well people treat themselves, beside being treated by someone else. | multiplier | multiplier | Fixed |
 | `SCARS` | Size a wound must have reached to leave a scar. | share | share | Fixed |
 | `BED_HUNGRY` | Hunger below which someone in bed is brought food. | need points | need points | Fixed |
@@ -431,6 +445,22 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `BED_SICK` | How far an illness must have gone to put someone in bed. | share | share | Fixed |
 | `CATCHES` | How near someone must be to catch an illness. | tiles | tiles | Fixed |
 | `TREAT_TIME` | Seconds it takes to treat someone. | seconds | seconds | Fixed |
+
+## sim/systems/craft.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `COAT_KEEPS` | How much of the cold a coat keeps out. | share | share | Fixed |
+| `SHABBY` | Wear at which gear is swapped for new if there is any in store. | share | share | Fixed |
+| `HUNT_REACH` | How far hunters look for deer. | tiles | tiles | Fixed |
+| `STARTLED` | Distance at which deer notice someone and run. | tiles | tiles | Fixed |
+
+## sim/systems/squads.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `FISTS` | What someone fights with when they have no weapon. |  |  | Fixed |
+| `SHOCK` | Health lost at once to a blow, beside what bleeding costs later. | share of the wound's size | share of the wound's size | Fixed |
 
 ## sim/systems/woods.gd
 
@@ -566,6 +596,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_date` | Date, time and temperature. | none | any text | refresh(). |
 | `_stores` | Store counts, item kind or "food" -> label. | pieces | one for each kind, and all food together | refresh(). |
 | `_more` | Panel listing the stores that the bar leaves out. | none | one, hidden until asked for | the More button. |
+| `_counts` | Counts that the systems add to the bar, such as faith. | none | one row, often empty | refresh(). |
 | `_speeds` | Speed buttons, speed -> button. | none | 0, 1, 3 and 6 | show_speed(). |
 | `_layers` | Layer buttons, layer -> button. | none | -1 to 1 | _show_tool(). |
 | `_people` | Cards in the row of colonists, person ID -> its "button", "state" label and coloured "light". | none | the living | show_people(). |
@@ -617,6 +648,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_note` | Words typed in the report window, kept if it is closed by mistake. | none | any text | typing, sending. |
 
 ## ui/pages/body.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/craft.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

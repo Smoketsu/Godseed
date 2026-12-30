@@ -1,1 +1,218 @@
-{}
+{
+ "own": {
+  "slots": [
+   "weapon",
+   "coat"
+  ]
+ },
+ "items": {
+  "hide": {
+   "name": "hides",
+   "stack": 40,
+   "food": 0,
+   "meaning": "Skins of animals, for coats. Comes from hunting",
+   "pixels": [
+    "..u....u..",
+    ".uuu..uuu.",
+    ".uuuuuuuu.",
+    "..uwwwwu..",
+    "..uwwwwu..",
+    "..uwwwwu..",
+    ".uuuuuuuu.",
+    ".uuu..uuu.",
+    "..u....u.."
+   ]
+  },
+  "cloth": {
+   "name": "cloth",
+   "stack": 60,
+   "food": 0,
+   "meaning": "Old-world cloth, from ruins and from people who came to fight. For bandages and coats",
+   "pixels": [
+    "..........",
+    ".tttttttt.",
+    ".tffffftt.",
+    ".tttttttt.",
+    ".tffffftt.",
+    ".tttttttt.",
+    "..tttttt.."
+   ]
+  },
+  "meat": {
+   "name": "meat",
+   "stack": 60,
+   "food": 0.28,
+   "spoils": 1.6,
+   "cook": true,
+   "meaning": "Raw food from hunting",
+   "pixels": [
+    "...rrrr...",
+    "..reerrr..",
+    ".reerrrrr.",
+    ".rrrrrrrr.",
+    "..rrrrrbb.",
+    "...rrr..bb",
+    ".........b"
+   ]
+  },
+  "spear": {
+   "name": "spears",
+   "one": "spear",
+   "stack": 20,
+   "food": 0,
+   "meaning": "A weapon, and what hunters need. It wears out with use",
+   "slot": "weapon",
+   "make": {
+    "wood": 4,
+    "stone": 1
+   },
+   "work": 10,
+   "hit": 0.72,
+   "harm": 0.3,
+   "reach": 2.3,
+   "pause": 1.6,
+   "wound": "stab",
+   "wears": 0.02,
+   "pixels": [
+    ".........p",
+    "........pp",
+    ".......pp.",
+    "......w...",
+    ".....w....",
+    "....w.....",
+    "...w......",
+    "..w.......",
+    ".w........",
+    "w........."
+   ]
+  },
+  "coat": {
+   "name": "coats",
+   "one": "coat",
+   "stack": 20,
+   "food": 0,
+   "meaning": "Halves how fast the cold bites and softens blows. It wears out on cold days",
+   "slot": "coat",
+   "make": {
+    "hide": 3
+   },
+   "or": {
+    "cloth": 4
+   },
+   "work": 14,
+   "soften": 0.3,
+   "wears": 0.08,
+   "pixels": [
+    ".uuu..uuu.",
+    "uuuubbuuuu",
+    "uu.ubbu.uu",
+    "uu.uuuu.uu",
+    "uu.uuuu.uu",
+    "...uuuu...",
+    "..uuuuuu..",
+    "..uuuuuu.."
+   ]
+  },
+  "bandage": {
+   "name": "bandages",
+   "one": "bandage",
+   "stack": 60,
+   "food": 0,
+   "meaning": "Stops bleeding, and keeps wounds from going bad. Used up by treating someone",
+   "make": {
+    "cloth": 1
+   },
+   "makes": 2,
+   "work": 4,
+   "pixels": [
+    "..bbbbbb..",
+    ".bppppppb.",
+    ".bpbbbbpb.",
+    ".bpbppbpb.",
+    ".bpbbbbpb.",
+    ".bppppppb.",
+    "..bbbbbb.."
+   ]
+  }
+ },
+ "buildings": {
+  "workbench": {
+   "name": "Workbench",
+   "cost": {
+    "wood": 14,
+    "stone": 4
+   },
+   "work": 8,
+   "desc": "People with the Craft job make spears, coats and bandages here, as many as you ask to keep. See the Crafting page of the Village window.",
+   "solid": true,
+   "pixels": [
+    "..........",
+    "wwwwwwwwww",
+    "wuwwppwwuw",
+    "wwwwwpwwww",
+    "dddddddddd",
+    "d.d....d.d",
+    "d.d....d.d",
+    "d.d....d.d"
+   ]
+  }
+ },
+ "jobs": {
+  "craft": {
+   "name": "Craft",
+   "desc": "Makes what you ask to keep in stock, at a workbench",
+   "before": "farm"
+  },
+  "hunt": {
+   "name": "Hunt",
+   "desc": "Hunts deer for hides and meat while there are fewer hides than you ask to keep. Hunters need a spear",
+   "before": "farm"
+  }
+ },
+ "events": {
+  "made": {
+   "text": "{who} made {what}.",
+   "notable": false
+  },
+  "made_first": {
+   "text": "{who} made the first {what}.",
+   "notable": true,
+   "recall": "{dead} made the first {what} we ever had here."
+  },
+  "worn_out": {
+   "text": "{who}'s {what} wore out.",
+   "notable": false
+  },
+  "hunted": {
+   "text": "{who} brought down a deer.",
+   "notable": false
+  },
+  "hunted_first": {
+   "text": "{who} brought down a deer, the first here.",
+   "notable": true,
+   "recall": "{dead} brought down the first deer. We ate it for two days."
+  }
+ },
+ "tuning": {
+  "deer": {
+   "group": "Food",
+   "value": 6,
+   "min": 0,
+   "max": 30,
+   "step": 1,
+   "unit": "animals",
+   "meaning": "How many deer the woods hold. Those lost come back a few at a time, each season.",
+   "changed_by": "Tuning panel only"
+  },
+  "wear_rate": {
+   "group": "Crafting",
+   "value": 1,
+   "min": 0,
+   "max": 5,
+   "step": 0.1,
+   "unit": "multiplier",
+   "meaning": "How fast spears and coats wear out.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}

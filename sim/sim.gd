@@ -46,6 +46,8 @@ var tune: Dictionary = {}
 var rng_state: Dictionary = {}
 ## Everyone who has ever lived here, ID -> Person. Unit: none. Range: any number. Changed by: the start of the game.
 var people: Dictionary = {}
+## Animals and strangers on the map, ID -> Creature. Unit: none. Range: any number. Changed by: Sim.add_creature(), their deaths, leaving the map.
+var creatures: Dictionary = {}
 ## Every stack on the map, ID -> Item. Unit: none. Range: any number. Changed by: work, eating, spoiling.
 var items: Dictionary = {}
 ## Every plan and building, ID -> Building. Unit: none. Range: any number. Changed by: planning, building, removal.
@@ -243,9 +245,9 @@ func beings() -> Array:
 	return living() + ([god] if god else [])
 
 
-## The person or hatchling with ID `id`, or null.
+## The person, hatchling or creature with ID `id`, or null.
 func being(id: int) -> Person:
-	return god if god and god.id == id else people.get(id)
+	return god if god and god.id == id else people.get(id, creatures.get(id))
 
 
 ## Moves the whole simulation forward one tick.
@@ -262,7 +264,7 @@ func step() -> void:
 		_update_weather()
 		_update_fires()
 		_update_rooms()
-		map.grow(SLOW / day_ticks(), outdoor, tune.crop_days)
+		map.grow(SLOW / day_ticks(), outdoor, tune.crop_days, func(i: int) -> float: return Systems.times("grows", [self, i]))
 		_spoil()
 		_update_egg()
 		_socialise()
@@ -272,6 +274,7 @@ func step() -> void:
 			_update_person(p)
 	if god:
 		GodMind.update(self)
+	Systems.ask("tick", [self])
 	if tick % (SLOW * 6) == 0:
 		Prayers.update(self)
 	map.refresh()
@@ -314,7 +317,7 @@ func _update_weather() -> void:
 	var temps: Array[float] = [tune.spring_temp, tune.summer_temp, tune.autumn_temp, tune.winter_temp] # season averages
 	var at := fposmod((day % DAYS_PER_YEAR + day_time) / DAYS_PER_SEASON - 0.5, 4.0) # seasons since mid spring
 	var blend := smoothstep(0.25, 0.75, at - floorf(at)) # share of the next season
-	outdoor = lerpf(temps[int(at)], temps[(int(at) + 1) % 4], blend) - 4.0 * cos((day_time - 0.08) * TAU)
+	outdoor = lerpf(temps[int(at)], temps[(int(at) + 1) % 4], blend) - 4.0 * cos((day_time - 0.08) * TAU) + Systems.total("weather", [self])
 	var now := day + day_time # days since the start
 	var was := storm # whether it was storming before
 	storm = now >= storm_start and now < storm_end
@@ -403,7 +406,7 @@ func _spoil() -> void:
 			rate *= 0.6
 		if item.keeper:
 			rate *= Traits.HOARD_SPOILS
-		item.fresh -= rate * kind.spoils / tune.spoil_days * SLOW / day_ticks()
+		item.fresh -= rate * kind.spoils * Systems.times("spoils", [self, item]) / tune.spoil_days * SLOW / day_ticks()
 		if item.fresh <= 0.0:
 			note("spoiled", null, null, kind.name)
 			remove_item(item, item.count)
@@ -650,8 +653,8 @@ func _update_person(p: Person) -> void:
 ## Slower changes for person `p`: warmth, health, mood, breakdowns and urgent needs. `asleep` is true in bed.
 func _update_body(p: Person, asleep: bool) -> void:
 	var days := SLOW / day_ticks() # share of a day since the last update
-	var felt := temp_at(p.cell) + (4.0 if asleep else 0.0) + Systems.ask("warm", [self, p]).reduce(func(sum: float, one: float) -> float: return sum + one, 0.0) as float # air temperature, helped by blankets
-	p.warmth = clampf(p.warmth + clampf((felt - tune.comfort_temp) * tune.warmth_rate, -5.0, 5.0) * days, 0.0, 1.0)
+	var felt := temp_at(p.cell) + (4.0 if asleep else 0.0) + Systems.total("warm", [self, p]) # air temperature, helped by blankets
+	p.warmth = clampf(p.warmth + clampf((felt - tune.comfort_temp) * tune.warmth_rate * (Craft.cold_share(p) if felt < tune.comfort_temp else 1.0), -5.0, 5.0) * days, 0.0, 1.0)
 	var harm := 0.0 # condition lost per day
 	if p.hunger <= 0.0:
 		harm += tune.starve_harm
@@ -683,7 +686,7 @@ func _update_body(p: Person, asleep: bool) -> void:
 		note("break", p)
 		_doer.stop(self, p)
 	var job: String = p.task.get("job", "") # what they are doing now
-	if job != "" and not p.task.get("ordered", false) and job not in ["eat", "sleep", "warm", "down", "heal"]:
+	if job != "" and not p.task.get("ordered", false) and job not in ["eat", "sleep", "warm", "down", "heal", "gear"]:
 		if (p.hunger < 0.15 and _brain.food_for(self, p) != null) or (p.warmth < 0.2 and felt < tune.comfort_temp) or p.rest < 0.05:
 			_doer.stop(self, p)
 		elif Body.patient(self, p):
@@ -838,6 +841,23 @@ func remove_item(item: Item, count: int) -> void:
 	map.live.redraw[i] = true
 
 
+## Pieces of food lying anywhere that nobody has hidden. With `raw` true, only what still has to be cooked.
+func food_stock(raw: bool = false) -> int:
+	return Data.items.keys().reduce(func(sum: int, kind: String) -> int: return sum + (stock(kind) if Data.items[kind].food > 0 and (not raw or Data.items[kind].has("cook")) else 0), 0)
+
+
+## A new creature of `kind` on tile `c`, belonging to attack `party`, or 0 for wild animals.
+func add_creature(kind: String, c: Vector3i, party: int = 0) -> Creature:
+	var out := Creature.new() # the creature
+	out.id = new_id()
+	out.kind = kind
+	out.name = Data.creatures[kind].name
+	out.cell = c
+	out.party = party
+	creatures[out.id] = out
+	return out
+
+
 ## Pieces of `kind` lying anywhere that nobody has hidden.
 func stock(kind: String) -> int:
 	var total := 0 # pieces counted so far
@@ -960,6 +980,8 @@ func why_not_build(kind: String, c: Vector3i) -> String:
 	var i := WorldMap.index(c) # the tile
 	var info: Dictionary = Data.buildings[kind] # what it is
 	var ground := map.terrain[i] # what is underfoot
+	if not Research.knows(self, info.get("idea", "")):
+		return "Study %s first" % Data.more.research.get("own", {}).get("ideas", {}).get(info.idea, {}).get("name", info.idea)
 	if _under_egg(c):
 		return "The egg is there"
 	if map.stairs.any(func(pair: Array) -> bool: return pair[1] == c) and not info.has("floor"):
@@ -1143,7 +1165,7 @@ func alerts() -> Array[String]:
 		out.append("The egg is cold")
 	if god and god.hunger < 0.1:
 		out.append("%s is starving" % god.name)
-	var food := stock("meal") * 0.6 + stock("turnip") * 0.22 + stock("berries") * 0.18 # days of food for one person
+	var food := Data.items.keys().reduce(func(sum: float, kind: String) -> float: return sum + stock(kind) * Data.items[kind].food, 0.0) as float # days of food for one person
 	if food < alive.size() and not alive.is_empty():
 		out.append("Less than a day of food left")
 	if outdoor < 10.0 and fires().is_empty():
@@ -1173,7 +1195,7 @@ func snapshot() -> Dictionary:
 	out.egg = egg.to_dict()
 	out.god = god.to_dict() if god else {}
 	out.map = map.to_dict()
-	for group in ["people", "items", "buildings"]:
+	for group in ["people", "creatures", "items", "buildings"]:
 		out[group] = get(group).values().map(func(r: SimRecord) -> Dictionary: return r.to_dict())
 	out.version = SAVE_VERSION
 	return out
@@ -1191,17 +1213,17 @@ static func restore(data: Dictionary) -> Sim:
 		sim.god = God.new()
 		sim.god.from_dict(data.god)
 	sim.map.from_dict(data.map)
-	for group in [["people", Person], ["items", Item], ["buildings", Building]]:
+	for group in [["people", Person], ["creatures", Creature], ["items", Item], ["buildings", Building]]:
 		var records := {} # ID -> record
-		for plain in data[group[0]]:
+		for plain in data.get(group[0], []): # an older save may not have the group
 			var record: SimRecord = group[1].new() # one person, stack or building
 			record.from_dict(plain)
-			if record is Person:
+			if group[0] == "people":
 				for job in Data.jobs: # jobs newer than the save
 					record.priorities[job] = record.priorities.get(job, 3)
 			records[plain.id] = record
 		sim.set(group[0], records)
-	for key in ["egg", "god", "map", "people", "items", "buildings"]:
+	for key in ["egg", "god", "map", "people", "creatures", "items", "buildings"]:
 		data.erase(key)
 	sim.from_dict(data)
 	for key in Data.tuning:
