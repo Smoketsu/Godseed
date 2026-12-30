@@ -47,7 +47,7 @@ static func make(sim: Sim, count: int) -> Array:
 				p.opinion[q.id] = Sim.FELLOW_OPINION
 	if count >= 4:
 		var some := shuffled(stream, range(mini(8, count))) # two people for each starting tie
-		_make_family(stream, out[some[0]], out[some[1]])
+		make_family(stream, out[some[0]], out[some[1]])
 		var grudge: String = GRUDGES[stream.randi() % GRUDGES.size()] # what one did to the other on the way here
 		Ties.feel(sim, out[some[2]], out[some[3]], grudge, true)
 		out[some[3]].opinion[out[some[2]].id] = Sim.RIVAL_OPINION
@@ -101,7 +101,7 @@ static func deal_traits(stream: RandomNumberGenerator, count: int) -> Array:
 
 
 ## Makes `a` and `b` family, and sets their ages to suit.
-static func _make_family(stream: RandomNumberGenerator, a: Person, b: Person) -> void:
+static func make_family(stream: RandomNumberGenerator, a: Person, b: Person) -> void:
 	var older := a if a.age_years >= b.age_years else b # the elder of the two
 	var younger := b if older == a else a # the other
 	var kind: String = ["sibling", "cousin", "parent"][stream.randi() % 3] # how they are related
@@ -116,12 +116,12 @@ static func _make_family(stream: RandomNumberGenerator, a: Person, b: Person) ->
 	younger.opinion[older.id] = Sim.KIN_OPINION
 
 
-## Someone new who isn't one of the founders, with a name nobody here has had, a past, two traits and no ties. Give them to Sim.add_person().
-static func newcomer(sim: Sim) -> Person:
+## Someone new who isn't one of the founders, with a name nobody here has had and that isn't in `taken`, a past, two traits and no ties. Give them to Sim.add_person().
+static func newcomer(sim: Sim, taken: Array = []) -> Person:
 	var stream := sim.rng("traits") # random numbers for making people
 	var words: Dictionary = Data.people # what people are made from
 	var past: Dictionary = words.pasts[stream.randi() % words.pasts.size()] # what they did before
-	var used := sim.people.values().map(func(q: Person) -> String: return q.name) # names already taken
+	var used := sim.people.values().map(func(q: Person) -> String: return q.name) + taken # names already used
 	var names := pick_names(stream, words.names.size()).filter(func(name: String) -> bool: return name not in used) # names left
 	var p := Person.new() # the new person
 	p.id = sim.new_id()
