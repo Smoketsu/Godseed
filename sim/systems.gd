@@ -25,8 +25,9 @@ extends RefCounted
 ##   mood(sim, p) -> Array         [reason, mood points] pairs
 ##   alerts(sim) -> Array          warnings for the player
 ##   event(sim, event)             after anything is recorded
-##   person_lines(sim, p) -> Array [text, colour] pairs for the pop-out, where the colour is "good", "bad" or "plain"
-##   person_buttons(sim, p) -> Array [text, order, hint] lists for the pop-out
+##   person_lines(sim, p, tab) -> Array  [text, tone] pairs for a colonist's card, for each tab: "work", "thoughts", "ties", "history" or "health".
+##                                 A tone is "good", "bad", "plain", "title" or "quiet"
+##   person_buttons(sim, p, tab) -> Array [text, order, hint] lists for the card, for each tab
 ##   tools(sim) -> Array           [text, tool, hint] lists for the Orders group of commands. A tool is an order plus "drag": "fill" or "";
 ##                                 the order arrives with "cells", the tiles it was used on
 ##   why_not(sim, tool, c) -> String  why its tool can't be used on tile `c`, or ""

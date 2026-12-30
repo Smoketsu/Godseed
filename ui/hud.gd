@@ -14,6 +14,12 @@ signal window_asked(name: String)
 const REFRESH := 0.2
 ## Height of the row of colonists. Unit: pixels.
 const STRIP := 78
+## Tabs of a colonist's card, key -> name on the button. Systems add lines to them by key.
+const TABS := {"work": "Work", "thoughts": "Thoughts", "ties": "Relationships", "history": "History", "health": "Health"}
+## Colours for lines from systems, tone -> colour.
+const TONES := {"good": Art.LEAF, "bad": Art.EMBER, "plain": Art.BONE, "title": Art.GOLD, "quiet": Art.SLATE}
+## Width and height of the open tab. Unit: pixels.
+const CARD_BODY := Vector2i(388, 270)
 ## Width of one colonist in that row. Unit: pixels.
 const CARD := 58
 ## Width of the open group of tools. Unit: pixels.
@@ -79,8 +85,18 @@ var _news := PanelContainer.new()
 var _obituaries: Array = []
 ## News of pinned people still to be dismissed, oldest first. Unit: none. Range: any lines. Changed by: _announce(), dismissing.
 var _pinned_news: Array = []
-## True while the person panel shows "Their story" instead of their needs. Unit: none. Range: true or false. Changed by: its button.
+## True while the hatchling's panel shows what it has learned instead of the hand. Unit: none. Range: true or false. Changed by: its button.
 var _story_open: bool = false
+## Tab open on a colonist's card. Unit: none. Range: a key of TABS. Changed by: clicking a tab.
+var _tab: String = "thoughts"
+## What the frame of the card now shown was built for; see _frame_key(). Unit: none. Range: "" when no card is up. Changed by: _inspect().
+var _card_key: String = ""
+## The dead person's card whose History tab was last opened by itself. Unit: none. Range: a value of picked. Changed by: _inspect().
+var _dead_shown: Dictionary = {}
+## Row holding the health summary of the card. Unit: none. Range: one, or null. Changed by: _inspect_person().
+var _card_strip: HBoxContainer
+## Column holding the open tab of the card. Unit: none. Range: one, or null. Changed by: _inspect_person().
+var _card_body: VBoxContainer
 ## IDs the people list was last built from, in order, with pins. Unit: none. Range: any text. Changed by: show_people().
 var _people_key: String = ""
 ## Text the lessons panel was last built from, so it is rebuilt only on change. Unit: none. Range: any text. Changed by: _show_lessons().
@@ -523,71 +539,174 @@ func _inspect() -> void:
 	var focus := get_viewport().gui_get_hovered_control() # control under the mouse
 	if focus is Button and _inspector.is_ancestor_of(focus) and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		return # rebuilding now would swallow the click
+	var p: Person = null if not picked.has("person") else world.sim.being(picked.person) # who is shown, if anyone
+	if p == null and picked.has("tile"): # a grave shows who lies in it
+		var grave: Building = world.sim.buildings.get(world.sim.map.building_at[WorldMap.index(picked.tile)]) # what stands there
+		if grave and grave.kind == "grave":
+			p = world.sim.people[grave.owner]
+	if p and not p is God and not p.alive and picked != _dead_shown: # their story comes first
+		_dead_shown = picked
+		_tab = "history"
+	var key := _frame_key(p) if p and not p is God else "" # what the card depends on
+	if key and key == _card_key:
+		_fill_card(p)
+		return
+	_card_key = key
 	Look.clear(_inspector)
-	if picked.has("person") and world.sim.being(picked.person) is God:
+	if p is God:
 		_inspect_god(world.sim.god)
-	elif picked.has("person"):
-		_inspect_person(world.sim.people[picked.person])
+	elif p:
+		_inspect_person(p)
 	elif picked.has("egg"):
 		_inspect_egg()
 	else:
 		_inspect_tile(picked.tile)
 
 
-## Shows person `p`: what they are doing, needs, what moves their mood, and recent memories.
+## Shows the card of person `p`: their picture, five tabs, a strip that always shows their health, and the open tab below. Nate drew this layout.
 func _inspect_person(p: Person) -> void:
-	_name_card(_inspector, p)
-	if not p.alive:
-		Look.label(_inspector, world.sim.obituary(p), Art.EMBER, 13, 270)
-		if p.eulogy:
-			Look.label(_inspector, p.eulogy, Art.BONE, 13, 270)
-		_show_story(p)
-		return
-	var buttons := Look.row(_inspector) # what the player can do
-	Look.button(buttons, "Stop following" if world.following else "Follow", func() -> void: world.look_at_person(p.id, not world.following), "Keep the camera on them")
-	if p.pinned or world.sim.pinned().size() < Sim.MAX_PINS:
-		Look.button(buttons, "Unpin" if p.pinned else "Pin", func() -> void: commanded.emit({"do": "pin", "person": p.id, "on": not p.pinned}), "Pinned people come first in the list, and their news stays up until you close it. Three at most")
-	Look.button(buttons, "How they are" if _story_open else "Their story", func() -> void: _story_open = not _story_open)
-	if _story_open:
-		_show_story(p)
-		return
-	Look.label(_inspector, p.task.get("label", "Thinking") + (" (your order)" if p.task.get("ordered", false) else ""))
-	var needs := GridContainer.new() # two needs to a line, so the pop-out fits above the colonists
-	needs.columns = 4
-	_inspector.add_child(needs)
-	for need in [["Mood", p.mood / 100.0], ["Food", p.hunger], ["Rest", p.rest], ["Warmth", p.warmth], ["Company", p.company], ["Health", p.condition]]:
-		Look.label(needs, need[0], Art.BONE, 13).custom_minimum_size.x = 62
-		Look.bar(needs, need[1], Look.health_colour(need[1]), 66)
-	var special := Systems.lines("person_lines", [world.sim, p]).slice(0, 3) # what the systems say about them
-	for line in special:
-		Look.label(_inspector, line[0], {"good": Art.LEAF, "bad": Art.EMBER, "plain": Art.BONE}[line[1]], 13, 270)
-	for line in Ties.strongest(world.sim, p, maxi(0, (2 if world.sim.god else 3) - special.size())):
-		Look.label(_inspector, "%s %+d: %s" % [line[0].name, line[1], line[2].left(1).to_lower() + line[2].substr(1)], Art.LEAF if line[1] > 0 else Art.EMBER, 13, 270)
-	var god := world.sim.god # shorthand
-	if god and god.caretaker == p.id:
-		Look.label(_inspector, "%s follows them" % god.name, Art.GOLD, 13)
-	elif god:
-		Look.button(_inspector, "Have %s follow them" % god.name, func() -> void: commanded.emit({"do": "caretaker", "person": p.id}), "It stays close to its caretaker, copies them most, and slowly takes after them")
-	if god and p.god_reason:
-		Look.label(_inspector, "%s %+d: %s" % [god.name, p.god_opinion, p.god_reason], Art.LEAF if p.god_opinion >= 0 else Art.EMBER, 13, 270)
-	var prayer: Dictionary = world.sim.small_prayer # the open prayer
-	var asking: bool = prayer.get("who", 0) == p.id # whether it is theirs
-	if asking:
-		Look.label(_inspector, "They asked %s %s." % [god.name, prayer.want], Art.FROST, 13, 270)
-	var asks := Systems.lines("person_buttons", [world.sim, p]) # what the systems let the player do with them
+	var top := Look.row(_inspector) # picture beside the tabs
+	var frame := PanelContainer.new() # frame of the picture
+	frame.add_theme_stylebox_override("panel", Look.box(Art.INK, Color("55546e"), 6))
+	frame.add_child(Portrait.new(p, 4.0))
+	top.add_child(frame)
+	var side := VBoxContainer.new() # name, tabs and health strip
+	top.add_child(side)
+	var title := Look.row(side) # name and what the player can do with the card
+	Look.label(title, "%s, %d" % [p.name, p.age_years], Art.GOLD, 17).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if p.here():
+		Look.button(title, "Unfollow" if world.following else "Follow", func() -> void: world.look_at_person(p.id, not world.following), "Keep the camera on them")
+		if p.pinned or world.sim.pinned().size() < Sim.MAX_PINS:
+			Look.button(title, "Unpin" if p.pinned else "Pin", func() -> void: commanded.emit({"do": "pin", "person": p.id, "on": not p.pinned}), "Pinned people come first in the list, and their news stays up until you close it. Three at most")
+	var gap := Control.new() # room for the close button
+	gap.custom_minimum_size.x = 26
+	title.add_child(gap)
+	var tabs := Look.row(side) # the five tabs
+	tabs.add_theme_constant_override("separation", 2)
+	for name in TABS:
+		var tab := Look.button(tabs, TABS[name], func() -> void: # its button
+			_tab = name
+			refresh())
+		tab.add_theme_font_size_override("font_size", 12)
+		tab.toggle_mode = true
+		tab.button_pressed = name == _tab
+	var strip := PanelContainer.new() # the health summary
+	strip.add_theme_stylebox_override("panel", Look.box(Art.INK, Color("55546e"), 5))
+	side.add_child(strip)
+	_card_strip = Look.row(strip)
+	var body := PanelContainer.new() # frame of the open tab
+	body.add_theme_stylebox_override("panel", Look.box(Color(Art.INK, 0.6), Color("55546e"), 8))
+	_inspector.add_child(body)
+	var area := ScrollContainer.new() # long tabs scroll
+	area.custom_minimum_size = Vector2(CARD_BODY.x + 14, CARD_BODY.y)
+	area.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(area)
+	_card_body = VBoxContainer.new()
+	_card_body.custom_minimum_size.x = CARD_BODY.x
+	area.add_child(_card_body)
+	_fill_card(p)
+
+
+## What the frame of `p`'s card depends on, as text. While it stays the same only the words inside change, so a scrolled tab stays where it is.
+func _frame_key(p: Person) -> String:
+	return str([p.id, p.here(), p.pinned, world.following, _tab, p.age_years, world.sim.pinned().size() < Sim.MAX_PINS])
+
+
+## Fills the health strip and the open tab of `p`'s card.
+func _fill_card(p: Person) -> void:
+	Look.clear(_card_strip)
+	Look.clear(_card_body)
+	if p.alive:
+		Look.label(_card_strip, "Health", Art.BONE, 13)
+		Look.bar(_card_strip, p.condition, Look.health_colour(p.condition), 70)
+		var worst := Body.person_lines(world.sim, p, "health").slice(0, 1) # what is wrong with them, if anything
+		var state := Look.label(_card_strip, worst[0][0] if not worst.is_empty() and worst[0][1] != "plain" else _state(p)[0], _state(p)[1], 13) # in words
+		state.clip_text = true
+		state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	else:
+		Look.label(_card_strip, "Dead", Art.EMBER, 13)
+	call("_tab_" + _tab, p)
+	for line in Systems.lines("person_lines", [world.sim, p, _tab]):
+		Look.label(_card_body, line[0], TONES[line[1]], 13, CARD_BODY.x)
+	var asks := Systems.lines("person_buttons", [world.sim, p, _tab]) if p.here() else [] # what the systems let the player do with them
 	if not asks.is_empty():
-		var line := HFlowContainer.new() # their buttons
-		line.custom_minimum_size.x = 270
-		_inspector.add_child(line)
+		var row := HFlowContainer.new() # their buttons
+		_card_body.add_child(row)
 		for ask in asks:
-			Look.button(line, ask[0], func() -> void: commanded.emit(ask[1]), ask[2])
-	Look.label(_inspector, "Why they feel this way", Art.GOLD, 13)
+			Look.button(row, ask[0], func() -> void: commanded.emit(ask[1]), ask[2])
+
+
+## The Work tab of `p`: what they are doing, and which jobs come first.
+func _tab_work(p: Person) -> void:
+	Look.label(_card_body, ("Away from the village" if p.away else p.task.get("label", "Thinking")) + (" (your order)" if p.task.get("ordered", false) else ""), Art.BONE, 14, CARD_BODY.x)
+	Look.label(_card_body, "Jobs", Art.GOLD, 13)
+	for level in Brain.LEVELS:
+		var jobs := Data.jobs.keys().filter(func(job: String) -> bool: return p.priorities.get(job, 0) == level).map(func(job: String) -> String: return Data.jobs[job].name) # jobs at this level
+		if not jobs.is_empty():
+			Look.label(_card_body, "%d  %s" % [level, ", ".join(jobs)], Art.BONE, 13, CARD_BODY.x)
+	Look.button(_card_body, "Change jobs", func() -> void: window_asked.emit("work"), "P: who does which job")
+	if p.here():
+		Look.label(_card_body, "Right-click anything to order it done now.", Art.SLATE, 12, CARD_BODY.x)
+
+
+## The Thoughts tab of `p`: needs, what moves their mood, what they asked for and what they are like.
+func _tab_thoughts(p: Person) -> void:
+	var needs := GridContainer.new() # two needs to a line
+	needs.columns = 4
+	_card_body.add_child(needs)
+	for need in [["Mood", p.mood / 100.0], ["Food", p.hunger], ["Rest", p.rest], ["Warmth", p.warmth], ["Company", p.company]]:
+		Look.label(needs, need[0], Art.BONE, 13).custom_minimum_size.x = 66
+		Look.bar(needs, need[1], Look.health_colour(need[1]), 90)
+	var prayer: Dictionary = world.sim.small_prayer # the open prayer
+	if prayer.get("who", 0) == p.id:
+		Look.label(_card_body, "They asked %s %s." % [world.sim.god.name, prayer.want], Art.FROST, 13, CARD_BODY.x)
+	Look.label(_card_body, "Why they feel this way", Art.GOLD, 13)
 	var parts := world.sim.mood_parts(p) # reasons for their mood
 	parts.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1]) > absf(b[1]))
-	for part in parts.slice(0, 2 if asking else (3 if world.sim.god else 4)):
+	for part in parts:
 		if absf(part[1]) >= 1.0:
-			Look.label(_inspector, "%+d  %s" % [roundi(part[1]), part[0]], Art.LEAF if part[1] > 0 else Art.EMBER, 13)
-	Look.label(_inspector, "Right-click anything to order it done now.", Art.SLATE, 12, 250)
+			Look.label(_card_body, "%+d  %s" % [roundi(part[1]), part[0]], Art.LEAF if part[1] > 0 else Art.EMBER, 13, CARD_BODY.x)
+	if not p.traits.is_empty():
+		Look.label(_card_body, "What they are like", Art.GOLD, 13)
+	for key in p.traits:
+		Look.label(_card_body, "%s: %s" % [Data.traits[key].name, Data.traits[key].does.to_lower()], Art.FROST, 13, CARD_BODY.x)
+
+
+## The Relationships tab of `p`: family, what they think of others and why, and the hatchling.
+func _tab_ties(p: Person) -> void:
+	if not p.kin.is_empty():
+		Look.label(_card_body, world.sim.kin_line(p), Art.GOLD, 13, CARD_BODY.x)
+	var strong := Ties.strongest(world.sim, p, 99) # everyone they feel something about
+	for line in strong:
+		Look.label(_card_body, "%s %+d: %s" % [line[0].name, line[1], line[2].left(1).to_lower() + line[2].substr(1)], Art.LEAF if line[1] > 0 else Art.EMBER, 13, CARD_BODY.x)
+	if strong.is_empty():
+		Look.label(_card_body, "No strong feelings about anyone yet.", Art.SLATE, 13)
+	var god := world.sim.god # shorthand
+	if god == null:
+		return
+	if p.god_reason:
+		Look.label(_card_body, "%s %+d: %s" % [god.name, p.god_opinion, p.god_reason], Art.LEAF if p.god_opinion >= 0 else Art.EMBER, 13, CARD_BODY.x)
+	if god.caretaker == p.id:
+		Look.label(_card_body, "%s follows them" % god.name, Art.GOLD, 13)
+	elif p.here():
+		Look.button(_card_body, "Have %s follow them" % god.name, func() -> void: commanded.emit({"do": "caretaker", "person": p.id}), "It stays close to its caretaker, copies them most, and slowly takes after them")
+
+
+## The History tab of `p`: their past, what has happened to them here, and how they died.
+func _tab_history(p: Person) -> void:
+	if not p.alive:
+		Look.label(_card_body, world.sim.obituary(p), Art.EMBER, 13, CARD_BODY.x)
+		if p.eulogy:
+			Look.label(_card_body, p.eulogy, Art.BONE, 13, CARD_BODY.x)
+	Look.label(_card_body, p.bio, Art.SLATE, 13, CARD_BODY.x)
+	for event in world.sim.story(p, 30):
+		Look.label(_card_body, "%s: %s" % [Sim.date(event.day), event.text], Art.BONE, 12, CARD_BODY.x)
+
+
+## The Health tab of `p`: how they are, before Body adds their wounds, illness and scars.
+func _tab_health(p: Person) -> void:
+	Look.label(_card_body, "Overall health %d%%" % roundi(p.condition * 100), Look.health_colour(p.condition), 14)
+	Look.label(_card_body, "Walks at %d%% and works at %d%% of their best." % [roundi(Body.walk_pace(p) * 100), roundi(Body.work_pace(p) * 100)], Art.BONE, 13, CARD_BODY.x)
 
 
 ## Shows the hatchling `g`: what it is thinking, what the hand can do and would teach now, its needs, and what it has learned.
@@ -664,13 +783,6 @@ func use_hand(act: String) -> void:
 	commanded.emit({"do": "hand", "act": act})
 
 
-## Lists the last things that happened to person `p`, newest first.
-func _show_story(p: Person) -> void:
-	Look.label(_inspector, "Their story", Art.GOLD, 13)
-	for event in world.sim.story(p, 5 if p.alive else 4): # as many as fit above the colonists
-		Look.label(_inspector, "%s: %s" % [Sim.date(event.day), event.text], Art.BONE, 12, 270)
-
-
 ## Shows how the egg is.
 func _inspect_egg() -> void:
 	var egg := world.sim.egg # shorthand
@@ -689,9 +801,6 @@ func _inspect_tile(c: Vector3i) -> void:
 	var map := sim.map # shorthand
 	var i := WorldMap.index(c) # the tile
 	var b: Building = sim.buildings.get(map.building_at[i], sim.buildings.get(map.floor_plan_at[i])) # building or plan there
-	if b and b.kind == "grave":
-		_inspect_person(sim.people[b.owner])
-		return
 	Look.label(_inspector, ["Grass", "Soil", "Rock", "Water", "Earth", "Dug ground", "Open air", "Crater ash", "Old stone"][map.terrain[i]] if map.floor_at[i] == 0 else "Wooden floor", Art.GOLD, 16)
 	if b:
 		_inspect_building(b)

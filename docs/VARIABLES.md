@@ -535,6 +535,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `window_asked` | The player opened window `name`. |  |  | Fixed |
 | `REFRESH` | Seconds between refreshes of the numbers. | seconds | seconds | Fixed |
 | `STRIP` | Height of the row of colonists. | pixels | pixels | Fixed |
+| `TABS` | Tabs of a colonist's card, key -> name on the button. Systems add lines to them by key. |  |  | Fixed |
+| `TONES` | Colours for lines from systems, tone -> colour. |  |  | Fixed |
+| `CARD_BODY` | Width and height of the open tab. | pixels | pixels | Fixed |
 | `CARD` | Width of one colonist in that row. | pixels | pixels | Fixed |
 | `TOOLS_WIDTH` | Width of the open group of tools. | pixels | pixels | Fixed |
 | `ZONES` | Zone tools: name, zone number and explanation. |  |  | Fixed |
@@ -566,7 +569,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_news` | Panel for deaths and for news of pinned people. | none | one, hidden when there is nothing to read | _show_news(). |
 | `_obituaries` | Dead people whose obituary is still to be dismissed, oldest first. | person ID | any number | _announce(), dismissing. |
 | `_pinned_news` | News of pinned people still to be dismissed, oldest first. | none | any lines | _announce(), dismissing. |
-| `_story_open` | True while the person panel shows "Their story" instead of their needs. | none | true or false | its button. |
+| `_story_open` | True while the hatchling's panel shows what it has learned instead of the hand. | none | true or false | its button. |
+| `_tab` | Tab open on a colonist's card. | none | a key of TABS | clicking a tab. |
+| `_card_key` | What the frame of the card now shown was built for; see _frame_key(). | none | "" when no card is up | _inspect(). |
+| `_dead_shown` | The dead person's card whose History tab was last opened by itself. | none | a value of picked | _inspect(). |
+| `_card_strip` | Row holding the health summary of the card. | none | one, or null | _inspect_person(). |
+| `_card_body` | Column holding the open tab of the card. | none | one, or null | _inspect_person(). |
 | `_people_key` | IDs the people list was last built from, in order, with pins. | none | any text | show_people(). |
 | `_lessons_key` | Text the lessons panel was last built from, so it is rebuilt only on change. | none | any text | _show_lessons(). |
 

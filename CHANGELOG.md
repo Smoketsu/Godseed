@@ -12,6 +12,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | People can join, go away for a while and leave for good | For migrants and expeditions | `away`, `gone` (new) |
 | The row of colonists scrolls sideways instead of stopping at ten | More people are coming | `_people_scroll` (new) |
 | Items and buildings can carry their own small picture in the data files | To add things without redrawing the picture sheet | `PAINT`, `EXTRA`, `painted` (new) |
+| A colonist's card has their picture, five tabs (Work, Thoughts, Relationships, History, Health), a strip that always shows their health, and one large area for the open tab. Long tabs scroll | Nate's sketch | `TABS`, `TONES`, `CARD_BODY`, `_tab`, `_card_key`, `_card_strip`, `_card_body`, `_dead_shown` (new) |
 
 ### The basic structure: survival
 

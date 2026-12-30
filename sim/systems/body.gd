@@ -184,19 +184,20 @@ static func alerts(sim: Sim) -> Array:
 	return [] if waiting.is_empty() else ["%s: hurt or ill, and nobody is treating them" % sim._names(waiting)]
 
 
-## The state of the body of `p` in at most two lines: what is worst now, then what old wounds have cost them.
-static func person_lines(_sim: Sim, p: Person) -> Array:
+## What is wrong with `p`, worst first, for the Health tab of their card. `tab` is the open tab.
+static func person_lines(_sim: Sim, p: Person, tab: String) -> Array:
 	var out: Array = [] # the lines
+	if tab != "health":
+		return out
 	var worst := p.wounds.duplicate() # largest first
 	worst.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.size > b.size)
-	if not worst.is_empty():
-		var w: Dictionary = worst[0] # the largest
-		out.append(["%s, %s%s" % [words(w), "gone bad" if w.bad else ("healing" if w.care > 0.0 else "untreated"), ", and %d more" % (worst.size() - 1) if worst.size() > 1 else ""], "plain" if w.care > 0.0 else "bad"])
+	for w in worst:
+		out.append(["%s, %d%%, %s" % [words(w), roundi(w.size * 100), "gone bad" if w.bad else ("healing" if w.care > 0.0 else "untreated")], "good" if w.care > 0.0 else "bad"])
 	if not p.illness.is_empty():
 		out.append(["Flu, %d%% fought off%s" % [mini(99, roundi(p.illness.fight * 100)), "" if p.illness.care > 0.0 else ", untreated"], "bad"])
-	if not p.scars.is_empty():
-		out.append(["Has a " + " and a ".join(p.scars.keys().map(func(key: String) -> String: return Data.more.body.own.parts[key].scar)), "plain"])
-	return out.slice(0, 2)
+	for key in p.scars:
+		out.append(["Has a %s" % Data.more.body.own.parts[key].scar, "plain"])
+	return out
 
 
 ## Step ["treat", person ID]: sees to someone. They stop what they are doing for it. `step` is the step.
