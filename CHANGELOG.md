@@ -39,6 +39,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 | Change | Why | Variables affected |
 |---|---|---|
+| Newcomers: one to three people ask to stay, most seasons from the second spring but never in winter. The Village window shows their traits and past, and the player answers the whole group within two days. Fewer come as the village nears 20 | To replace the dead and fill the walls, from the design document | `state.migrants` (`due`, `group`, `until`, `why`), `newcomer_rate`, `FULL`, `ROOMY`, `WAIT`, `MOST`, `FAMILY`, `EDGE` (new) |
 
 ### The basic structure: the god
 
