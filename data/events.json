@@ -146,5 +146,91 @@
  "wake": {
   "text": "{who} spoke at the wake for {whom}.",
   "notable": true
+ },
+ "hoard_given": {
+  "text": "{who} gave up the food they had hidden, because someone was starving.",
+  "notable": true,
+  "recall": "{dead} gave up everything they'd hidden, so that we could eat."
+ },
+ "roam_out": {
+  "text": "{who} walked out of the crater without a word to anyone.",
+  "notable": true
+ },
+ "roam_back": {
+  "text": "{who} came back with {what}.",
+  "notable": true,
+  "recall": "{dead} came back once with {what}."
+ },
+ "bed_taken_first": {
+  "text": "{who} found {whom} asleep in their bed.",
+  "notable": true
+ },
+ "bed_taken": {
+  "text": "{who} found {whom} in their bed again.",
+  "notable": false
+ },
+ "night_work_first": {
+  "text": "{who} worked on in the dark after everyone had gone to bed.",
+  "notable": true,
+  "recall": "{dead} was always last to bed. I'd hear the work, and sleep better for it."
+ },
+ "night_work": {
+  "text": "{who} worked on after dark.",
+  "notable": false
+ },
+ "tools_down_first": {
+  "text": "{who} walked off the job because {whom} had joined in.",
+  "notable": true,
+  "recall": "{dead} walked off the minute anyone helped. Every time."
+ },
+ "tools_down": {
+  "text": "{who} walked off because {whom} had joined in.",
+  "notable": false
+ },
+ "tale": {
+  "text": "{who} told the story of {what}, and nobody went to bed.",
+  "notable": true,
+  "recall": "{dead} told us about {what}. I still don't know if it was true."
+ },
+ "worry_fell_first": {
+  "text": "{who} counted the wood, then went out at dusk to fell a tree nobody had marked.",
+  "notable": true,
+  "recall": "{dead} was out felling trees in the dark, so that we'd be warm."
+ },
+ "worry_fell": {
+  "text": "{who} felled a tree nobody had marked.",
+  "notable": false
+ },
+ "shared_first": {
+  "text": "{who} gave {whom} half their meal.",
+  "notable": true,
+  "recall": "{dead} would give you half of anything. Even the last of it."
+ },
+ "shared": {
+  "text": "{who} shared a meal with {whom}.",
+  "notable": false
+ },
+ "vigil_first": {
+  "text": "{who} slipped out in the night to sit with the egg.",
+  "notable": true,
+  "recall": "{dead} used to sit up with the egg. I pretended not to know."
+ },
+ "vigil": {
+  "text": "{who} sat up with the egg.",
+  "notable": false
+ },
+ "argument": {
+  "text": "{who} shouted at {whom}, who {what}.",
+  "notable": true,
+  "recall": "{dead} shouted at all of us, and brought us breakfast after."
+ },
+ "hoard_first": {
+  "text": "{who} hid ten pieces of food, and won't say where.",
+  "notable": true,
+  "recall": "{dead} hid food from us. I was so angry. I'd give anything to be that angry again."
+ },
+ "hoard": {
+  "text": "{who} hid some more food.",
+  "notable": false
  }
 }

@@ -34,6 +34,10 @@ The game autosaves every morning and when you quit.
 
 A report is a folder holding `report.txt` (your note, everyone's state, tuning changes, commands and events), `screen.png` and `replay.godseed`. The replay starts at that morning's checkpoint and repeats every command, so it ends in exactly the same state; the game says so if it doesn't. Replay one from the Esc menu. "Open reports folder" in the F2 window shows where they are. To send one, zip its folder.
 
+## People
+
+Every new game makes eight people from its seed, using the names, pasts and looks in `data/people.json` and the traits in `data/traits.json`. `sim/founding.gd` makes them and `sim/traits.gd` holds what each trait does. A new past, name or line needs no code. A new trait needs its words in the data file and its rule in `sim/traits.gd`.
+
 ## How the code is laid out
 
 | Folder | Holds |

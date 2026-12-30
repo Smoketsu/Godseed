@@ -16,15 +16,17 @@ const SEASONS: Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
 ## Ticks between slow updates: plants, rooms, spoiling and the egg. Unit: ticks.
 const SLOW := 20
 ## Independent random streams. A new system gets its own, so it can't disturb the others.
-const STREAMS: Array[String] = ["map", "weather", "people", "social", "egg"]
+const STREAMS: Array[String] = ["map", "weather", "people", "social", "egg", "traits"]
 ## Most routine events kept. Chronicle events are never dropped. Unit: events.
 const ROUTINE_EVENTS := 1500
 ## Most living people the player can pin. Unit: people.
 const MAX_PINS := 3
 ## How much founders like each other after walking here together. Unit: opinion points.
 const FELLOW_OPINION := 10
-## How much brothers and sisters like each other at the start. Unit: opinion points.
+## How much family like each other at the start. Unit: opinion points.
 const KIN_OPINION := 60
+## How the two who arrive disliking each other feel. Unit: opinion points.
+const RIVAL_OPINION := -30
 ## Most people at a wake. Unit: people.
 const MOURNERS := 4
 
@@ -116,39 +118,18 @@ static func start(seed_value: int, count: int = 8) -> Sim:
 	return sim
 
 
-## Creates `count` people around the egg.
+## Puts `count` new people around the egg.
 func _settle_founders(count: int) -> void:
-	for k in count:
-		var source: Dictionary = Data.people.founders[k % 8] # who they are, or who they look like
-		var p := Person.new() # the new person
-		p.id = new_id()
+	var group := Founding.make(self, count) # the new people
+	for k in group.size():
+		var p: Person = group[k] # one of them
 		@warning_ignore("integer_division")
-		var round_number := k / 20 # keeps names different when there are more than 28 people
-		p.name = source.name if k < 8 else Data.people.spare_names[(k - 8) % 20] + ("" if round_number == 0 else " %d" % (round_number + 1))
-		p.bio = source.bio if k < 8 else "Came with a later group."
-		p.age_years = int(source.age_years)
-		p.look = {"hair": source.hair, "cloth": source.cloth, "skin": source.skin, "style": int(source.style)}
-		p.lines = source.lines.duplicate()
-		p.urgent = source.urgent.duplicate()
-		for job in Data.jobs:
-			p.priorities[job] = int(source.priorities.get(job, 3))
 		p.cell = map.nearest_where(egg.cell + Vector3i(k % 4 * 2 - 3, 4 + k % 8 / 4 * 2, 0), 12, func(c: Vector3i) -> bool: return map.can_stand(c) and living().all(func(q: Person) -> bool: return q.cell != c))
 		p.hunger = 0.75
 		p.rest = 0.8
 		p.warmth = 0.7
 		p.company = 0.6
 		people[p.id] = p
-	for p in people.values():
-		for q in people.values():
-			if p != q:
-				p.opinion[q.id] = FELLOW_OPINION
-	var founders := people.values().slice(0, 8) # the ones with a past
-	for k in founders.size():
-		var family: Dictionary = Data.people.founders[k].get("kin", {}) # name -> what they are to them
-		for q in founders:
-			if family.has(q.name):
-				founders[k].kin[q.id] = family[q.name]
-				founders[k].opinion[q.id] = KIN_OPINION
 
 
 ## Gives out the next permanent ID.
@@ -331,6 +312,8 @@ func _spoil() -> void:
 		var rate := clampf(temp_at(item.cell) / 15.0, 0.02, 2.0) # 1 at 15 degrees, almost 0 when frozen
 		if on_shelf(item.cell):
 			rate *= 0.6
+		if item.keeper:
+			rate *= Traits.HOARD_SPOILS
 		item.fresh -= rate * kind.spoils / tune.spoil_days * SLOW / day_ticks()
 		if item.fresh <= 0.0:
 			note("spoiled", null, null, kind.name)
@@ -405,7 +388,7 @@ func _socialise() -> void:
 	if wake_song_at and tick >= wake_song_at:
 		wake_song_at = 0
 		for id in singers:
-			if people[id].alive:
+			if people[id].alive and not Traits.has(people[id], "loner"):
 				people[id].speak(Data.people.common_lines.song[stream.randi() % 3], song_until)
 	if tick >= song_until:
 		singers = []
@@ -457,12 +440,14 @@ func _sing(group: Array) -> void:
 	for p in group:
 		p.company = 1.0
 		p.remember("song", "Sang by the fire", 8, tick + ticks(1.0))
-		p.speak(Data.people.common_lines.song[stream.randi() % 3], song_until)
+		if not Traits.has(p, "loner"): # they listen
+			p.speak(Data.people.common_lines.song[stream.randi() % 3], song_until)
 		near_egg = near_egg or WorldMap.distance(p.cell, egg.cell) < 14.0
 		for q in group:
 			if p != q:
 				p.opinion[q.id] = clampi(p.opinion.get(q.id, 0) + 2, -100, 100)
-	note("song", group[stream.randi() % group.size()])
+	var voices := group.filter(func(p: Person) -> bool: return not Traits.has(p, "loner")) # who might have started it
+	note("song", voices[stream.randi() % voices.size()])
 	if near_egg:
 		egg.attention = 1.0
 		_learn("songs")
@@ -572,6 +557,11 @@ func _update_body(p: Person, asleep: bool) -> void:
 		if not _remembers(p, "hungry"):
 			note("hungry", p)
 		p.remember("hungry", "Nothing to eat", -14, tick + ticks(0.5))
+		for item in items.values():
+			if item.keeper and item.keeper != p.id and not _remembers(p, "hoard"):
+				Traits.wrong(self, p, people[item.keeper], "hoard", "%s has food hidden" % people[item.keeper].name)
+		if p.condition < Traits.FAMINE:
+			Traits.open_hoards(self) # nobody dies beside hidden food
 	if p.warmth <= 0.0:
 		harm += tune.cold_harm
 		if not _remembers(p, "freezing"):
@@ -592,6 +582,13 @@ func _update_body(p: Person, asleep: bool) -> void:
 	if job != "" and not p.task.get("ordered", false) and job not in ["eat", "sleep", "warm"]:
 		if (p.hunger < 0.15 and _brain.food_for(self, p) != null) or (p.warmth < 0.2 and felt < tune.comfort_temp) or p.rest < 0.05:
 			_doer.stop(self, p)
+		elif job == "gather" and Traits.wants(self, p):
+			_doer.stop(self, p)
+			p.think_at = tick
+		elif Traits.has(p, "loner") and tick >= p.trait_at.get("loner", 0) and Traits.crowder(self, p):
+			Traits.down_tools(self, p, Traits.crowder(self, p))
+			_doer.stop(self, p)
+			_brain.begin(self, p, _brain._wander(self, p, "Waiting to be left alone", 6))
 
 
 ## True if person `p` has a memory with key `key`.
@@ -618,6 +615,7 @@ func mood_parts(p: Person) -> Array:
 func _die(p: Person, cause: String) -> void:
 	_doer.stop(self, p)
 	p.alive = false
+	Traits.open_hoards(self, p)
 	var closest: Person = null # who they leave behind
 	for q in living():
 		var fondness: int = q.opinion.get(p.id, 0) # how much this person will miss them
@@ -663,10 +661,10 @@ func note(kind: String, who: Person = null, whom: Person = null, what: String = 
 	return event
 
 
-## Records `kind`, using the "first" version of the event the first time person `p` or anyone does it with `what`.
-func note_first(kind: String, p: Person, what: String = "") -> void:
+## Records `kind`, using the "first" version of the event the first time person `p` or anyone does it with `what`. `whom` is who it was done to.
+func note_first(kind: String, p: Person, what: String = "", whom: Person = null) -> void:
 	var key := "first_%s_%s" % [kind, what] # remembers that it has happened
-	note(kind if tally.has(key) else kind + "_first", p, null, what)
+	note(kind if tally.has(key) else kind + "_first", p, whom, what)
 	tally[key] = 1
 
 
@@ -675,23 +673,23 @@ func stack_limit(kind: String, c: Vector3i) -> int:
 	return int(Data.items[kind].stack) * (2 if on_shelf(c) else 1)
 
 
-## How many more pieces of `kind` fit on tile `c`; 0 if something else lies there.
-func space_for(kind: String, c: Vector3i) -> int:
+## How many more pieces of `kind` fit on tile `c`; 0 if something else lies there, or the same thing kept by anyone but `keeper`.
+func space_for(kind: String, c: Vector3i, keeper: int = 0) -> int:
 	var id := map.item_at[WorldMap.index(c)] # stack there, 0 for none
 	if id == 0:
 		return stack_limit(kind, c)
 	var item: Item = items[id] # that stack
-	return maxi(0, stack_limit(kind, c) - item.count) if item.kind == kind else 0
+	return maxi(0, stack_limit(kind, c) - item.count) if item.kind == kind and item.keeper == keeper else 0
 
 
-## Puts `count` pieces of `kind` on or near tile `c`. `fresh` is their freshness from 0 to 1.
-func drop(kind: String, count: int, c: Vector3i, fresh: float = 1.0) -> void:
+## Puts `count` pieces of `kind` on or near tile `c`. `fresh` is their freshness from 0 to 1, and `keeper` who is hiding them, if anyone.
+func drop(kind: String, count: int, c: Vector3i, fresh: float = 1.0, keeper: int = 0) -> void:
 	while count > 0:
-		var spot := map.nearest_where(c, 25, func(t: Vector3i) -> bool: return map.can_stand(t) and space_for(kind, t) > 0) # where some of it fits
+		var spot := map.nearest_where(c, 25, func(t: Vector3i) -> bool: return map.can_stand(t) and space_for(kind, t, keeper) > 0) # where some of it fits
 		if spot == Vector3i.MAX:
 			return
 		var i := WorldMap.index(spot) # that tile
-		var amount := mini(count, space_for(kind, spot)) # pieces that fit
+		var amount := mini(count, space_for(kind, spot, keeper)) # pieces that fit
 		if map.item_at[i]:
 			var item: Item = items[map.item_at[i]] # stack already there
 			item.fresh = (item.fresh * item.count + fresh * amount) / (item.count + amount)
@@ -703,6 +701,7 @@ func drop(kind: String, count: int, c: Vector3i, fresh: float = 1.0) -> void:
 			item.count = amount
 			item.cell = spot
 			item.fresh = fresh
+			item.keeper = keeper
 			items[item.id] = item
 			map.item_at[i] = item.id
 		map.live.redraw[i] = true
@@ -719,11 +718,11 @@ func remove_item(item: Item, count: int) -> void:
 	map.live.redraw[i] = true
 
 
-## Pieces of `kind` lying anywhere.
+## Pieces of `kind` lying anywhere that nobody has hidden.
 func stock(kind: String) -> int:
 	var total := 0 # pieces counted so far
 	for item in items.values():
-		if item.kind == kind:
+		if item.kind == kind and item.keeper == 0:
 			total += item.count
 	return total
 
@@ -830,6 +829,8 @@ func remove_building(b: Building, p: Person = null) -> void:
 		var back: int = ceili(kind.cost[material] * 0.5) if b.built else b.delivered.get(material, 0) # pieces returned
 		if back > 0:
 			drop(material, back, b.cell)
+	if b.rebuild:
+		_add_building(b.kind, b.cell)
 
 
 ## Why `kind` can't be planned on tile `c`, or "" if it can. The view shows this text.
@@ -945,8 +946,10 @@ func _remove_at(c: Vector3i, built: bool) -> void:
 			remove_building(b)
 		elif built:
 			b.removing = true
+			b.rebuild = false
 		else:
 			b.removing = false
+			b.rebuild = false
 		map.live.redraw[i] = true
 
 
@@ -1049,8 +1052,10 @@ static func restore(data: Dictionary) -> Sim:
 			sim.tune[key] = float(Data.tuning[key].value)
 	for stream in STREAMS:
 		var generator := RandomNumberGenerator.new() # one live stream
-		generator.seed = sim.rng_state[stream][0]
-		generator.state = sim.rng_state[stream][1]
+		generator.seed = hash([sim.world_seed, stream]) # for a stream newer than the save
+		if sim.rng_state.has(stream):
+			generator.seed = sim.rng_state[stream][0]
+			generator.state = sim.rng_state[stream][1]
 		sim._rng[stream] = generator
 	sim.map.rebuild()
 	return sim

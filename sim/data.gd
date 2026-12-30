@@ -8,8 +8,10 @@ static var items: Dictionary = read("items")
 static var buildings: Dictionary = read("buildings")
 ## Jobs, key -> name and description, in the order people try them. Unit: none. Range: data/jobs.json. Changed by: editing that file.
 static var jobs: Dictionary = read("jobs")
-## Founders, spare names and common lines. Unit: none. Range: data/people.json. Changed by: editing that file.
+## What people are made from: names, pasts, looks, stories and common lines. Unit: none. Range: data/people.json. Changed by: editing that file.
 static var people: Dictionary = read("people")
+## Traits, key -> name, what they do and their words. Unit: none. Range: data/traits.json. Changed by: editing that file.
+static var traits: Dictionary = read("traits")
 ## Event templates, key -> text and whether it enters the Chronicle. Unit: none. Range: data/events.json. Changed by: editing that file.
 static var events: Dictionary = read("events")
 ## The egg's lessons in order. Unit: none. Range: data/lessons.json. Changed by: editing that file.

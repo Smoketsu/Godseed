@@ -1,0 +1,113 @@
+class_name Founding
+extends RefCounted
+## Makes the people a new game starts with. Everything about them comes from the game's seed and data/people.json.
+## In every function here `sim` is the game and `stream` is the random stream used.
+
+## Traits each founder gets. Unit: traits.
+const TRAITS := 2
+## Most founders who share one trait. Unit: people.
+const TRAIT_LIMIT := 2
+## Trait pairs that work against each other, so nobody gets both.
+const CLASHES := [["hoarder", "generous"], ["loner", "storyteller"], ["egg_drawn", "night_owl"]]
+## Tries at dealing traits before a rule is let go. Unit: tries.
+const TRIES := 200
+
+
+## Creates `count` people. The first eight are the founders, with a past, two traits and starting ties; more than that are for speed tests.
+static func make(sim: Sim, count: int) -> Array:
+	var stream := sim.rng("traits") # random numbers for making people
+	var words: Dictionary = Data.people # what people are made from
+	var names := pick_names(stream, 8) # founders' names
+	var pasts := shuffled(stream, words.pasts) # one each
+	var cloths := shuffled(stream, words.cloths) # clothes, all different so people can be told apart
+	var dealt := deal_traits(stream, 8) # founders' traits
+	var out: Array = [] # the people
+	for k in count:
+		var past: Dictionary = pasts[k % 8] # what they did before
+		var p := Person.new() # the new person
+		p.id = sim.new_id()
+		p.name = names[k] if k < 8 else "%s %d" % [names[k % 8], floori(k / 8.0) + 1]
+		p.bio = past.bio
+		p.age_years = stream.randi_range(18, 68)
+		p.look = {"cloth": cloths[k % cloths.size()], "skin": words.skins[stream.randi() % words.skins.size()], "style": stream.randi_range(0, 3)}
+		p.lines = past.lines.duplicate()
+		p.urgent = past.urgent.duplicate()
+		p.traits = dealt[k] if k < 8 else []
+		for key in p.traits:
+			p.lines.append_array(Data.traits[key].lines)
+			p.trait_at[key] = sim.ticks(0.9) # nobody wanders off on the first morning
+		for job in Data.jobs:
+			p.priorities[job] = int(past.priorities.get(job, 3))
+		out.append(p)
+	for p in out:
+		for q in out:
+			if p != q:
+				p.opinion[q.id] = Sim.FELLOW_OPINION
+	if count >= 4:
+		var some := shuffled(stream, range(mini(8, count))) # two people for each starting tie
+		_make_family(stream, out[some[0]], out[some[1]])
+		out[some[2]].opinion[out[some[3]].id] = Sim.RIVAL_OPINION
+		out[some[3]].opinion[out[some[2]].id] = Sim.RIVAL_OPINION
+	for p in out: # hair comes after the family has settled everyone's age
+		var hairs: Array = words.greys if p.age_years > 54 else words.hairs # colours for their age
+		p.look.hair = hairs[stream.randi() % hairs.size()]
+	return out
+
+
+## `list` in a random order, leaving the original as it was.
+static func shuffled(stream: RandomNumberGenerator, list: Array) -> Array:
+	var out := list.duplicate() # the copy
+	for k in range(out.size() - 1, 0, -1):
+		var j := stream.randi_range(0, k) # place to swap with
+		var held: Variant = out[k] # one of the two swapped
+		out[k] = out[j]
+		out[j] = held
+	return out
+
+
+## `count` names, each with a different first letter while there are letters left.
+static func pick_names(stream: RandomNumberGenerator, count: int) -> Array:
+	var out: Array = [] # the names
+	var spare: Array = [] # names whose letter is taken
+	for name in shuffled(stream, Data.people.names):
+		if out.any(func(other: String) -> bool: return other[0] == name[0]):
+			spare.append(name)
+		else:
+			out.append(name)
+	return (out + spare).slice(0, count)
+
+
+## Traits for `count` founders: two each, no two people with the same pair, none more than twice and no clashes.
+static func deal_traits(stream: RandomNumberGenerator, count: int) -> Array:
+	var out: Array = [] # each person's traits
+	for attempt in TRIES:
+		out = []
+		var deck: Array = [] # every trait, as often as it may appear
+		for k in TRAIT_LIMIT:
+			deck.append_array(Data.traits.keys())
+		deck = shuffled(stream, deck)
+		for k in count:
+			var hand := deck.slice(k * TRAITS, (k + 1) * TRAITS) # one person's traits
+			hand.sort()
+			if hand[0] == hand[1] or hand in out or CLASHES.any(func(pair: Array) -> bool: return pair[0] in hand and pair[1] in hand):
+				break
+			out.append(hand)
+		if out.size() == count:
+			break
+	return out
+
+
+## Makes `a` and `b` family, and sets their ages to suit.
+static func _make_family(stream: RandomNumberGenerator, a: Person, b: Person) -> void:
+	var older := a if a.age_years >= b.age_years else b # the elder of the two
+	var younger := b if older == a else a # the other
+	var kind: String = ["sibling", "cousin", "parent"][stream.randi() % 3] # how they are related
+	if kind == "parent":
+		older.age_years = maxi(older.age_years, 42)
+		younger.age_years = mini(younger.age_years, older.age_years - 20)
+	else:
+		younger.age_years = maxi(younger.age_years, older.age_years - 12)
+	older.kin[younger.id] = kind
+	younger.kin[older.id] = "child" if kind == "parent" else kind
+	older.opinion[younger.id] = Sim.KIN_OPINION
+	younger.opinion[older.id] = Sim.KIN_OPINION

@@ -10,6 +10,8 @@ var kind: String = ""
 var count: int = 0
 ## Pieces already promised to someone's task. Unit: pieces. Range: 0 to count. Changed by: tasks starting and ending.
 var reserved: int = 0
+## Person who hid it, so nobody else takes it. Unit: person ID. Range: 0 for anyone's, or a hoarder. Changed by: hiding food, famine, their death.
+var keeper: int = 0
 ## Map this lies on. Unit: map ID. Range: 0, the only map so far. Changed by: nothing yet.
 var map_id: int = 0
 ## Tile and layer (z is -1 below, 0 ground, 1 above). Unit: tiles. Range: inside the map. Changed by: hauling, buildings pushing it aside.

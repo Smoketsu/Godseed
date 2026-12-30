@@ -38,6 +38,9 @@ func flat(count: int = 1) -> Sim:
 	for i in range(WorldMap.AREA, WorldMap.AREA * 2):
 		sim.map.terrain[i] = WorldMap.Terrain.GRASS
 		sim.map.feature[i] = 0
+	for p in sim.living():
+		p.traits = [] # tests give people only the traits they are about
+		p.trait_at = {}
 	sim.items.clear()
 	sim.map.item_at.fill(0)
 	sim.map.rebuild()
@@ -245,6 +248,7 @@ func test_walled_in_people_get_out() -> void:
 	sim.map.refresh()
 	check(not sim.map.can_reach(first(sim).cell, sim.doorstep()), "the walls don't close")
 	check(until(sim, 600, func() -> bool: return sim.map.can_reach(first(sim).cell, sim.doorstep())), "they stayed shut in")
+	check(sim.buildings.values().filter(func(b: Building) -> bool: return b.kind == "wall").size() == 16, "the wall they took down was forgotten")
 
 
 func test_layers_connect_by_stairs() -> void:
@@ -358,18 +362,224 @@ func test_report_replays_exactly() -> void:
 	DirAccess.remove_absolute(folder)
 
 
-func test_founders_know_each_other() -> void:
-	var sim := Sim.start(1) # a new game
-	var sister: Person = sim.people.values().filter(func(p: Person) -> bool: return p.name == "Iva")[0] # one of the pair
-	var brother: Person = sim.people.values().filter(func(p: Person) -> bool: return p.name == "Joren")[0] # the other
-	check(sim.kin_line(sister) == "Joren's sister" and sim.kin_line(brother) == "Iva's brother", "the siblings are strangers")
-	check(sister.opinion[brother.id] == Sim.KIN_OPINION, "the sister is not fond of her brother")
+func test_every_game_makes_new_people() -> void:
+	var seen := {} # names and traits of each game's founders
+	for seed_value in range(1, 41):
+		var sim := Sim.start(seed_value) # one game
+		var group := sim.living() # its founders
+		seen[str(group.map(func(p: Person) -> Array: return [p.name, p.traits]))] = true
+		var letters := {} # first letters of their names
+		var pairs := {} # trait pairs
+		var pasts := {} # what they did before
+		var cards: Array = [] # every trait anyone has
+		var family := 0 # people with family here
+		var rivals := 0 # people who dislike someone
+		for p in group:
+			letters[p.name[0]] = true
+			pairs[str(p.traits)] = true
+			pasts[p.bio] = true
+			cards.append_array(p.traits)
+			family += p.kin.size()
+			rivals += p.opinion.values().filter(func(points: int) -> bool: return points < 0).size()
+			check(p.traits.size() == 2 and p.traits[0] != p.traits[1], "seed %d: %s has traits %s" % [seed_value, p.name, p.traits])
+			check(p.age_years >= 18 and p.age_years <= 68, "seed %d: someone is %d" % [seed_value, p.age_years])
+			check(p.urgent.size() == 3 and p.lines.size() >= 5 and p.opinion.size() == 7, "seed %d: %s lacks words or ties" % [seed_value, p.name])
+			for id in p.kin:
+				var gap := absi(p.age_years - sim.people[id].age_years) # years between them
+				check(gap >= 20 if p.kin[id] in ["parent", "child"] else gap <= 12, "seed %d: a %s is %d years apart" % [seed_value, p.kin[id], gap])
+		check(letters.size() == 8 and pairs.size() == 8 and pasts.size() == 8, "seed %d: founders are too alike" % seed_value)
+		check(cards.all(func(key: String) -> bool: return cards.count(key) <= 2), "seed %d: a trait appears three times" % seed_value)
+		check(family == 2 and rivals == 2, "seed %d: %d have family and %d a rival" % [seed_value, family, rivals])
+	check(seen.size() == 40, "only %d of 40 games had different people" % seen.size())
+
+
+func test_people_have_their_own_words_when_cold() -> void:
+	var sim := flat(2) # two people
+	var p := first(sim) # the cold one
+	p.warmth = 0.1
+	sim._chat(p, sim.living()[1])
+	check(p.say == p.urgent.cold, "a cold person says " + p.say)
+
+
+## A flat world with `count` people where only the first has a trait, `key`, ready to act on.
+func one_trait(key: String, count: int) -> Sim:
+	var sim := flat(count) # the world
+	first(sim).traits = [key]
+	return sim
+
+
+## Lights a fire beside the egg in `sim` and sits everyone at it on the first evening.
+func fireside(sim: Sim) -> void:
+	var fire := sim._add_building("campfire", at(5, 5)) # the fire
+	fire.built = true
+	fire.fuel = 20.0
+	fire.lit = true
+	sim.day_time = 0.79
 	for p in sim.living():
-		check(p.opinion.size() == 7, "%s doesn't know everyone" % p.name)
-		check(p.urgent.size() == 3, "%s has no words of their own for cold, hunger or tiredness" % p.name)
-	sister.warmth = 0.1
-	sim._chat(sister, brother)
-	check(sister.say == sister.urgent.cold, "a cold person says " + sister.say)
+		p.hunger = 0.9
+		p.rest = 0.7
+		p.cell = at(5, 7)
+
+
+func test_a_hoarder_hides_food_and_gives_it_up_in_a_famine() -> void:
+	var sim := one_trait("hoarder", 3) # the world
+	var p := first(sim) # the hoarder
+	sim.drop("turnip", 30, at(6, 6))
+	check(until(sim, 1500, func() -> bool: return sim.tally.has("hoard_first")), "nothing was hidden")
+	var hidden: Array = sim.items.values().filter(func(item: Item) -> bool: return item.keeper == p.id) # what they hid
+	check(hidden.size() == 1 and hidden[0].count == 10, "%d stacks are hidden" % hidden.size())
+	for item in sim.items.values():
+		if item.keeper == 0:
+			sim.remove_item(item, item.count)
+	for q in sim.living():
+		q.hunger = 0.0
+	var other: Person = sim.living()[1] # someone hungry
+	check(sim.stock("turnip") == 0 and sim._brain.food_for(sim, other) == null, "others can see hidden food")
+	until(sim, 20, func() -> bool: return false)
+	check(sim._remembers(other, "hoard"), "nobody minds hidden food")
+	check(until(sim, 6000, func() -> bool: return other.hunger > 0.1), "nobody was fed")
+	check(sim.living().size() == 3, "someone died beside hidden food")
+
+
+func test_a_wanderer_leaves_and_brings_something_back() -> void:
+	var sim := one_trait("wanderer", 2) # the world
+	var p := first(sim) # the wanderer
+	sim.drop("meal", 20, at(4, 4))
+	var far := [0.0] # furthest they got from the egg
+	check(until(sim, 6000, func() -> bool:
+		far[0] = maxf(far[0], WorldMap.distance(p.cell, sim.egg.cell))
+		return sim.tally.has("roam_back")), "they never came back")
+	check(far[0] > 25.0, "they only went %d tiles" % far[0])
+	check(p.alive and p.hunger > 0.0, "the walk nearly killed them")
+
+
+func test_sleeping_anywhere_takes_someones_bed() -> void:
+	var sim := one_trait("sleeps_anywhere", 2) # the world
+	var p := first(sim) # who sleeps anywhere
+	var q: Person = sim.living()[1] # whose bed it is
+	var bed := sim._add_building("bed", at(5, 5)) # the only bed
+	bed.built = true
+	bed.owner = q.id
+	p.cell = at(5, 6)
+	q.cell = at(9, 9)
+	sim._brain.begin(sim, p, sim._brain._sleep(sim, p))
+	check(p.task.steps[1][1] == bed.id and bed.owner == q.id, "they didn't take the nearest bed")
+	sim._brain.begin(sim, q, sim._brain._sleep(sim, q))
+	check(q.task.steps[1][1] == 0, "two people share one bed")
+	check(sim._remembers(q, "bed") and sim.tally.has("bed_taken_first"), "nobody noticed")
+
+
+func test_a_night_owl_works_late_and_starts_slowly() -> void:
+	var sim := one_trait("night_owl", 2) # the world
+	for k in 12:
+		sim.map.terrain[WorldMap.index(at(6 + k % 4, 6 + floori(k / 4.0)))] = WorldMap.Terrain.ROCK
+		sim.map.set_mark(WorldMap.index(at(6 + k % 4, 6 + floori(k / 4.0))), WorldMap.Mark.MINE)
+	sim.map.rebuild()
+	sim.day_time = 0.88
+	for p in sim.living():
+		p.rest = 0.6
+	until(sim, 100, func() -> bool: return false)
+	check(first(sim).task.get("job", "") == "mine", "the owl is " + first(sim).task.get("label", "idle"))
+	check(sim.living()[1].task.get("job", "") == "sleep", "the other one is up too")
+	sim.day_time = 0.3
+	check(Traits.pace(sim, first(sim)) < 1.0, "the owl is quick in the morning")
+
+
+func test_a_loner_is_quick_alone_and_leaves_company() -> void:
+	var sim := one_trait("loner", 2) # the world
+	var p := first(sim) # the loner
+	var q: Person = sim.living()[1] # company
+	for r in [p, q]:
+		r.cell = at(6, 6) if r == p else at(20, 20)
+		r.task = Brain.task("chop", "Chopping", [["wait", 1000]])
+	check(Traits.pace(sim, p) == 2.0, "a loner alone is no quicker")
+	q.cell = at(7, 6)
+	check(Traits.pace(sim, p) == 1.0, "a loner in company is still quick")
+	until(sim, 25, func() -> bool: return sim.tally.has("tools_down_first"))
+	check(p.task.job == "idle", "the loner stayed")
+	p.task = Brain.task("chop", "Chopping", [["wait", 1000]])
+	p.task.ordered = true
+	p.trait_at = {}
+	until(sim, 25, func() -> bool: return false)
+	check(p.task.job == "chop", "the loner walked off from a direct order")
+
+
+func test_a_story_keeps_everyone_up() -> void:
+	var sim := one_trait("storyteller", 4) # the world
+	fireside(sim)
+	var q: Person = sim.living()[1] # a listener
+	var old := sim.note("built_first", first(sim), null, "door") # news the listener missed
+	old.saw.erase(q.id)
+	check(until(sim, 400, func() -> bool: return sim.tally.has("tale")), "no story was told")
+	check(sim.knows(q, old), "the listener didn't hear the news")
+	until(sim, 1000, func() -> bool: return sim.day_time > 0.93)
+	check(q.task.get("job", "") == "gather", "the listener went to bed")
+	until(sim, 200, func() -> bool: return sim.day_time > 0.98)
+	check(q.task.get("job", "") == "sleep", "the listener never went to bed")
+
+
+func test_a_worrier_fells_unmarked_trees_at_dusk() -> void:
+	var sim := one_trait("worrier", 1) # the world
+	sim.map.set_feature(WorldMap.index(at(8, 8)), WorldMap.Feature.TREE)
+	sim.map.rebuild()
+	sim.day_time = 0.75
+	first(sim).hunger = 0.9
+	check(until(sim, 300, func() -> bool: return sim.stock("wood") > 0), "the tree still stands")
+	sim.map.set_feature(WorldMap.index(at(8, 8)), WorldMap.Feature.TREE)
+	sim.map.rebuild()
+	sim.drop("wood", 200, at(4, 4))
+	sim.day_time = 0.75
+	check(Traits.wants(sim, first(sim)) == "", "they worry with plenty of wood")
+
+
+func test_the_generous_share_their_meal() -> void:
+	var sim := one_trait("generous", 2) # the world
+	var p := first(sim) # who shares
+	var q: Person = sim.living()[1] # who is hungrier
+	sim.drop("meal", 1, p.cell)
+	p.hunger = 0.4
+	q.hunger = 0.1
+	q.task = Brain.task("idle", "Resting", [["wait", 1000]])
+	check(until(sim, 200, func() -> bool: return sim.tally.has("shared_first")), "nothing was shared")
+	check(q.hunger > 0.35 and p.hunger > 0.6 and p.hunger < 0.75, "the halves are %.2f and %.2f" % [q.hunger, p.hunger])
+
+
+func test_the_egg_drawn_sit_up_some_nights() -> void:
+	var nights := 0 # nights spent with the egg
+	for k in 20:
+		var sim := one_trait("egg_drawn", 1) # one evening
+		sim.rng("traits").seed = k
+		sim.day_time = 0.88
+		first(sim).rest = 0.5
+		first(sim).hunger = 0.9
+		if until(sim, 200, func() -> bool: return sim.tally.has("vigil_first")):
+			nights += 1
+	check(nights > 3 and nights < 17, "%d of 20 nights were spent with the egg" % nights)
+
+
+func test_a_hot_temper_shouts_when_wronged() -> void:
+	var sim := one_trait("hot_tempered", 3) # the world
+	var near: Person = sim.living()[2] # in earshot
+	near.cell = first(sim).cell
+	Traits.wrong(sim, first(sim), sim.living()[1], "bed", "They took my bed")
+	check(sim.tally.has("argument") and sim._remembers(near, "shouting"), "nobody heard a thing")
+	Traits.wrong(sim, near, first(sim), "bed", "They took my bed")
+	check(sim.tally.argument == 1, "someone calm argued too")
+
+
+func test_saves_from_before_traits_still_open() -> void:
+	var sim := Sim.start(1) # the game
+	var data := sim.snapshot() # made to look like a save from before traits
+	data.rng_state.erase("traits")
+	for p in data.people:
+		p.erase("traits")
+		p.erase("trait_at")
+	for item in data.items:
+		item.erase("keeper")
+	var loaded := Sim.restore(data) # the opened save
+	check(loaded.living().size() == 8 and loaded.living().all(func(p: Person) -> bool: return p.traits.is_empty() and sim.people[p.id].name == p.name), "the people changed")
+	Bot.new().play(loaded, 2)
+	check(loaded.living().size() == 8, "people died in an opened save")
 
 
 ## A flat world with four people round a fire. The first has just died, late in the morning.

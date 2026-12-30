@@ -345,6 +345,8 @@ func _name_card(parent: Node, p: Person) -> void:
 	if not p.kin.is_empty():
 		Look.label(words, world.sim.kin_line(p), Art.BONE, 13)
 	Look.label(words, p.bio, Art.SLATE, 12, 200)
+	for key in p.traits:
+		Look.label(parent, "%s: %s" % [Data.traits[key].name, Data.traits[key].does.to_lower()], Art.FROST, 12, 270)
 
 
 ## Treats everything so far as already announced, for a game just opened.
@@ -373,7 +375,7 @@ func show_people() -> void:
 	for p in _listed():
 		var button := Button.new() # one person's row
 		button.custom_minimum_size = Vector2(196, 38)
-		button.tooltip_text = "%s, %d. %s\nClick to find them; right-click the ground to give an order." % [p.name, p.age_years, p.bio]
+		button.tooltip_text = "%s, %d. %s\nClick to find them; right-click the ground to give an order." % [p.name, p.age_years, " and ".join(p.traits.map(func(key: String) -> String: return Data.traits[key].name)) if p.traits else p.bio]
 		button.pressed.connect(func() -> void: world.look_at_person(p.id))
 		_people_box.add_child(button)
 		button.visible = _people.size() < 10
@@ -466,18 +468,21 @@ func _inspect_person(p: Person) -> void:
 		var line := Look.row(_inspector) # one need
 		Look.label(line, need[0]).custom_minimum_size.x = 76
 		Look.bar(line, need[1], Look.health_colour(need[1]), 170)
-	Look.label(_inspector, "Why they feel this way", Art.GOLD, 13)
-	var parts := world.sim.mood_parts(p) # reasons for their mood
-	parts.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1]) > absf(b[1]))
-	for part in parts.slice(0, 6):
-		if absf(part[1]) >= 1.0:
-			Look.label(_inspector, "%+d  %s" % [roundi(part[1]), part[0]], Art.LEAF if part[1] > 0 else Art.EMBER, 13)
 	var friend := 0 # ID of the person they like best
 	for id in p.opinion:
 		if world.sim.people[id].alive and p.opinion[id] > p.opinion.get(friend, Sim.FELLOW_OPINION):
 			friend = id
 	if friend:
 		Look.label(_inspector, "Closest to %s" % world.sim.people[friend].name, Art.BONE, 13)
+	var foe := p.opinion.keys().filter(func(id: int) -> bool: return p.opinion[id] <= -20 and world.sim.people[id].alive) # people they can't stand
+	if not foe.is_empty():
+		Look.label(_inspector, "Can't stand %s" % world.sim._names(foe.map(func(id: int) -> Person: return world.sim.people[id])), Art.EMBER, 13)
+	Look.label(_inspector, "Why they feel this way", Art.GOLD, 13)
+	var parts := world.sim.mood_parts(p) # reasons for their mood
+	parts.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1]) > absf(b[1]))
+	for part in parts.slice(0, 5):
+		if absf(part[1]) >= 1.0:
+			Look.label(_inspector, "%+d  %s" % [roundi(part[1]), part[0]], Art.LEAF if part[1] > 0 else Art.EMBER, 13)
 	Look.label(_inspector, "Right-click anything to order it done now.", Art.SLATE, 12, 250)
 
 
@@ -516,6 +521,8 @@ func _inspect_tile(c: Vector3i) -> void:
 	var item: Item = sim.items.get(map.item_at[i]) # stack there
 	if item:
 		Look.label(_inspector, "%d %s" % [item.count, Data.items[item.kind].name] + ("" if not Data.items[item.kind].has("spoils") else ", %d%% fresh" % roundi(item.fresh * 100)))
+		if item.keeper:
+			Look.label(_inspector, "Hidden by %s" % sim.people[item.keeper].name, Art.EMBER, 13)
 	match map.feature[i]:
 		WorldMap.Feature.TREE: Look.label(_inspector, "A fir tree, worth %d wood" % Doer.TREE_WOOD)
 		WorldMap.Feature.BUSH: Look.label(_inspector, "Berry bush, %d%% ripe" % roundi(map.growth[i] * 100))

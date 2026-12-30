@@ -1,0 +1,138 @@
+{
+ "hoarder": {
+  "name": "Hoarder",
+  "does": "Hides food by their bed",
+  "lines": [
+   "Nobody's touched my things, have they?",
+   "You never know. I always know."
+  ],
+  "say": [
+   "You didn't see this.",
+   "It's not stealing. It's early."
+  ],
+  "give": [
+   "Fine. Fine! Take it. It was for this.",
+   "I did say. Didn't I say?"
+  ]
+ },
+ "wanderer": {
+  "name": "Wanderer",
+  "does": "Goes off for a day each season",
+  "lines": [
+   "There's a ridge out there I haven't seen the back of.",
+   "I've not slept two nights in one place for years."
+  ],
+  "say": [
+   "Back by supper. Probably.",
+   "Don't wait up."
+  ],
+  "show": [
+   "Look what was just lying there!",
+   "Nobody else wanted it. Nobody else was there."
+  ]
+ },
+ "sleeps_anywhere": {
+  "name": "Sleeps anywhere",
+  "does": "Takes the nearest bed",
+  "lines": [
+   "A bed's a bed.",
+   "I once slept through a siege."
+  ],
+  "say": [
+   "It was the nearest one.",
+   "You weren't in it.",
+   "Shh."
+  ]
+ },
+ "night_owl": {
+  "name": "Night owl",
+  "does": "Works late, slow all morning",
+  "lines": [
+   "Mornings are for other people.",
+   "It's quieter once you've all gone to bed."
+  ],
+  "say": [
+   "One more. Then bed.",
+   "You all sleep. I'll finish this.",
+   "The dark's the best part."
+  ]
+ },
+ "loner": {
+  "name": "Loner",
+  "does": "Fast alone, leaves if joined",
+  "lines": [
+   "I don't sing. I'll listen, though.",
+   "I heard you. I was hoping you'd stop."
+  ],
+  "say": [
+   "It was quiet a minute ago.",
+   "You have it, then.",
+   "There's a whole crater. Pick another bit."
+  ]
+ },
+ "storyteller": {
+  "name": "Storyteller",
+  "does": "Keeps everyone up late",
+  "lines": [
+   "That reminds me of something.",
+   "I've a better version of that."
+  ]
+ },
+ "worrier": {
+  "name": "Worrier",
+  "does": "Fells trees nobody marked",
+  "lines": [
+   "That's three days of wood. It should be ten.",
+   "I counted it twice. It didn't help."
+  ],
+  "say": [
+   "Not enough. It's never enough.",
+   "I counted twice. Then I got the axe.",
+   "You'll thank me when it snows."
+  ]
+ },
+ "generous": {
+  "name": "Generous",
+  "does": "Gives away half their meals",
+  "lines": [
+   "I'm not that hungry. Really.",
+   "Take it. I was only going to eat it."
+  ],
+  "say": [
+   "Here. Half's plenty.",
+   "Eat. I'm not asking.",
+   "Sit. You look terrible."
+  ],
+  "thanks": [
+   "Are you sure?",
+   "You eat too. Promise.",
+   "I'll owe you."
+  ]
+ },
+ "egg_drawn": {
+  "name": "Egg-drawn",
+  "does": "Sits up nights with the egg",
+  "lines": [
+   "It knocked back. I knocked, and it knocked back.",
+   "Do you think it dreams?"
+  ],
+  "say": [
+   "You're awake too, aren't you?",
+   "I'll tell you about the lake tonight.",
+   "Knock once if you're cold."
+  ]
+ },
+ "hot_tempered": {
+  "name": "Hot-tempered",
+  "does": "Shouts now, forgives by morning",
+  "lines": [
+   "I'm not shouting. This is how I talk.",
+   "I said I was sorry. Yesterday."
+  ],
+  "say": [
+   "Oh, no. No. We're having this out now.",
+   "Say that again. Go on.",
+   "Was that yours? Was it? Was it?"
+  ]
+ }
+}

@@ -68,7 +68,7 @@ func _work(sim: Sim, p: Person, seconds: float) -> bool:
 	var pace: float = sim.tune.work_speed * lerpf(0.7, 1.15, p.mood / 100.0) # seconds of work done per second
 	if p.warmth < 0.3 or p.rest < 0.2 or p.hunger < 0.1:
 		pace *= 0.7
-	p.task.work += pace * TICK
+	p.task.work += pace * Traits.pace(sim, p) * TICK
 	return p.task.work >= seconds
 
 
@@ -120,6 +120,8 @@ func _do_take(sim: Sim, p: Person, step: Array) -> int:
 	p.carry_count = amount
 	p.carry_fresh = item.fresh
 	sim.remove_item(item, amount)
+	if p.task.job == "eat" and sim.stock("meal") + sim.stock("turnip") + sim.stock("berries") == 0:
+		Traits.took_last(sim, p)
 	return DONE
 
 
@@ -289,7 +291,9 @@ func _do_eat(sim: Sim, p: Person, step: Array) -> int:
 		return FAILED
 	if not _work(sim, p, 2.5):
 		return RUNNING
-	p.hunger = minf(1.0, p.hunger + Data.items[p.carry_kind].food * p.carry_count)
+	var worth: float = Data.items[p.carry_kind].food * p.carry_count # hunger it restores
+	var other := Traits.hungriest_near(sim, p) if Traits.has(p, "generous") else null # who gets half of it
+	p.hunger = minf(1.0, p.hunger + (worth * 0.5 if other else worth))
 	if p.carry_kind == "meal":
 		if sim.tally.has("cooked"): # the meals they arrived with teach the egg nothing
 			sim.meals_eaten += p.carry_count
@@ -298,6 +302,11 @@ func _do_eat(sim: Sim, p: Person, step: Array) -> int:
 		p.remember("food", "Ate raw " + Data.items[p.carry_kind].name, -5, sim.tick + sim.ticks(0.6))
 	if step[1]:
 		p.remember("table", "Ate at a table", 3, sim.tick + sim.ticks(0.6))
+	if other:
+		p.carry_count = maxi(1, floori(p.carry_count / 2.0))
+		p.task.label = "Taking %s half a meal" % other.name
+		p.task.steps.append_array([["meet", other.id], ["give", other.id, worth * 0.5]])
+		return DONE
 	p.carry_count = 0
 	p.carry_kind = ""
 	return DONE
@@ -306,11 +315,13 @@ func _do_eat(sim: Sim, p: Person, step: Array) -> int:
 ## Step ["sleep", bed ID or 0]: sleeps until rested, or until hunger or cold wakes them.
 func _do_sleep(sim: Sim, p: Person, step: Array) -> int:
 	var bed: Building = sim.buildings.get(step[1]) # their bed, or null on the ground
-	p.rest = minf(1.0, p.rest + sim.tune.sleep_per_day / sim.day_ticks() * (1.0 if bed else 0.7))
-	var rested := p.rest >= 1.0 or (p.rest > 0.8 and not sim.is_night()) # ready to get up
+	p.rest = minf(1.0, p.rest + sim.tune.sleep_per_day / sim.day_ticks() * (1.0 if bed or Traits.has(p, "sleeps_anywhere") else 0.7))
+	var late := p.memories.any(func(m: Dictionary) -> bool: return m.key == "tale") # up half the night with a story, so slow to rise
+	var rested := p.rest >= 1.0 or (p.rest > (0.97 if late else 0.8) and not sim.is_night()) # ready to get up
 	if not rested and p.hunger > 0.04 and (p.warmth > 0.12 or sim.temp_at(p.cell) > sim.tune.comfort_temp - 4.0):
 		return RUNNING
-	p.remember("sleep", "Slept in a bed" if bed else "Slept on the ground", 4 if bed else -5, sim.tick + sim.ticks(0.8))
+	if bed or not Traits.has(p, "sleeps_anywhere"):
+		p.remember("sleep", "Slept in a bed" if bed else "Slept on the ground", 4 if bed else -5, sim.tick + sim.ticks(0.8))
 	if sim.temp_at(p.cell) < 2.0:
 		p.remember("coldbed", "Slept in the cold", -7, sim.tick + sim.ticks(0.8))
 	if sim.egg.lessons.has("songs") and sim.tally.get("dream", 0) == 0 and not sim.is_night():
@@ -356,3 +367,106 @@ func _do_tend(sim: Sim, p: Person, _step: Array) -> int:
 func _do_wait(_sim: Sim, p: Person, step: Array) -> int:
 	p.task.work += TICK
 	return DONE if p.task.work >= step[1] else RUNNING
+
+
+## Step ["meet", person ID]: catches up with someone, wherever they go.
+func _do_meet(sim: Sim, p: Person, step: Array) -> int:
+	var q: Person = sim.people[step[1]] # who to reach
+	p.task.work += TICK
+	if not q.alive or p.task.work > 20.0:
+		return FAILED
+	if q.cell.z == p.cell.z and WorldMap.distance(p.cell, q.cell) < 1.6:
+		p.path = []
+		p.move = 0.0
+		return DONE
+	if not p.path.is_empty() and WorldMap.distance(p.path.back(), q.cell) > 1.5:
+		p.path = [] # they have moved
+	return FAILED if _walk(sim, p, ["near", q.cell]) == FAILED else RUNNING
+
+
+## Step ["give", person ID, hunger restored]: shares what is left of a meal.
+func _do_give(sim: Sim, p: Person, step: Array) -> int:
+	var q: Person = sim.people[step[1]] # who eats
+	p.carry_count = 0
+	p.carry_kind = ""
+	q.hunger = minf(1.0, q.hunger + step[2])
+	q.remember("shared", "%s gave me half a meal" % p.name, 5, sim.tick + sim.ticks(0.8))
+	Traits.say(sim, p, "generous")
+	Traits.say(sim, q, "generous", "thanks")
+	sim.note_first("shared", p, str(p.id), q)
+	return DONE
+
+
+## Step ["hide"]: puts food down where only they know of it.
+func _do_hide(sim: Sim, p: Person, _step: Array) -> int:
+	var count := p.carry_count # pieces hidden
+	p.carry_count = 0
+	sim.drop(p.carry_kind, count, p.cell, p.carry_fresh, p.id)
+	p.carry_kind = ""
+	p.trait_at.hoarder = sim.tick + sim.ticks(5.0)
+	Traits.say(sim, p, "hoarder")
+	sim.note_first("hoard", p, str(p.id))
+	return DONE
+
+
+## Step ["roam"]: searches far from home until afternoon, then picks up something worth carrying.
+func _do_roam(sim: Sim, p: Person, _step: Array) -> int:
+	if sim.day_time < 0.6 and p.hunger > 0.3 and p.warmth > 0.4:
+		return RUNNING
+	var finds: Array = Data.people.finds # what may turn up
+	var find: Dictionary = finds[sim.rng("traits").randi() % finds.size()] # what did
+	p.carry_kind = find.item
+	p.carry_count = int(find.count)
+	p.carry_fresh = 1.0
+	p.task.label = "Bringing something home"
+	p.task.steps[p.task.at + 2].append(find.text)
+	return DONE
+
+
+## Step ["show", words]: puts down what they found and tells everyone.
+func _do_show(sim: Sim, p: Person, step: Array) -> int:
+	_put_down(sim, p)
+	Traits.say(sim, p, "wanderer", "show")
+	sim.note("roam_back", p, null, step[1])
+	return DONE
+
+
+## Step ["vigil"]: sits with the egg until an hour after midnight, or until too cold or tired.
+func _do_vigil(sim: Sim, p: Person, step: Array) -> int:
+	if p.task.work == 0.0:
+		p.task.label = "Sitting up with the egg"
+		Traits.say(sim, p, "egg_drawn")
+		sim.note_first("vigil", p, str(p.id))
+	_do_tend(sim, p, step)
+	if sim.is_night() and (sim.day_time > 0.5 or sim.day_time < 0.04) and p.warmth > 0.25 and p.rest > 0.1:
+		return RUNNING
+	p.remember("vigil", "Up half the night", -5, sim.tick + sim.ticks(0.8))
+	return DONE
+
+
+## Step ["tale"]: tells one story, a line at a time. Everyone at the fire stays up for it, and hears all the news.
+func _do_tale(sim: Sim, p: Person, step: Array) -> int:
+	if p.task.work == 0.0:
+		step.append(sim.tally.get("tale", 0) % Data.people.tales.size()) # which story
+		_open_tale(sim, p, Data.people.tales[step[1]].title)
+	var lines: Array = Data.people.tales[step[1]].lines # tonight's story
+	var line := floori(p.task.work / 5.0) # which line they are on
+	if line < lines.size() and (p.task.work == 0.0 or floori((p.task.work - TICK) / 5.0) != line):
+		p.speak(lines[line], sim.tick + 48)
+	p.task.work += TICK
+	return RUNNING if sim.tick < sim.song_until or line < lines.size() else DONE
+
+
+## Everyone at the fire turns to `p`, who begins the story called `title`.
+func _open_tale(sim: Sim, p: Person, title: String) -> void:
+	var crowd := Traits.gathered(sim).filter(func(q: Person) -> bool: return q.cell.z == p.cell.z and WorldMap.distance(q.cell, p.cell) < 12.0) # who listens
+	sim.singers = crowd.map(func(q: Person) -> int: return q.id)
+	sim.song_until = sim.tick + sim.ticks(0.95 - sim.day_time)
+	p.company = 1.0
+	for q in crowd:
+		q.company = 1.0
+		q.remember("tale", "Heard %s's story" % p.name, 5, sim.tick + sim.ticks(1.0))
+		for event in sim.events:
+			if event.notable and sim.knows(p, event) and not sim.knows(q, event):
+				event.heard.append(q.id)
+	sim.note("tale", p, null, title)

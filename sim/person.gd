@@ -18,6 +18,10 @@ var lines: Array = []
 var urgent: Dictionary = {}
 ## Family, person ID -> what this person is to them, such as "sister". Unit: none. Range: any number. Changed by: set once.
 var kin: Dictionary = {}
+## What they do that others wouldn't. Unit: none. Range: up to three keys of data/traits.json; none in saves from before traits. Changed by: set once.
+var traits: Array = []
+## Tick before which they don't act on a trait again, trait key -> tick. Unit: ticks. Range: 0 upward. Changed by: acting on it, or failing to.
+var trait_at: Dictionary = {}
 ## True if the player follows them. It changes nothing in the simulation. Unit: none. Range: true or false; three living people at most. Changed by: the player.
 var pinned: bool = false
 ## True once they have had their wake. Unit: none. Range: true or false; matters only after death. Changed by: a wake.
