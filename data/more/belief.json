@@ -88,6 +88,26 @@
    },
    "mark_level": {
     "devourer": 0.6
+   },
+   "deed_feed": {
+    "devourer": 3
+   },
+   "deed_sacrifice": {
+    "judge": 2,
+    "devourer": 1.5
+   },
+   "deed_harvest": {
+    "devourer": 0.5,
+    "healer": 0.3
+   },
+   "deed_tithe": {
+    "judge": 1
+   },
+   "deed_eat": {
+    "devourer": 1
+   },
+   "deed_bite": {
+    "devourer": 3
    }
   },
   "acts": {
