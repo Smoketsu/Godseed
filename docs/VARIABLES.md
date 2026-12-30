@@ -401,6 +401,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `speed_chosen` | The player chose a speed: 0 to pause, else 1, 3 or 6. |  |  | Fixed |
 | `window_asked` | The player opened window `name`. |  |  | Fixed |
 | `REFRESH` | Seconds between refreshes of the numbers. | seconds | seconds | Fixed |
+| `STRIP` | Height of the row of colonists. | pixels | pixels | Fixed |
+| `CARD` | Width of one colonist in that row. | pixels | pixels | Fixed |
+| `TOOLS_WIDTH` | Width of the open group of tools. | pixels | pixels | Fixed |
 | `ZONES` | Zone tools: name, zone number and explanation. |  |  | Fixed |
 | `MARKS` | Mark tools: name, mark number, explanation and atlas place. |  |  | Fixed |
 | `world` | World in view. | none | one | set once by Main. |
@@ -408,11 +411,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `picked` | What the inspector shows: "person", "tile" or "egg" with its value. | none | see WorldView.picked | clicking. |
 | `_wait` | Seconds until the next refresh. | seconds | 0 to REFRESH | every frame. |
 | `_date` | Date, time and temperature. | none | any text | refresh(). |
-| `_stores` | Store counts, item kind -> label. | pieces | one for each kind | refresh(). |
+| `_stores` | Store counts, item kind or "food" -> label. | pieces | one for each kind, and all food together | refresh(). |
+| `_more` | Panel listing the stores that the bar leaves out. | none | one, hidden until asked for | the More button. |
 | `_speeds` | Speed buttons, speed -> button. | none | 0, 1, 3 and 6 | show_speed(). |
 | `_layers` | Layer buttons, layer -> button. | none | -1 to 1 | _show_tool(). |
-| `_people` | Rows of the people list, person ID -> its "mood" bar and "doing" label. | none | the living | show_people(). |
-| `_people_box` | Holds the people list. | none | one | show_people(). |
+| `_people` | Cards in the row of colonists, person ID -> its "button", "state" label and coloured "light". | none | the living | show_people(). |
+| `_people_box` | Holds the row of colonists. | none | one | show_people(). |
 | `_inspector` | Holds the inspector's contents. | none | one | _inspect(). |
 | `_inspector_frame` | Frame of the inspector, hidden when nothing is picked. | none | one | _inspect(). |
 | `_lessons` | Lessons and warnings. | none | one | _show_lessons(). |

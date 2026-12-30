@@ -28,6 +28,8 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Talking and singing alone now bring people only so close | Everyone used to end up equally fond of everyone | `TALK_LIMIT` (new, 15), `opinion` |
 | People talk about what others did to them, and the person panel shows their three strongest ties with the reason | So the player hears who did what | `GOSSIP_CHANCE` (new), `ties` |
 | Fixed: two people who chose a seat at the same moment could sit on the same tile | Found by a test | none |
+| Moved the menus to match Nate's sketch: time and speeds at the top left, food, wood and stone at the top right with the rest under More, commands in a box at the bottom left, and colonists in a row at the bottom right, each with a picture, a name and a coloured word for how they are. Clicking one opens a pop-out above the row, and clicking again closes it | Nate's layout sketch | `STRIP`, `CARD`, `TOOLS_WIDTH`, `_more` (new), `_people` now holds "button", "state" and "light" |
+| Needs in the pop-out stand two to a line. Layers, Chronicle, Tuning, Report and Menu went in the top bar, Work in the commands box, lessons and warnings under the date, and messages above the row at the bottom. Someone's story shows their last five events instead of eight | The sketch didn't place these; five fit above the row | none |
 
 ## 0.1.0: Milestone 1, the first colony (2026-12-30)
 

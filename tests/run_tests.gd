@@ -19,7 +19,7 @@ func _initialize() -> void:
 		current = method.name
 		var before := failures # failures before this test
 		var began := Time.get_ticks_msec() # when it started
-		call(current)
+		await call(current) # some tests wait for the screen
 		print("%s  %s  (%.1f s)" % ["ok  " if failures == before else "FAIL", current, (Time.get_ticks_msec() - began) / 1000.0])
 	print("%d failed" % failures)
 	quit(failures)
@@ -772,6 +772,60 @@ func test_deaths_stay_on_screen() -> void:
 	check(hud._pinned_news.size() == 1, "news of a pinned person is not kept")
 	hud.free()
 	world.free()
+
+
+func test_the_screen_is_laid_out_without_overlaps() -> void:
+	var screen := SubViewport.new() # the smallest screen the game is drawn at
+	screen.size = Vector2i(1280, 720)
+	root.add_child(screen)
+	var world := WorldView.new() # the world on screen
+	var hud := Hud.new() # the menus
+	hud.world = world
+	screen.add_child(world)
+	screen.add_child(hud)
+	var sim := Sim.start(1) # the game
+	world.show_game(sim)
+	hud.show_people()
+	hud.skip_news()
+	var p := first(sim) # someone with as much to say as anyone has
+	p.bio = "Sold cloth from a cart, and most of the truth with it."
+	sim.day_time = 0.99
+	sim.day = 39
+	sim.storm = true
+	for q in sim.living().slice(1, 5):
+		for key in ["bed", "walked_off", "shouted"]:
+			Ties.feel(sim, p, q, key)
+		p.kin[q.id] = "sibling"
+		p.remember("bed%d" % q.id, "%s walked off when I came to help" % q.name, -6, 99999)
+	world.look_at_person(p.id)
+	hud._open_tools("Build")
+	hud.refresh()
+	for k in 4: # the layout settles over a few frames
+		await process_frame
+	var parts := {"bar": hud._date.get_parent().get_parent(), "colonists": hud._people_box.get_parent(), "commands": hud._tools_frame.get_parent(), "pop-out": hud._inspector_frame, "lessons": hud._lessons_frame} # what must not overlap
+	var names := parts.keys() # their names
+	for a in names.size():
+		var box: Rect2 = parts[names[a]].get_global_rect() # where this one is
+		var least: Vector2 = parts[names[a]].get_combined_minimum_size() # room it needs
+		check(Rect2(0, 0, 1280, 720).encloses(box) and box.size.x >= least.x and box.size.y >= least.y, "the %s is at %s and needs %s" % [names[a], box, least])
+		for b in range(a + 1, names.size()):
+			check(not box.intersects(parts[names[b]].get_global_rect()), "the %s covers the %s" % [names[a], names[b]])
+	for k in 9: # a long story, and the longest farewell, must fit too
+		sim.note("argument", p, sim.living()[1])
+		sim.events[-1].text = "Somebody with a long name and another with a longer one argued about what really happened that night."
+	hud._story_open = true
+	for alive in [true, false]:
+		if not alive:
+			p.eulogy = "Somebody said: they were the one who sat with the egg when nobody else would, and it knew them by their step."
+			sim._die(p, "cold")
+			hud.skip_news()
+		hud.refresh()
+		for k in 4:
+			await process_frame
+		check(hud._inspector_frame.get_global_rect().position.y >= 52, "a long story covers the bar, at %s" % hud._inspector_frame.get_global_rect())
+	hud._open_person(p.id)
+	check(not hud._inspector_frame.visible, "a second click doesn't close the pop-out")
+	screen.free()
 
 
 func test_speech_lasts_as_long_at_every_speed() -> void:

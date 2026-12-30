@@ -19,7 +19,9 @@ You start paused with 100 wood and about a day of food. A good first morning: a 
 | WASD or arrows, middle drag, wheel | Move and zoom |
 | Tab | Next layer: below, ground, above |
 | Left click | Select a person, the egg or a tile |
-| Pin, on someone's panel | Keep up to three people first in the list, with their news on screen until you close it |
+| Click a colonist, bottom right | Open the pop-out about them and find them on the map; click again to close it. The coloured line is how they are: green well, yellow in trouble, red in danger |
+| More, top right | Show every store, not only food, wood and stone |
+| Pin, in their pop-out | Keep up to three people first in the row, with their news on screen until you close it |
 | Right click with someone selected | Order them to do whatever suits that tile, now |
 | B, Z, M | Build, zones, marks. Drag for walls, floors, zones and marks |
 | X, C | Take down buildings; clear plans, zones and marks |
