@@ -1,7 +1,8 @@
 {
  "arrive": {
   "text": "Eight people stopped walking beside an egg in a crater.",
-  "notable": true
+  "notable": true,
+  "recall_both": "We stopped walking on the same day, {dead} and I."
  },
  "season": {
   "text": "{what} came.",
@@ -13,7 +14,8 @@
  },
  "built_first": {
   "text": "{who} built the first {what}.",
-  "notable": true
+  "notable": true,
+  "recall": "{dead} built our first {what}. I was there."
  },
  "removed": {
   "text": "{who} took down a {what}.",
@@ -29,7 +31,8 @@
  },
  "harvest_first": {
   "text": "{who} pulled up the first turnips.",
-  "notable": true
+  "notable": true,
+  "recall": "{dead} pulled up the first turnips, and held one up for all of us."
  },
  "salvage": {
   "text": "{who} salvaged a ruin.",
@@ -37,15 +40,18 @@
  },
  "wall_in": {
   "text": "{who} was walled in, and started taking a wall down to get out.",
-  "notable": true
+  "notable": true,
+  "recall": "{dead} got walled in once. We laughed about it after."
  },
  "hungry": {
   "text": "{who} has run out of food in their belly.",
-  "notable": true
+  "notable": true,
+  "recall": "{dead} went hungry once, and hardly said a word. I saw."
  },
  "freezing": {
   "text": "{who} is freezing.",
-  "notable": true
+  "notable": true,
+  "recall": "{dead} was freezing, and I was right there."
  },
  "spoiled": {
   "text": "Some {what} went bad.",
@@ -53,15 +59,18 @@
  },
  "break": {
   "text": "{who} walked away from work to be alone.",
-  "notable": true
+  "notable": true,
+  "recall": "{dead} walked off alone once. I should have followed."
  },
  "death": {
   "text": "{who} died of {what}. {left} left behind.",
-  "notable": true
+  "notable": true,
+  "recall_both": "{dead} was with me when {who} died."
  },
  "song": {
   "text": "{who} started a song, and others joined in.",
-  "notable": true
+  "notable": true,
+  "recall": "{dead} started the singing one night. I still hear it."
  },
  "chat": {
   "text": "{who} talked with {whom}.",
@@ -69,15 +78,18 @@
  },
  "dream": {
   "text": "Everyone who sang woke from the same dream.",
-  "notable": true
+  "notable": true,
+  "recall_both": "We woke from the same dream, {dead} and I."
  },
  "storm": {
   "text": "A storm came down from the husks.",
-  "notable": true
+  "notable": true,
+  "recall_both": "{dead} and I heard that storm come down together."
  },
  "storm_end": {
   "text": "The storm blew itself out.",
-  "notable": true
+  "notable": true,
+  "recall_both": "When the storm stopped, {dead} and I just listened."
  },
  "egg_cold": {
   "text": "The egg has gone cold and quiet.",
@@ -93,19 +105,23 @@
  },
  "egg_night": {
   "text": "The egg grew warm. If you stand close, you can hear a slow heartbeat.",
-  "notable": true
+  "notable": true,
+  "recall_both": "{dead} was beside me the night the egg grew warm."
  },
  "egg_meals": {
   "text": "A shadow turned over inside the shell, toward the smell of cooking.",
-  "notable": true
+  "notable": true,
+  "recall_both": "{dead} and I saw it turn over in there."
  },
  "egg_songs": {
   "text": "The egg glowed in time with the singing.",
-  "notable": true
+  "notable": true,
+  "recall_both": "{dead} saw the egg glow. We both did."
  },
  "egg_crack": {
   "text": "A crack ran across the shell, and light came out of it.",
-  "notable": true
+  "notable": true,
+  "recall_both": "{dead} was with me when the shell cracked."
  },
  "egg_still": {
   "text": "Winter ended, and the egg did not stir. It is still alive.",
@@ -125,6 +141,10 @@
  },
  "storm_near": {
   "text": "The birds have gone quiet. A storm is close.",
+  "notable": true
+ },
+ "wake": {
+  "text": "{who} spoke at the wake for {whom}.",
   "notable": true
  }
 }

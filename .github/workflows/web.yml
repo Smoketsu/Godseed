@@ -38,7 +38,9 @@ jobs:
       - name: Test
         run: |
           godot --headless --import
-          godot --headless --script tests/run_tests.gd
+          set -o pipefail
+          godot --headless --script tests/run_tests.gd 2>&1 | tee tests.log
+          if grep "SCRIPT ERROR" tests.log; then exit 1; fi # a broken script can still pass every check
       - name: Build
         run: |
           mkdir -p build/web
