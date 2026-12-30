@@ -1148,6 +1148,10 @@ func can_mark(kind: int, c: Vector3i) -> bool:
 	return false
 
 
+## Days of wood below which autumn brings a warning. Unit: days.
+const WINTER_WOOD := 6.0
+
+
 ## Problems the player should know about, most urgent first.
 func alerts() -> Array[String]:
 	var out: Array[String] = [] # lines to show
@@ -1171,6 +1175,10 @@ func alerts() -> Array[String]:
 		out.append("Less than a day of food left")
 	if outdoor < 10.0 and fires().is_empty():
 		out.append("No fire is burning")
+	var burning := fires().size() * tune.fuel_per_day as float # wood the fires eat in a day
+	var wood_days := (stock("wood") + map.mark_cells(WorldMap.Mark.CHOP).size() * Doer.TREE_WOOD) / maxf(burning, 1.0) # how long the wood lasts, with the trees marked
+	if burning > 0.0 and wood_days < (WINTER_WOOD if season() == 2 else 2.0):
+		out.append("Winter is coming and there is wood for %d days. Mark trees to chop" % int(wood_days) if season() == 2 else "Less than two days of wood left. Mark trees to chop")
 	if season() == 2 and map.all_rooms().keys().all(func(r: int) -> bool: return WorldMap.cell_of(r).z != 0):
 		out.append("Winter is coming and there is no closed room")
 	return out

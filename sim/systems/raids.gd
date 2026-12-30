@@ -16,7 +16,7 @@ const SEEN_FAR := 1.0
 ## How near someone awake must be for a raider to turn on them. Unit: tiles.
 const TURNS := 4.0
 ## Pieces one raider carries off. Unit: pieces.
-const LOAD := 10
+const LOAD := 20
 ## Health at which the hatchling counts as beaten, and they leave with its blood. Unit: share.
 const BLED := 0.25
 ## Share of attacks after the first that are one thief at night. Unit: share.
@@ -93,7 +93,7 @@ static func arrive(sim: Sim, want: String, from: String) -> Array:
 static func strength(sim: Sim, from: String) -> int:
 	var people := sim.living().size() # how many live here
 	var wealth: float = Data.items.keys().reduce(func(sum: float, kind: String) -> float: return sum + (sim.stock(kind) if Data.items[kind].has("slot") or Data.items[kind].food > 0 else 0), 0.0) # what is worth taking, in pieces
-	var count := 3.0 + maxf(0.0, floorf(float(sim.day) / Sim.DAYS_PER_YEAR) - 1.0) * 0.7 + maxf(0.0, people - 8.0) / 4.0 + minf(2.0, wealth / 800.0) * (1.0 if sim.state.raids.party > 1 else 0.0) # raiders
+	var count := 3.0 + maxf(0.0, floorf(float(sim.day) / Sim.DAYS_PER_YEAR) - 1.0) + maxf(0.0, people - 8.0) / 4.0 + minf(2.0, wealth / 800.0) * (1.0 if sim.state.raids.party > 1 else 0.0) # raiders
 	return clampi(roundi(count * (1.25 if from else 1.0) * sim.tune.raid_strength), 1, 16)
 
 
@@ -142,10 +142,14 @@ static func plan(sim: Sim, c: Creature) -> Dictionary:
 		goal = sim.god.cell
 	else:
 		for wanted in ([group.want] if group.want == "food" else [group.want, "food"]):
+			var best := -INF # how good the best stack is
 			for item in sim.items.values():
 				var right: bool = Data.items[item.kind].food > 0 if wanted == "food" else Data.items[item.kind].has("slot") or item.kind in ["scrap", "bandage", "cloth"] # whether it is what they want
-				if right and item.count > item.reserved and item.cell.z == 0 and (goal == Vector3i.MAX or WorldMap.distance(item.cell, c.cell) < WorldMap.distance(goal, c.cell)):
-					goal = item.cell
+				if right and item.count > item.reserved and item.cell.z == 0:
+					var worth := minf(item.count - item.reserved, LOAD) - WorldMap.distance(item.cell, c.cell) # a full load close by is best
+					if worth > best:
+						best = worth
+						goal = item.cell
 			if goal != Vector3i.MAX:
 				break
 	if goal == Vector3i.MAX or goal.z != 0:

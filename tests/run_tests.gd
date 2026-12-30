@@ -537,11 +537,25 @@ func test_a_worrier_fells_unmarked_trees_at_dusk() -> void:
 	sim.day_time = 0.75
 	first(sim).hunger = 0.9
 	check(until(sim, 300, func() -> bool: return sim.stock("wood") > 0), "the tree still stands")
+	check(Traits.wants(sim, first(sim)) == "", "a worrier fells tree after tree and keeps a neglected village warm")
+	first(sim).trait_at.clear()
 	sim.map.set_feature(WorldMap.index(at(8, 8)), WorldMap.Feature.TREE)
 	sim.map.rebuild()
 	sim.drop("wood", 200, at(4, 4))
 	sim.day_time = 0.75
 	check(Traits.wants(sim, first(sim)) == "", "they worry with plenty of wood")
+
+
+func test_low_wood_brings_a_warning() -> void:
+	var sim := flat(1) # the world
+	sim.day = 11 # autumn
+	var fire := sim._add_building("campfire", at(6, 6)) # what burns the wood
+	sim.finish_building(fire, first(sim))
+	fire.lit = true
+	var warned := func() -> bool: return sim.alerts().any(func(line: String) -> bool: return line.contains("wood")) # whether the player is told
+	check(warned.call(), "no warning with a fire and no wood in autumn")
+	sim.drop("wood", 60, at(3, 3))
+	check(not warned.call(), "a warning with a week of wood")
 
 
 func test_the_generous_share_their_meal() -> void:
