@@ -70,7 +70,7 @@ func _work(sim: Sim, p: Person, seconds: float) -> bool:
 	var pace: float = sim.tune.work_speed * lerpf(0.7, 1.15, p.mood / 100.0) # seconds of work done per second
 	if p.warmth < 0.3 or p.rest < 0.2 or p.hunger < 0.1:
 		pace *= 0.7
-	p.task.work += pace * Traits.pace(sim, p) * Body.work_pace(p) * TICK * Systems.ask("pace", [sim, p]).reduce(func(all: float, one: float) -> float: return all * one, 1.0)
+	p.task.work += pace * Traits.pace(sim, p) * Body.work_pace(p) * TICK * Systems.times("pace", [sim, p])
 	return p.task.work >= seconds
 
 
@@ -92,7 +92,7 @@ func _walk(sim: Sim, p: Person, step: Array) -> int:
 		p.path = sim.map.find_path(p.cell, goal)
 		if p.path.is_empty():
 			return FAILED
-	p.move += sim.tune.walk_speed * Body.walk_pace(p) * TICK * (LOADED if step.size() > 2 else 1.0)
+	p.move += sim.tune.walk_speed * Body.walk_pace(p) * _speed(p) * TICK * (LOADED if step.size() > 2 else 1.0)
 	while not p.path.is_empty():
 		var next: Vector3i = p.path[0] # next tile
 		var length := minf(1.42, WorldMap.distance(p.cell, next)) if next.z == p.cell.z else 1.0 # how far it is
@@ -111,6 +111,11 @@ func _walk(sim: Sim, p: Person, step: Array) -> int:
 	return RUNNING
 
 
+## How fast `p` moves beside a person, as a multiplier.
+func _speed(p: Person) -> float:
+	return Data.creatures[p.kind].speed if p is Creature else 1.0
+
+
 ## Step ["take", item ID, pieces]: picks up from a stack underfoot.
 func _do_take(sim: Sim, p: Person, step: Array) -> int:
 	_release_items(sim, p)
@@ -122,7 +127,7 @@ func _do_take(sim: Sim, p: Person, step: Array) -> int:
 	p.carry_count = amount
 	p.carry_fresh = item.fresh
 	sim.remove_item(item, amount)
-	if p.task.job == "eat" and sim.stock("meal") + sim.stock("turnip") + sim.stock("berries") == 0:
+	if p.task.job == "eat" and sim.food_stock() == 0:
 		Traits.took_last(sim, p)
 	return DONE
 
@@ -227,6 +232,7 @@ func _do_mine(sim: Sim, p: Person, step: Array) -> int:
 		sim.drop("stone", 2 if ruin else 6, step[1])
 	if ruin:
 		sim.drop("scrap", 3, step[1])
+		sim.drop("cloth", 1, step[1])
 	Body.risk(sim, p, "mine")
 	return DONE
 

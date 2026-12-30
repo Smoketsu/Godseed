@@ -56,7 +56,7 @@ static func update(sim: Sim) -> void:
 static func lacks(sim: Sim, p: Person, kind: String) -> bool:
 	match kind:
 		"wood": return sim.season() == 2 and sim.stock("wood") < WOOD_EACH * sim.living().size()
-		"food": return sim.stock("meal") + sim.stock("turnip") + sim.stock("berries") < FOOD_EACH * sim.living().size()
+		"food": return sim.food_stock() < FOOD_EACH * sim.living().size()
 		"bed": return not Traits.has(p, "sleeps_anywhere") and _bed(sim, p) == null and not sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "bed" and b.built and b.owner == 0)
 		"room":
 			var bed := _bed(sim, p) # where they sleep

@@ -7,3 +7,8 @@ extends RefCounted
 ## How much of the god is in `p`, from 0 to 99.
 static func mark(_p: Person) -> float:
 	return 0.0
+
+
+## True where blows and arrows are stopped by a shield, at tile `_c`.
+static func shielded(_sim: Sim, _c: Vector3i) -> bool:
+	return false

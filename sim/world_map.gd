@@ -532,8 +532,9 @@ func nearest_where(c: Vector3i, reach: int, test: Callable) -> Vector3i:
 	return Vector3i.MAX
 
 
-## Grows bushes and crops for `days` of a day. `temp` is the outdoor temperature, `crop_days` the time to ripen.
-func grow(days: float, temp: float, crop_days: float) -> void:
+## Grows bushes and crops for `days` of a day. `temp` is the outdoor temperature, `crop_days` the time to ripen,
+## and `help` (tile index -> multiplier) what speeds each plant up or slows it down.
+func grow(days: float, temp: float, crop_days: float, help: Callable) -> void:
 	if temp < 4.0:
 		return
 	for i in live.plants:
@@ -541,9 +542,9 @@ func grow(days: float, temp: float, crop_days: float) -> void:
 			continue
 		var before := int(growth[i] * 3.99) # picture shown before
 		if feature[i] == Feature.BUSH:
-			growth[i] = minf(1.0, growth[i] + days / 4.0)
+			growth[i] = minf(1.0, growth[i] + days / 4.0 * help.call(i))
 		elif live.room[i] < 0:
-			growth[i] = minf(1.0, growth[i] + days / crop_days * (1.0 if terrain[i] == Terrain.SOIL else 0.6))
+			growth[i] = minf(1.0, growth[i] + days / crop_days * (1.0 if terrain[i] == Terrain.SOIL else 0.6) * help.call(i))
 		if int(growth[i] * 3.99) != before:
 			live.redraw[i] = true
 
