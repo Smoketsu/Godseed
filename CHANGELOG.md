@@ -61,6 +61,9 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Colonists carry the acts out. Whoever is most willing does it, and if nobody is, nobody does | The same | `OBEYS`, `open` (new) |
 | Dread keeps witnesses quiet. One grievance comes out each season even so, and all of them when it runs out. Within ten days one named person stops worshipping or leaves | The bill comes later, through people you know | `dread`, `grudges`, `turns`, `quiet_until`, `dread_fades`, `DREAD_EACH`, `TURNS` (new) |
 | The god learns from each act. One that has been fed a person may bite someone when it is starving, and one that has been cut can never trust you quite as much again | From the design document | `taste`, `bite_at`, `trust_cap`, `BLOOD_CAP` (new); `habits`, `temper` and `trust` also change |
+| Missions: up to three things to set out to do, on a Missions page in the Village window. Someone prays for the life of a person they love, the Husbandry wants a vial of the god's blood, the god wants to see past the edge of the map, and the mystery has a trail to follow | Reasons to explore, pray and trade | `state.missions` (open, next, trips), `MOST`, `PLEAD`, `VIAL`, `mission_gap` (new) |
+| Ignoring a mission costs something: a prayer for a life can turn someone Godbitter for good, the Husbandry goes behind your back, the god goes off alone, or the trail goes cold | From the design document | `more.missions` (bitter), `cold` (new); `trust`, `ichor` and `god_opinion` also change |
+| The mystery has five clues in order: the egg, the idol, the change, the murals and the records. The last two need someone to travel for days. The fifth is the truth, and the Idol page then shows how belief works | From the design document. In bot games it takes a little over three years | `clues`, `truth`, `HURT` (new) |
 
 ### Before the basic structure
 
