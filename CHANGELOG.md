@@ -13,6 +13,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | The row of colonists scrolls sideways instead of stopping at ten | More people are coming | `_people_scroll` (new) |
 | Items and buildings can carry their own small picture in the data files | To add things without redrawing the picture sheet | `PAINT`, `EXTRA`, `painted` (new) |
 | A colonist's card has their picture, five tabs (Work, Thoughts, Relationships, History, Health), a strip that always shows their health, and one large area for the open tab. Long tabs scroll | Nate's sketch | `TABS`, `TONES`, `CARD_BODY`, `_tab`, `_card_key`, `_card_strip`, `_card_body`, `_dead_shown` (new) |
+| What you read about a piece of ground is plain see-through text in the same corner, with no panel and no × button, and clicks go through it. Click elsewhere to see another tile. Buildings keep their panel, as it has buttons | Nate asked for it | `_close` (new) |
 | More places where a system can join in: every tick, the weather, spoiling, growing, when people go to eat, which jobs they may do, the hatchling's and a building's panels, counts in the top bar, and what must be studied before something can be planned | The village and god threads asked for them | `_counts` (new); `help` (new, in `grow()`); an item or building may have `idea` |
 | Animals and strangers are creatures: they walk and get hurt as people do, but don't live here | Hunting now, wolves and raiders next | `creatures`, `kind`, `party` (new) |
 

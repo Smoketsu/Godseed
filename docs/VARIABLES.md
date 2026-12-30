@@ -640,6 +640,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_people_scroll` | Lets the row of colonists scroll sideways when more live here than fit. | none | one | never. |
 | `_inspector` | Holds the inspector's contents. | none | one | _inspect(). |
 | `_inspector_frame` | Frame of the inspector, hidden when nothing is picked. | none | one | _inspect(). |
+| `_close` | Its close button. | none | one, hidden while the panel only tells about the ground | _show_plain(). |
 | `_lessons` | Lessons and warnings. | none | one | _show_lessons(). |
 | `_lessons_frame` | Frame of the lessons and warnings. | none | one | _show_lessons(). |
 | `_tools` | Second row of tools. | none | one | _open_tools(). |
