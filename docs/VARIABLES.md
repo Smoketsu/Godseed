@@ -49,7 +49,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `wear_rate` | How fast spears and coats wear out. | multiplier | 0.0 to 5.0 | 1.0 |
 | `skill_rate` | How fast a beginner's skill rises with use. It slows as they get better. | levels per minute | 0.0 to 5.0 | 0.5 |
 | `skill_fade` | How much a skill fades each day once it hasn't been used for five days. | levels per day | 0.0 to 1.0 | 0.05 |
+| `wolves` | How many wolves come in autumn and winter. 0 for none. | multiplier | 0.0 to 5.0 | 1.0 |
 | `newcomer_rate` | Chance that people come and ask to stay in a season, outside winter and from the second year. It falls to nothing between 12 and 20 people. | chance per season | 0.0 to 1.0 | 0.85 |
+| `study_work` | How much work every idea takes at the desk. | multiplier | 0.1 to 5.0 | 1.0 |
 | `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
 | `faith_cap` | Most faith the shrine holds. | faith | 30.0 to 1000.0 | 120.0 |
 | `ichor_per_day` | Ichor a well-fed, dog-sized god makes in a day once there is a shrine. | ichor per day | 0.0 to 10.0 | 0.5 |
@@ -59,6 +61,14 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `belief_days` | How long one belief must lead before it starts to change the god, and how long the change then takes. | days | 2.0 to 100.0 | 20.0 |
 | `miracle_cost` | How much every miracle costs in faith and ichor, beside its normal price. | multiplier | 0.0 to 4.0 | 1.0 |
 | `miracle_mark` | How much Mark each miracle leaves, beside its normal amount. | multiplier | 0.0 to 4.0 | 1.0 |
+| `dread_fades` | How much fear wears off with every season. | dread points a season | 0.0 to 100.0 | 25.0 |
+| `allow_harvest` | Whether the game offers this act at all: take an organ. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
+| `allow_feed` | Whether the game offers this act at all: feed to the god. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
+| `allow_sacrifice` | Whether the game offers this act at all: sacrifice. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
+| `allow_blood` | Whether the game offers this act at all: draw the god's blood. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
+| `allow_tithe` | Whether the game offers this act at all: blood tithe. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
+| `allow_eat` | Whether the game offers this act at all: eat the dead. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
+| `mission_gap` | Days between one new mission and the next. Prayers over life and death come whenever they are needed. | days | 1.0 to 40.0 | 4.0 |
 
 ## sim/brain.gd
 
@@ -161,6 +171,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `habits` | What it has learned, situation -> value (-1 to 1), count (lessons so far) and by (who taught it last: "you" or a name). A situation is four tags joined by "\|": action, object, who for, who from. | see each field | one for each situation met | GodMind.lesson(). |
 | `trust` | Its trust in the player. | share | 0 to 1 | care, play, neglect, unfair slaps, orders it hates. |
 | `trust_today` | Trust gained since the last morning, which is limited so it can't be bought in an afternoon. | share | 0 to GodMind.TRUST_A_DAY | care, each morning. |
+| `trust_why` | What changed its trust since the last morning, reason in words -> amount. | share | any number of reasons | GodMind.trusts(), each morning. |
+| `trust_before` | The same for the day before, so its panel can still explain a drop at dawn. | share | any number of reasons | each morning. |
+| `alone` | Mornings in a row on which the player's hand had not touched it the day before. | days | 0 upward | each morning. |
 | `cared` | Whether the player's hand has touched, fed or played with it since the last morning. | none | true or false | the hand, each morning. |
 | `raised` | The last ten lessons the player gave, oldest first: 1 for praise, -1 for scolding. Raising style is their average. | none | up to ten | stroking, slapping. |
 | `deeds` | Things it did lately that can be praised or scolded, newest last. Each has act, key (situation), text, tick, who (person ID or 0) and judged. | see each field | up to GodMind.DEEDS | GodMind.did(), lessons. |
@@ -186,6 +199,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `STARVING` | Food in its belly below which it eats whatever it has learned, so no lesson can starve it. | need points | need points | Fixed |
 | `DEEDS` | Deeds it remembers for praise and scolding. | deeds | deeds | Fixed |
 | `TRUST_A_DAY` | Most trust it can gain in a day. | share | share | Fixed |
+| `FIRST_TOUCH` | Extra trust from the first kind touch of a day: a stroke, a meal or a thrown stick. | share | share | Fixed |
+| `FIRST` | Why the first kind touch of the day counts, as its panel says it. It is also how the first one is told from the rest. |  |  | Fixed |
+| `NEGLECT` | Trust lost each morning once it has gone two days or more without the hand. | share | share | Fixed |
 | `HIGH` | Trust above which it owns up, and below which it hides things and won't ask to play. | share | share | Fixed |
 | `LOW` | See HIGH. | share | share | Fixed |
 | `JUST_NOW` | Time in which a deed is still the obvious thing to judge. | ticks | ticks | Fixed |
@@ -253,6 +269,10 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `skills` | What they are good at, key -> "level" and the day it was last "used". | levels, days | level 0 to 20; empty for creatures | Skills.give(), work, time. |
 | `passions` | Skills they learn twice as fast. | skill keys | 1 or 2 of them | Skills.give(). |
 | `gear` | What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear. | wear is a share | wear 0 (new) to 1 (worn out) | picking things up, blows, cold days. |
+| `squad` | Squad they fight in. | squad number | 0 for none, 1 to Squads.COUNT | the player. |
+| `drafted` | Whether they are called up: they do no work, and go and fight where they are told. | none | true or false | the player, their death. |
+| `post` | Tile to hold while called up. | tiles | inside the map; Vector3i.MAX to stay where they are, Vector3i.MIN to attack `foe` | the player. |
+| `foe` | Who they fight now, or last fought. | ID | 0 for nobody, or someone who may be gone | blows, the player. |
 | `strike_at` | Tick before which they can't strike again. | ticks | 0 upward | striking. |
 | `fallen` | True while they have collapsed: they can't move, eat or refuse anything. | none | true or false | condition passing Body.COLLAPSE and Body.GET_UP. |
 | `memories` | Recent memories that move mood: key, text, value (mood points) and until (tick). | see each field | value -30 to 30 | events; each fades when its time is up. |
@@ -479,6 +499,55 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SKILL_WORK` | How much each level of crafting adds. | share | share | Fixed |
 | `STARTLED` | Distance at which deer notice someone and run. | tiles | tiles | Fixed |
 
+## sim/systems/deeds.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `ADULT` | Age from which someone can be chosen for an act, or carry one out. | years. Never lower it | years. Never lower it | Fixed |
+| `OBEYS` | How willing someone must be to do it. | share | share | Fixed |
+| `DREAD_EACH` | Dread that each witness adds. | dread points | dread points | Fixed |
+| `DREAD_MOST` | The most dread from one act. | dread points | dread points | Fixed |
+| `SEES` | How near someone must be to see it. | tiles | tiles | Fixed |
+| `LOVED` | Opinion above which someone misses the victim even if they saw nothing. | opinion points | opinion points | Fixed |
+| `PATIENCE` | Longest an order waits to be carried out. | days | days | Fixed |
+| `TURNS` | Days within which a named person changes because of an act. | days | days | Fixed |
+| `LEAVES` | Opinion of the god below which that person leaves instead of only staying away from the shrine. | opinion points | opinion points | Fixed |
+| `FEED_ICHOR` | Ichor from feeding someone to the god. | ichor | ichor | Fixed |
+| `FULL_DAYS` | How long the god isn't hungry after it. | days | days | Fixed |
+| `SACRIFICE_FAITH` | Faith from a sacrifice. | faith | faith | Fixed |
+| `SACRIFICE_ICHOR` | Ichor from a sacrifice. | ichor | ichor | Fixed |
+| `BLOOD_ICHOR` | Ichor from drawing the god's blood. | ichor | ichor | Fixed |
+| `BLOOD_TRUST` | Trust lost by it at once. | share | share | Fixed |
+| `BLOOD_CAP` | How much it lowers the most the god can ever trust again. | share | share | Fixed |
+| `WEAK_DAYS` | How long giving blood makes someone weak. | days | days | Fixed |
+| `WEAK_PACE` | How fast they work while weak. | multiplier | multiplier | Fixed |
+| `TITHE_HEALTH` | Health that giving blood costs. | share | share | Fixed |
+| `GRAVE_MEAT` | Meat in a grave. | pieces | pieces | Fixed |
+| `GRAVE_DAYS` | Age at which a grave is too old to open. | days | days | Fixed |
+| `KNOWN` | Rule beyond which people notice what kind of place this is. | rule points | rule points | Fixed |
+| `PRIDE` | What that does to their mood. | mood points | mood points | Fixed |
+| `KEPT` | Most entries kept in "why". | entries | entries | Fixed |
+
+## sim/systems/government.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `ADULT` | Age from which people vote, lead and may leave by themselves. | years | years | Fixed |
+| `OLD` | Age from which people no longer count as workers under the food law. | years | years | Fixed |
+| `UNREST` | Approval below which people leave. | points | points | Fixed |
+| `IMPOSED` | Approval lost by putting someone in charge whom people didn't choose. | points | points | Fixed |
+| `HUNGER_COST` | Approval lost each time someone goes without food. | points | points | Fixed |
+| `SETTLES` | How much of the way approval moves in a day toward what mood, laws and leader give. | share | share | Fixed |
+| `SPEECH` | Approval for each level of the leader's speech above or below a middling 5. | points | points | Fixed |
+| `TALKS` | Practice in speaking that leading gives each day. | seconds | seconds | Fixed |
+| `SHORT_DAYS` | Food below which the food law applies. | days for everyone | days for everyone | Fixed |
+| `WAITS` | How much hungrier those who eat last must be before they eat. | multiplier | multiplier | Fixed |
+| `EARLY` | Time of day when work stops under short hours. | share of a day | share of a day | Fixed |
+| `LATE` | Time of day when work stops under long hours. | share of a day | share of a day | Fixed |
+| `CONFINED` | How long someone is confined. | days | days | Fixed |
+| `HATES` | Opinion below which an argument may end in a blow, and below which a hot temper needs less. | opinion points | opinion points | Fixed |
+| `BLOW` | Chance that such an argument does. | share | share | Fixed |
+
 ## sim/systems/migrants.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -513,6 +582,28 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `DEAR` | Opinion above which a relationship can be taken by the Mark. | opinion points | opinion points | Fixed |
 | `FEAR_REACH` | How near the god someone who fears it is uneasy. | tiles | tiles | Fixed |
 
+## sim/systems/missions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `MOST` | The most missions open at once. | missions | missions | Fixed |
+| `PLEAD` | Health below which someone who loves them prays for a life. | share | share | Fixed |
+| `SAVED` | Health at which that prayer is answered. | share | share | Fixed |
+| `LOVES` | Opinion from which someone prays for another. | opinion points | opinion points | Fixed |
+| `VIAL` | Ichor in a vial. | ichor | ichor | Fixed |
+| `HURT` | Chance that someone sent away comes back hurt. | share | share | Fixed |
+| `EDGE` | How near the edge of the map the god must get to see over it. | tiles | tiles | Fixed |
+| `SHOWN` | Trust won by showing the god what it wants to see. | share | share | Fixed |
+| `ADULT` | Age from which someone can be sent away alone. | years | years | Fixed |
+
+## sim/systems/research.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `SITTING` | Work in one sitting at the desk. | seconds | seconds | Fixed |
+| `WATERED` | How fast crops grow with irrigation. | multiplier | multiplier | Fixed |
+| `SMOKED` | How fast food spoils once people smoke it. | multiplier | multiplier | Fixed |
+
 ## sim/systems/skills.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -527,6 +618,19 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
+| `COUNT` | Squads there can be. |  |  | Fixed |
+| `ADULT` | Age from which people may fight. | years | years | Fixed |
+| `NOTICE` | How near an enemy must be before people act on it. | tiles | tiles | Fixed |
+| `WAKES` | How near it must be to wake sleepers. | tiles | tiles | Fixed |
+| `SHAKEN` | Health below which people who weren't called up run instead of fighting. | share | share | Fixed |
+| `BEATEN` | Health below which a creature gives up and leaves. | share | share | Fixed |
+| `CHASE` | Longest that anyone chases one enemy before looking around again. | seconds | seconds | Fixed |
+| `FULL` | Food pieces a wolf eats before it has had enough. | pieces | pieces | Fixed |
+| `BITE` | Pieces it eats at a time, and how long that takes. | pieces, seconds | pieces, seconds | Fixed |
+| `BITE_TIME` | See BITE. | seconds | seconds | Fixed |
+| `PROWL` | How long wolves stay. | days | days | Fixed |
+| `DUSK` | Time of day at which wolves come, and howl the evening before. | share of the day | share of the day | Fixed |
+| `BUSY` | Tasks that a new enemy doesn't interrupt. |  |  | Fixed |
 | `FISTS` | What someone fights with when they have no weapon. |  |  | Fixed |
 | `PRACTICE` | What one blow teaches, as if it were this much work. | seconds | seconds | Fixed |
 | `SHOCK` | Health lost at once to a blow, beside what bleeding costs later. | share of the wound's size | share of the wound's size | Fixed |
@@ -673,6 +777,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_people_scroll` | Lets the row of colonists scroll sideways when more live here than fit. | none | one | never. |
 | `_inspector` | Holds the inspector's contents. | none | one | _inspect(). |
 | `_inspector_frame` | Frame of the inspector, hidden when nothing is picked. | none | one | _inspect(). |
+| `_close` | Its close button. | none | one, hidden while the panel only tells about the ground | _show_plain(). |
 | `_lessons` | Lessons and warnings. | none | one | _show_lessons(). |
 | `_lessons_frame` | Frame of the lessons and warnings. | none | one | _show_lessons(). |
 | `_tools` | Second row of tools. | none | one | _open_tools(). |
@@ -734,6 +839,18 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
+## ui/pages/deeds.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/government.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
 ## ui/pages/migrants.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -746,7 +863,25 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
+## ui/pages/missions.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/research.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
 ## ui/pages/skills.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/squads.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

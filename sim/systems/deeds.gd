@@ -224,7 +224,7 @@ static func call_act(sim: Sim, act: String, p: Person, victim: Person) -> void:
 			Worship.add(sim, 0.0, BLOOD_ICHOR)
 			state.bled = Prayers.season_number(sim)
 			state.trust_cap = maxf(0.0, state.trust_cap - BLOOD_CAP)
-			g.trust = minf(state.trust_cap, maxf(0.0, g.trust - BLOOD_TRUST))
+			GodMind.trusts(g, -BLOOD_TRUST, "the blood you took")
 			g.opinion[p.id] = -80
 			g.safety = 0.1
 			_teach(sim, "growl", "follow")
@@ -297,7 +297,8 @@ static func update(sim: Sim) -> void:
 	var g := sim.god # shorthand
 	if g == null:
 		return
-	g.trust = minf(g.trust, state.trust_cap)
+	if g.trust > state.trust_cap:
+		GodMind.trusts(g, state.trust_cap - g.trust, "the blood you took")
 	if sim.tick < state.full_until:
 		g.hunger = maxf(g.hunger, 0.9)
 	if state.taste > 0 and g.hunger < 0.15 and g.awake() and sim.tick >= state.bite_at:
@@ -435,4 +436,12 @@ static func person_buttons(sim: Sim, p: Person, tab: String) -> Array:
 		if why_not_do(sim, act, p) == "":
 			var info: Dictionary = Data.more.deeds.own.acts[act] # what it is
 			out.append([info.name, {"do": "deed", "act": act, "person": p.id}, "%s Rule %d. It can't be undone." % [info.does, info.rule]])
+	return out
+
+
+## Its trust in the player, for the panel of the god `g`: what changed it, what raises it, and the limit that taking its blood set.
+static func god_lines(sim: Sim, g: God) -> Array:
+	var out := GodMind.trust_lines(g) # the lines
+	if sim.state.deeds.trust_cap < 1.0:
+		out.append(["It can never trust you beyond %d again, because you took its blood." % roundi(sim.state.deeds.trust_cap * 100), "bad"])
 	return out

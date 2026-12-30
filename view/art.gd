@@ -92,6 +92,7 @@ static func _paint_atlas() -> Texture2D:
 					sheet.fill_rect(Rect2i(corner + Vector2i(x, y) * scale, Vector2i.ONE * scale), PAINT[rows[y][x]])
 	return ImageTexture.create_from_image(sheet)
 
+
 ## Draws the hatchling on `canvas` in `pose`, feet at `at` (pixels), looking left if `left`. `size` is how many times larger to draw it.
 static func draw_god(canvas: CanvasItem, at: Vector2, pose: String, left: bool, size: float = 1.0) -> void:
 	var box := Rect2(at - Vector2(15, 22) * size, GOD_SIZE * size) # where to draw

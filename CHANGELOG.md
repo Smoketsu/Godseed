@@ -13,6 +13,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | The row of colonists scrolls sideways instead of stopping at ten | More people are coming | `_people_scroll` (new) |
 | Items and buildings can carry their own small picture in the data files | To add things without redrawing the picture sheet | `PAINT`, `EXTRA`, `painted` (new) |
 | A colonist's card has their picture, five tabs (Work, Thoughts, Relationships, History, Health), a strip that always shows their health, and one large area for the open tab. Long tabs scroll | Nate's sketch | `TABS`, `TONES`, `CARD_BODY`, `_tab`, `_card_key`, `_card_strip`, `_card_body`, `_dead_shown` (new) |
+| What you read about a piece of ground is plain see-through text in the same corner, with no panel and no × button, and clicks go through it. Click elsewhere to see another tile. Buildings keep their panel, as it has buttons | Nate asked for it | `_close` (new) |
 | More places where a system can join in: every tick, the weather, spoiling, growing, when people go to eat, which jobs they may do, the hatchling's and a building's panels, counts in the top bar, and what must be studied before something can be planned | The village and god threads asked for them | `_counts` (new); `help` (new, in `grow()`); an item or building may have `idea` |
 | Animals and strangers are creatures: they walk and get hurt as people do, but don't live here | Hunting now, wolves and raiders next | `creatures`, `kind`, `party` (new) |
 
@@ -34,12 +35,21 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Ten skills from 0 to 20, with one or two passions each. A person's past and age set where they start. They rise with work and fade when unused, and skilled people work faster. They show on the Work tab, on a Skills page in the Village window and in the hints of the Work window | From the design document; it also makes a death cost more | `skills`, `passions`, `skill_rate` (0.5 levels a minute), `skill_fade` (0.05 a day), `TOP`, `PLAIN`, `PACE`, `KEPT`, `MASTERIES` (new) |
 | Good crafters make spears and coats that last longer, good healers leave fewer infections, and good fighters hit more often | So that who does a job matters | `PLAIN_WORK`, `SKILL_WORK`, `SKILL_CARE`, `PRACTICE` (new); a stack of gear uses `fresh` for the life left in it |
 | The dead leave their spear and coat for others | They were lost before | `gear` |
+| Wolves come every autumn and winter, after howling the evening before. They go for food left outdoors, the hatchling and anyone alone, don't open doors, and leave when hurt, full or bored. Two come in the first year, and one more each year | Nate: the colony "needs to be beset by outside challenges" | `wolves` (tuning), `hostile`, `beast`, `FULL`, `BITE`, `BITE_TIME`, `PROWL`, `DUSK`, `BEATEN` (new) |
+| Three squads. Put people in them on the Squads page of the Village window or the Work tab of their card. Under Orders (O), send a squad to a tile or at an enemy, or call it up and stand it down. Someone called up can also be sent with a right-click | From the design document | `squad`, `drafted`, `post`, `foe`, `COUNT` (new); tools may have `now` |
+| People nobody called up fight back if armed and well, and otherwise get indoors | So that a fight isn't lost while you look elsewhere | `NOTICE`, `WAKES`, `SHAKEN`, `CHASE`, `BUSY` (new) |
+| The hatchling decides for itself to fight, stand over someone it loves or run, by its temper and what you praised. It can be hurt and treated, but it can't die yet | From the design document | `fight`, `guard`, `flee` (new actions); `condition` and `safety` fall when it is hit |
+| The game drops to normal speed when an attack begins. After an attack that kills, the next pack stays away for a season | So a fight is seen, and a bad one doesn't end the game | `alarm`, `mercy`, `howled` (new, in `state.squads`) |
+| Fixed: a wake stopped with an error when a friend remembered the hatching with the dead | Found by the village thread in bot games | none |
 
 ### The basic structure: village and world
 
 | Change | Why | Variables affected |
 |---|---|---|
 | Newcomers: one to three people ask to stay, most seasons from the second spring but never in winter. The Village window shows their traits and past, and the player answers the whole group within two days. Fewer come as the village nears 20 | To replace the dead and fill the walls, from the design document | `state.migrants` (`due`, `group`, `until`, `why`), `newcomer_rate`, `FULL`, `ROOMY`, `WAIT`, `MOST`, `FAMILY`, `EDGE` (new) |
+| Research: a desk, a Study job and eight ideas, one at a time, chosen in the Village window. Irrigation, smoked food and brick walls work now; the other five open things in crafting, fighting and treatment | From the design document | `state.research` (`idea`, `done`, `known`), `study_work`, `SITTING`, `WATERED`, `SMOKED` (new) |
+| Government: the adults choose a leader each spring, and the player can appoint another at a cost. Three laws cover food, hours and wrongdoing. Approval follows mood, laws, hunger and the leader's speech; below 25, someone leaves each season | From the design document | `state.government` (`leader`, `favourite`, `laws`, `approval`, `short`, `accused`), `confined`, `struck` (new) |
+| People who can't stand each other sometimes come to blows | So that the law on wrongdoing has something to judge | `HATES`, `BLOW` (new) |
 
 ### The basic structure: the god
 
@@ -65,6 +75,8 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Missions: up to three things to set out to do, on a Missions page in the Village window. Someone prays for the life of a person they love, the Husbandry wants a vial of the god's blood, the god wants to see past the edge of the map, and the mystery has a trail to follow | Reasons to explore, pray and trade | `state.missions` (open, next, trips), `MOST`, `PLEAD`, `VIAL`, `mission_gap` (new) |
 | Ignoring a mission costs something: a prayer for a life can turn someone Godbitter for good, the Husbandry goes behind your back, the god goes off alone, or the trail goes cold | From the design document | `more.missions` (bitter), `cold` (new); `trust`, `ichor` and `god_opinion` also change |
 | The mystery has five clues in order: the egg, the idol, the change, the murals and the records. The last two need someone to travel for days. The fifth is the truth, and the Idol page then shows how belief works | From the design document. In bot games it takes a little over three years | `clues`, `truth`, `HURT` (new) |
+| Trust no longer drains away. The first kind touch of a day adds 5 points of 100, one missed day costs nothing, and longer neglect costs 2 a day and stops at 35. Asking to play costs trust only if nobody touched it that day | A playtest game lost 4 points for every day without the hand and gained 1 for a stroke, so 72 strokes in 38 days still ended at 23 | `FIRST_TOUCH`, `FIRST`, `NEGLECT`, `God.alone` (new); `God.trust` |
+| The hatchling's panel gives its trust as a number, what changed it today and yesterday, and what would raise it now | Nothing in the game said why trust changed | `God.trust_why`, `God.trust_before` (new) |
 
 ### Before the basic structure
 

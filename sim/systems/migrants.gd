@@ -109,9 +109,9 @@ static func edge(sim: Sim) -> Vector3i:
 	return sim.doorstep()
 
 
-## Tells the player that someone is waiting, and until when.
+## Tells the player that someone is waiting.
 static func alerts(sim: Sim) -> Array:
 	var count: int = sim.state.migrants.group.size() # how many wait
 	if count == 0:
 		return []
-	return ["%s to stay. Answer %s in the Village window (V)" % ["Someone asks" if count == 1 else "%d people ask" % count, "today" if sim.state.migrants.until - sim.day <= 1 else "by tomorrow night"]]
+	return ["%s to stay (V)" % ("Someone asks" if count == 1 else "%d people ask" % count)]

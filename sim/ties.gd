@@ -117,6 +117,7 @@ static func quarrel(sim: Sim, p: Person, q: Person) -> void:
 	for r in [p, q]:
 		r.remember("quarrel", "Argued with %s" % (q if r == p else p).name, -3, sim.tick + sim.ticks(0.4))
 	sim.note_first("quarrel", accuser, "%d_%d" % [mini(p.id, q.id), maxi(p.id, q.id)], other)
+	Government.blow(sim, accuser, other)
 
 
 ## Something `p` would say to `q` about what `q`, or someone else living, has done, or "" if nothing comes to mind.

@@ -15,6 +15,12 @@ var habits: Dictionary = {}
 var trust: float = 0.5
 ## Trust gained since the last morning, which is limited so it can't be bought in an afternoon. Unit: share. Range: 0 to GodMind.TRUST_A_DAY. Changed by: care, each morning.
 var trust_today: float = 0.0
+## What changed its trust since the last morning, reason in words -> amount. Unit: share. Range: any number of reasons. Changed by: GodMind.trusts(), each morning.
+var trust_why: Dictionary = {}
+## The same for the day before, so its panel can still explain a drop at dawn. Unit: share. Range: any number of reasons. Changed by: each morning.
+var trust_before: Dictionary = {}
+## Mornings in a row on which the player's hand had not touched it the day before. Unit: days. Range: 0 upward. Changed by: each morning.
+var alone: int = 0
 ## Whether the player's hand has touched, fed or played with it since the last morning. Unit: none. Range: true or false. Changed by: the hand, each morning.
 var cared: bool = true
 ## The last ten lessons the player gave, oldest first: 1 for praise, -1 for scolding. Raising style is their average. Unit: none. Range: up to ten. Changed by: stroking, slapping.

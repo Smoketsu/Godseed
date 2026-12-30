@@ -23,6 +23,12 @@ const STARVING := 0.15
 const DEEDS := 8
 ## Most trust it can gain in a day. Unit: share.
 const TRUST_A_DAY := 0.08
+## Extra trust from the first kind touch of a day: a stroke, a meal or a thrown stick. Unit: share.
+const FIRST_TOUCH := 0.05
+## Why the first kind touch of the day counts, as its panel says it. It is also how the first one is told from the rest.
+const FIRST := "your first kind touch"
+## Trust lost each morning once it has gone two days or more without the hand. Unit: share.
+const NEGLECT := 0.02
 ## Trust above which it owns up, and below which it hides things and won't ask to play. Unit: share.
 const HIGH := 0.6
 ## See HIGH. Unit: share.
@@ -123,7 +129,7 @@ static func _update_slowly(sim: Sim, g: God) -> void:
 	elif sim.tick % (Sim.SLOW * 15) == 0:
 		_copy_work(sim, g, keeper)
 	var act: String = g.doing.get("act", "") # what it is doing
-	if not g.task.is_empty() and not g.task.ordered and act != "cower" and (g.safety < 0.3 or (g.hunger < STARVING and act not in ["eat_store", "snatch"] and sim._brain.food_for(sim, g))):
+	if not g.task.is_empty() and not g.task.ordered and act not in ["cower", "flee", "fight", "guard"] and (g.safety < 0.3 or (g.hunger < STARVING and act not in ["eat_store", "snatch"] and sim._brain.food_for(sim, g))):
 		sim._god_doer.stop(sim, g)
 		g.think_at = sim.tick
 
@@ -131,8 +137,11 @@ static func _update_slowly(sim: Sim, g: God) -> void:
 ## Things settled each morning: trust falls if nobody touched it, and it grows a little more like its caretaker.
 static func morning(sim: Sim) -> void:
 	var g := sim.god # shorthand
-	if not g.cared and g.trust > 0.2: # neglect makes it wary, not hateful
-		trusts(g, -0.04)
+	g.alone = 0 if g.cared else g.alone + 1
+	if g.alone > 1 and g.trust > LOW: # one busy day is forgiven, and neglect alone never makes it wary
+		trusts(g, maxf(-NEGLECT, LOW - g.trust), "two days or more without you")
+	g.trust_before = g.trust_why
+	g.trust_why = {}
 	g.cared = false
 	g.trust_today = 0.0
 	var keeper := sim.being(g.caretaker) # who it lives with
@@ -147,12 +156,43 @@ static func shift(g: God, axis: String, by: float) -> void:
 	g.temper[axis] = clampf(g.temper[axis] + by, -1.0, 1.0)
 
 
-## Changes its trust in the player by `by`. Only so much can be gained in a day.
-static func trusts(g: God, by: float) -> void:
+## Changes its trust in the player by `by`, for the reason `why`, in words for its panel. Only so much can be gained in a day.
+static func trusts(g: God, by: float, why: String) -> void:
 	if by > 0.0:
 		by = minf(by, TRUST_A_DAY - g.trust_today)
 		g.trust_today += by
+	var was := g.trust # trust before
 	g.trust = clampf(g.trust + by, 0.0, 1.0)
+	if not is_equal_approx(g.trust, was):
+		g.trust_why[why] = g.trust_why.get(why, 0.0) + g.trust - was
+
+
+## The first kind touch of a day adds FIRST_TOUCH.
+static func _touched(g: God) -> void:
+	if not g.trust_why.has(FIRST):
+		trusts(g, FIRST_TOUCH, FIRST)
+
+
+## Its trust for its panel, as [text, tone] pairs: how much, what changed it today and yesterday, and what would raise it.
+static func trust_lines(g: God) -> Array:
+	var out := [["Trust %d of 100: %s" % [roundi(g.trust * 100), "it trusts you" if g.trust >= HIGH else ("it is not sure of you yet" if g.trust >= LOW else "it is wary of you")], "title"]] # the lines
+	for day in [["Today", g.trust_why], ["Yesterday", g.trust_before]]:
+		if not day[1].is_empty():
+			var total: float = day[1].values().reduce(func(sum: float, x: float) -> float: return sum + x, 0.0) # the day's change
+			out.append(["%s: %s" % [day[0], ", ".join(day[1].keys().map(func(why: String) -> String: return "%s %s" % [why, points(day[1][why])]))], "good" if total > 0.0 else "bad"])
+	if g.trust < 1.0:
+		if not g.trust_why.has(FIRST):
+			out.append(["No kind touch yet today. The first stroke, meal or thrown stick adds %s." % points(FIRST_TOUCH), "plain"])
+		elif TRUST_A_DAY - g.trust_today > 0.001:
+			out.append(["Stroke it, play fetch or feed it when hungry for up to %s more today." % points(TRUST_A_DAY - g.trust_today), "quiet"])
+		else:
+			out.append(["It can't gain more trust today. Come back tomorrow.", "quiet"])
+	return out
+
+
+## `by`, a share, as signed points out of 100, such as "+1.5".
+static func points(by: float) -> String:
+	return "%s%s" % ["+" if by > 0.0 else "-", String.num(absf(by) * 100.0, 1).trim_suffix(".0")]
 
 
 ## Chooses the next thing to do.
@@ -162,7 +202,7 @@ static func think(sim: Sim, g: God) -> void:
 	var best := {} # best chance so far
 	var best_score := LEAST # its score
 	for act in Data.god.acts:
-		if sim.tick < g.act_at.get(act, 0) or (g.hunger < STARVING and act not in ["eat_store", "snatch", "cower"]):
+		if sim.tick < g.act_at.get(act, 0) or (g.hunger < STARVING and act not in ["eat_store", "snatch", "cower", "flee"]):
 			continue
 		var option: Dictionary = mind.call("_try_" + act, sim, g) if act not in ["fetch", "come"] else {} # a chance to do it
 		if option.is_empty():
@@ -171,7 +211,7 @@ static func think(sim: Sim, g: God) -> void:
 		option.key = situation(act, option.get("object", ""))
 		var parts := weigh(g, option) # what speaks for it
 		var score: float = parts.need + parts.habit + parts.temper + stream.randf() * CHANCE # how much it wants to
-		if g.hunger < STARVING and act != "cower":
+		if g.hunger < STARVING and act not in ["cower", "flee"]:
 			score = 2.0 + parts.habit # what it learned only decides where the food comes from
 		if score > best_score:
 			best = option
@@ -368,9 +408,9 @@ static func pose(sim: Sim) -> String:
 	var act: String = g.doing.get("act", "") if not g.task.is_empty() else "" # what it is doing
 	if act.begins_with("sleep_") and g.path.is_empty():
 		return "asleep"
-	if act == "cower" or g.safety < 0.4:
+	if act in ["cower", "flee"] or (g.safety < 0.4 and act not in ["fight", "guard"]):
 		return "afraid"
-	if act in ["growl", "howl"]:
+	if act in ["growl", "howl", "fight", "guard"]:
 		return Data.god.acts[act].pose
 	if sim.tick < g.guilty_until or act in ["own_up", "slink"]:
 		return "guilty"
@@ -414,6 +454,7 @@ static func hand(sim: Sim, act: String, c: Vector3i) -> void:
 			g.held_until = 0
 			g.order = {"cell": c, "at": sim.tick + roundi(wait * (1.0 - 0.6 * habit(g, situation("come")))) + 1}
 		"throw":
+			_touched(g)
 			g.stick = c
 			if not g.task.get("ordered", false):
 				sim._god_doer.stop(sim, g)
@@ -439,11 +480,12 @@ static func _judge(sim: Sim, g: God, feedback: int) -> void:
 		g.safety = minf(1.0, g.safety + 0.3)
 		g.proud_until = sim.tick + 40 if not deed.is_empty() else g.proud_until
 		g.guilty_until = 0
-		trusts(g, 0.01)
+		_touched(g)
+		trusts(g, 0.01, "strokes")
 	else:
 		g.safety = maxf(0.0, g.safety - (0.2 if not deed.is_empty() else 0.45))
 		g.guilty_until = sim.tick + 60
-		trusts(g, -0.01 if not deed.is_empty() else -0.04)
+		trusts(g, -0.01 if not deed.is_empty() else -0.04, "slaps" if not deed.is_empty() else "slaps for nothing")
 	g.sorry = {}
 
 
@@ -454,7 +496,8 @@ static func _feed(sim: Sim, g: God) -> void:
 		return
 	var each: float = Data.items[food.kind].food # hunger restored by one piece
 	var amount := mini(clampi(roundi((1.0 - g.hunger) / each), 1, 6), food.count - food.reserved) # pieces given
-	trusts(g, 0.02 if g.hunger < 0.5 else 0.005)
+	_touched(g)
+	trusts(g, 0.02 if g.hunger < 0.5 else 0.005, "meals from you")
 	g.hunger = minf(1.0, g.hunger + each * amount)
 	sim.remove_item(food, amount)
 
@@ -471,7 +514,7 @@ static func _obey(sim: Sim, g: God) -> void:
 	if not option.has("key"):
 		option.key = situation(option.act, option.get("object", ""))
 	if habit(g, option.key) < -0.3:
-		trusts(g, -0.02)
+		trusts(g, -0.02, "orders it hated")
 		g.guilty_until = sim.tick + 60
 	start(sim, g, option, true)
 
@@ -695,6 +738,24 @@ static func _try_grave(sim: Sim, g: God) -> Dictionary:
 ## Frightened.
 static func _try_cower(sim: Sim, g: God) -> Dictionary:
 	return {} if g.safety > 0.35 else {"urge": 1.2 - g.safety, "steps": [["go", _near(sim, sim.being(g.caretaker), g)], ["stay", 5]]}
+
+
+## An enemy is near, and it is well enough to fight.
+static func _try_fight(sim: Sim, g: God) -> Dictionary:
+	var c := Squads.threat(sim, g.cell, Squads.NOTICE * 1.5) if g.condition > Squads.SHAKEN else null # who
+	return {} if c == null or not sim.map.can_reach(g.cell, c.cell) else {"urge": 0.8, "steps": [["fight", c.id], ["deed", Data.creatures[c.kind].one]]}
+
+
+## An enemy is near someone it is fond of.
+static func _try_guard(sim: Sim, g: God) -> Dictionary:
+	var p := _nearest(sim, g, 15.0, func(q: Person) -> bool: return g.opinion.get(q.id, 0) >= LOVED and Squads.threat(sim, q.cell, Squads.NOTICE) != null) if g.condition > Squads.SHAKEN and not Squads.enemies(sim).is_empty() else null # who
+	return {} if p == null else {"urge": 0.8 + g.opinion[p.id] / 500.0, "who": p, "object": "p%d" % p.id, "steps": [["meet", p.id], ["guard", p.id], ["deed"]]}
+
+
+## An enemy is near. Badly hurt, it always runs.
+static func _try_flee(sim: Sim, g: God) -> Dictionary:
+	var c := Squads.threat(sim, g.cell, Squads.NOTICE) # who from
+	return {} if c == null else {"urge": 0.8 if g.condition > Squads.SHAKEN else 3.0, "steps": [["go", Squads.refuge(sim, g, c)], ["stay", 3]]}
 
 
 ## Did wrong, knows it, and trusts the player with it.

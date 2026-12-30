@@ -843,6 +843,12 @@ func test_the_screen_is_laid_out_without_overlaps() -> void:
 		check(hud._inspector_frame.get_global_rect().position.y >= 52, "a long story covers the bar, at %s" % hud._inspector_frame.get_global_rect())
 	hud._open_person(p.id)
 	check(not hud._inspector_frame.visible, "a second click doesn't close the pop-out")
+	hud.picked = {"tile": hud.world.sim.map.nearest_where(hud.world.sim.egg.cell + Vector3i(6, 6, 0), 20, func(c: Vector3i) -> bool: return hud.world.sim.map.building_at[WorldMap.index(c)] == 0)} # bare ground
+	hud.refresh()
+	check(hud._inspector_frame.visible and not hud._close.visible and hud._inspector_frame.modulate.a < 1.0 and hud._inspector_frame.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the ground has a panel, a close button or takes clicks")
+	hud.picked = {"person": hud.world.sim.living()[0].id}
+	hud.refresh()
+	check(hud._close.visible and hud._inspector_frame.modulate.a == 1.0 and hud._inspector_frame.mouse_filter == Control.MOUSE_FILTER_STOP, "a colonist's card stays see-through after the ground")
 	GodMind.hatch(sim) # the same again with a hatchling, for the longest pop-outs
 	var g := sim.god # shorthand
 	var long: Person = sim.living()[0] # someone with much to say
@@ -999,6 +1005,36 @@ func test_one_lesson_for_each_deed() -> void:
 	for k in 40:
 		sim.command({"do": "hand", "act": "stroke"})
 	check(g.trust <= trust - 0.03 + GodMind.TRUST_A_DAY, "trust was bought in an afternoon")
+
+
+func test_a_touch_a_day_wins_its_trust() -> void:
+	var sim := hatched() # the world
+	var g := sim.god # shorthand
+	g.trust = 0.23
+	GodMind.morning(sim)
+	for day in 12:
+		if day % 2 == 0:
+			sim.command({"do": "hand", "act": "stroke"})
+		GodMind.morning(sim)
+	check(g.trust > 0.5, "a stroke every second day only got it to %.2f" % g.trust)
+	for day in 60:
+		GodMind.morning(sim)
+	check(is_equal_approx(g.trust, GodMind.LOW), "neglect alone took it to %.2f" % g.trust)
+
+
+func test_its_panel_says_why_trust_changed() -> void:
+	var sim := hatched() # the world
+	var g := sim.god # shorthand
+	GodMind.morning(sim)
+	var text := func() -> String: return str(GodMind.trust_lines(g)) # the panel's lines
+	check("adds +5" in text.call(), "it doesn't say how to raise trust")
+	sim.command({"do": "hand", "act": "stroke"})
+	check("Today: your first kind touch +5, strokes +1" in text.call() and "+2 more today" in text.call(), "after a stroke it says %s" % text.call())
+	GodMind.morning(sim)
+	check("Yesterday: your first kind touch +5, strokes +1" in text.call(), "it forgot yesterday")
+	for day in 2:
+		GodMind.morning(sim)
+	check("two days or more without you -2" in text.call(), "it hides neglect: %s" % text.call())
 
 
 func test_no_lesson_starves_the_hatchling() -> void:
