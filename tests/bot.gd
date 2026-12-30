@@ -43,20 +43,28 @@ static func clear_space(sim: Sim, w: int, h: int, test: Callable) -> Vector3i:
 	return sim.map.nearest_where(sim.egg.cell, 30, func(at: Vector3i) -> bool: return area(at, w, h).all(test))
 
 
+## True if tile `c` in `sim` has nothing on it, no zone and no tree, and isn't beside the egg.
+static func open_tile(c: Vector3i, sim: Sim) -> bool:
+	return sim.why_not_build("wall", c) == "" and sim.map.zone[WorldMap.index(c)] == 0 and sim.map.feature[WorldMap.index(c)] != WorldMap.Feature.TREE and WorldMap.distance(c, sim.egg.cell) > 3.0
+
+
+## True if tile `c` in `sim` is free and good for a field.
+static func soil(c: Vector3i, sim: Sim) -> bool:
+	return open_tile(c, sim) and sim.map.terrain[WorldMap.index(c)] == WorldMap.Terrain.SOIL
+
+
 ## First orders of the game in `sim`: fire, stores, wood, berries, a field and a cabin.
 func open(sim: Sim) -> void:
-	var free := func(c: Vector3i) -> bool: return sim.why_not_build("wall", c) == "" and sim.map.zone[WorldMap.index(c)] == 0 and sim.map.feature[WorldMap.index(c)] != WorldMap.Feature.TREE and WorldMap.distance(c, sim.egg.cell) > 3.0 # usable tile
 	sim.command({"do": "build", "kind": "campfire", "cells": [sim.egg.cell + Vector3i(0, 3, 0)]})
-	cabin = clear_space(sim, size.x, size.y, free)
+	cabin = clear_space(sim, size.x, size.y, open_tile.bind(sim))
 	var door := cabin + Vector3i(4, size.y - 1, 0) # gap in the south wall
 	if shelter:
 		sim.command({"do": "build", "kind": "wall", "cells": outline(cabin, size.x, size.y).filter(func(c: Vector3i) -> bool: return c != door)})
 		sim.command({"do": "build", "kind": "door", "cells": [door]})
 	sim.command({"do": "build", "kind": "campfire", "cells": [cabin + Vector3i(4, 3, 0)]})
-	sim.command({"do": "zone", "zone": WorldMap.Zone.STORE, "cells": area(clear_space(sim, 6, 5, free), 6, 5)})
-	var soil := func(c: Vector3i) -> bool: return free.call(c) and sim.map.terrain[WorldMap.index(c)] == WorldMap.Terrain.SOIL # good field tile
+	sim.command({"do": "zone", "zone": WorldMap.Zone.STORE, "cells": area(clear_space(sim, 6, 5, open_tile.bind(sim)), 6, 5)})
 	for k in 3:
-		var field := clear_space(sim, 4, 5, soil) # one field
+		var field := clear_space(sim, 4, 5, soil.bind(sim)) # one field
 		if field != Vector3i.MAX:
 			sim.command({"do": "zone", "zone": WorldMap.Zone.FIELD, "cells": area(field, 4, 5)})
 	sim.command({"do": "mark", "mark": WorldMap.Mark.CHOP, "cells": nearest(sim, WorldMap.Feature.TREE, 16)})
@@ -76,6 +84,13 @@ func morning(sim: Sim) -> void:
 		sim.command({"do": "build", "kind": "table", "cells": [cabin + Vector3i(7, 3, 0)]})
 		sim.command({"do": "build", "kind": "stove", "cells": [cabin + Vector3i(1, 3, 0)]})
 		sim.command({"do": "meals", "count": 40})
+	var mouths := sim.living().size() # people to feed
+	if sim.stock("meal") + sim.stock("turnip") + sim.stock("berries") < mouths * 10:
+		sim.command({"do": "mark", "mark": WorldMap.Mark.PICK, "cells": nearest(sim, WorldMap.Feature.BUSH, 8)})
+	if sim.season() == 0 and sim.map.zone_cells(WorldMap.Zone.FIELD).size() < mouths * 7: # a village that grew needs more land
+		var field := clear_space(sim, 4, 5, soil.bind(sim)) # one more field
+		if field != Vector3i.MAX:
+			sim.command({"do": "zone", "zone": WorldMap.Zone.FIELD, "cells": area(field, 4, 5)})
 	var standing := sim.map.mark_cells(WorldMap.Mark.CHOP).size() * Doer.TREE_WOOD # wood already asked for
 	var want := 150 if sim.season() < 2 else 260 # wood to have in store
 	if sim.stock("wood") + standing < want:
