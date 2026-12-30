@@ -1068,7 +1068,7 @@ func command(order: Dictionary) -> void:
 			people[order.person].priorities[order.job] = clampi(order.level, 0, 4)
 		"order":
 			var p: Person = people[order.person] # who is being told
-			if p.alive and not p.fallen:
+			if p.alive and not p.fallen and Growing.no_orders(self) == "":
 				_doer.stop(self, p)
 				_brain.obey(self, p, order.cell)
 		"pin":

@@ -108,6 +108,13 @@
    },
    "deed_bite": {
     "devourer": 3
+   },
+   "god_mends": {
+    "healer": 1.5
+   },
+   "god_grew": {
+    "devourer": 0.5,
+    "guardian": 0.5
    }
   },
   "acts": {

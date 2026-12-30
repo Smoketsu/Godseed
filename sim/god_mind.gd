@@ -250,6 +250,7 @@ static func habit(g: God, key: String) -> float:
 ## `by` is who taught it. Every lesson makes the habit harder to move, and similar situations move half as much.
 static func lesson(sim: Sim, g: God, key: String, feedback: float, weight: float, by: String) -> void:
 	habit(g, key)
+	weight *= Growing.learns(sim)
 	for other in g.habits:
 		var share := match_share(key, other) # how much of it carries over
 		if share == 0.0:
@@ -452,8 +453,8 @@ static func _feed(sim: Sim, g: God) -> void:
 	var food := sim._brain.food_for(sim, g) # what to give it
 	if food == null or g.hunger > 0.9:
 		return
-	var each: float = Data.items[food.kind].food # hunger restored by one piece
-	var amount := mini(clampi(roundi((1.0 - g.hunger) / each), 1, 6), food.count - food.reserved) # pieces given
+	var each: float = Data.items[food.kind].food / Growing.appetite(sim) # hunger restored by one piece
+	var amount := mini(clampi(roundi((1.0 - g.hunger) / each), 1, int(6 * Growing.appetite(sim))), food.count - food.reserved) # pieces given
 	trusts(g, 0.02 if g.hunger < 0.5 else 0.005)
 	g.hunger = minf(1.0, g.hunger + each * amount)
 	sim.remove_item(food, amount)
@@ -485,7 +486,7 @@ static func _order_at(sim: Sim, g: God, c: Vector3i) -> Dictionary:
 	var item: Item = sim.items.get(sim.map.item_at[i]) # stack there
 	if item and item.count > item.reserved and sim.map.can_reach(g.cell, c):
 		if Data.items[item.kind].food > 0:
-			return _eat(g, item)
+			return _eat(sim, g, item)
 		var plan := sim._brain._store(sim, g, item) # carry it to the store
 		if not plan.is_empty():
 			return {"act": "haul", "steps": plan.steps + [["deed"]], "keys": plan.held, "promised": plan.promised}
@@ -534,16 +535,16 @@ static func _awake(p: Person) -> bool:
 
 
 ## Chance to eat stack `food`.
-static func _eat(g: God, food: Item) -> Dictionary:
-	var each: float = Data.items[food.kind].food # hunger restored by one piece
-	var amount := mini(clampi(roundi((1.0 - g.hunger) / each), 1, 6), food.count - food.reserved) # pieces to eat
+static func _eat(sim: Sim, g: God, food: Item) -> Dictionary:
+	var each: float = Data.items[food.kind].food / Growing.appetite(sim) # hunger restored by one piece
+	var amount := mini(clampi(roundi((1.0 - g.hunger) / each), 1, int(6 * Growing.appetite(sim))), food.count - food.reserved) # pieces to eat
 	return {"act": "eat_store", "urge": 1.0 - g.hunger, "steps": [["go", food.cell], ["take", food.id, amount], ["deed"], ["eat", false]], "promised": [[food.id, amount]]}
 
 
 ## Hungry, and there is food in the stores.
 static func _try_eat_store(sim: Sim, g: God) -> Dictionary:
 	var food := sim._brain.food_for(sim, g) if g.hunger < 0.6 else null # what it would eat
-	return {} if food == null else _eat(g, food)
+	return {} if food == null else _eat(sim, g, food)
 
 
 ## Hungry, and somebody near has food in their hands.
