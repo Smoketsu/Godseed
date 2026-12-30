@@ -50,6 +50,8 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Research: a desk, a Study job and eight ideas, one at a time, chosen in the Village window. Irrigation, smoked food and brick walls work now; the other five open things in crafting, fighting and treatment | From the design document | `state.research` (`idea`, `done`, `known`), `study_work`, `SITTING`, `WATERED`, `SMOKED` (new) |
 | Government: the adults choose a leader each spring, and the player can appoint another at a cost. Three laws cover food, hours and wrongdoing. Approval follows mood, laws, hunger and the leader's speech; below 25, someone leaves each season | From the design document | `state.government` (`leader`, `favourite`, `laws`, `approval`, `short`, `accused`), `confined`, `struck` (new) |
 | People who can't stand each other sometimes come to blows | So that the law on wrongdoing has something to judge | `HATES`, `BLOW` (new) |
+| Ten random events, good and bad, about one a season | From the design document | `state.happenings` (`due`, `last`, `weather`, `blight`), `event_rate` (new) |
+| One trouble a year from the second year, announced a season ahead: a long winter, a dry summer, a blight or rats | So a village can't run itself | `trouble`, `before`, `DRY`, `SPREADS`, `RAT_DAYS`, `RATS_EAT`, `LONG_WINTER` (new) |
 
 ### The basic structure: the god
 
