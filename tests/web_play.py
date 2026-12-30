@@ -17,8 +17,8 @@ from playwright.sync_api import sync_playwright
 
 # SITE: folder of the exported game. OUT: folder for the results.
 SITE, OUT = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-# SAVE: middle of the "Save report" button in a 1280 by 720 window. Unit: pixels.
-SAVE = (455, 469)
+# SAVE: middle of the "Save report" button in a 1600 by 900 window, which is not the design size, so the picture is stretched. Unit: pixels.
+SAVE = (569, 587)
 # DAY_WAIT: longest wait for one game day at 6x speed on a slow computer. Unit: seconds.
 DAY_WAIT = 240
 
@@ -64,7 +64,7 @@ problems = []  # errors the page or the engine printed
 
 with sync_playwright() as play:
     browser = play.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
-    page = browser.new_page(viewport={"width": 1280, "height": 720}, accept_downloads=True)
+    page = browser.new_page(viewport={"width": 1600, "height": 900}, accept_downloads=True)
     page.on("pageerror", lambda error: problems.append(f"page: {error}"))
     page.on("console", lambda line: problems.append(line.text) if line.type == "error" else print("console:", line.text))
 

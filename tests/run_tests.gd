@@ -11,6 +11,7 @@ var current: String = ""
 
 ## Runs every method whose name starts with "test_".
 func _initialize() -> void:
+	await process_frame # the window only takes part in the scene from the first frame
 	var only := OS.get_cmdline_user_args() # words that choose tests; empty runs all
 	for method in get_method_list():
 		if not method.name.begins_with("test_") or not (only.is_empty() or Array(only).any(func(word: String) -> bool: return word in method.name)):
@@ -340,6 +341,22 @@ func test_report_replays_exactly() -> void:
 	for file in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(file))
 	DirAccess.remove_absolute(folder)
+
+
+## The highlight, names and counts are drawn with to_screen(), so it must agree with the mouse at every window size.
+func test_highlight_matches_the_mouse_at_any_window_size() -> void:
+	var old_size := root.size # window size to put back
+	var world := WorldView.new() # the world on screen
+	root.add_child(world)
+	world.show_game(Sim.start(1))
+	for window: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1500, 900), Vector2i(2560, 1300), Vector2i(1000, 640)]:
+		root.size = window
+		world._camera.force_update_scroll()
+		for point: Vector2 in [Vector2(200, 150), Vector2(640, 360), Vector2(1100, 600)]:
+			var on_map := world.get_canvas_transform().affine_inverse() * point # map position the mouse would have there
+			check(world.to_screen(on_map).distance_to(point) < 0.1, "in a %s window, %s is drawn at %s" % [window, point, world.to_screen(on_map)])
+	root.size = old_size
+	world.free()
 
 
 func test_a_careful_player_survives_the_year() -> void:
