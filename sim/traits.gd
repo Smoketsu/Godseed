@@ -114,6 +114,9 @@ static func open_hoards(sim: Sim, keeper: Person = null) -> void:
 			owner.trait_at.hoarder = _next_season(sim)
 			say(sim, owner, "hoarder", "give")
 			sim.note("hoard_given", owner)
+			for q in sim.living():
+				if q != owner and q.hunger < 0.2:
+					Ties.feel(sim, q, owner, "gave_up")
 
 
 ## Task: walk far out, search until afternoon and bring something home.
@@ -186,6 +189,7 @@ static func down_tools(sim: Sim, p: Person, other: Person) -> void:
 	p.trait_at.loner = sim.tick + sim.ticks(0.4)
 	say(sim, p, "loner")
 	sim.note_first("tools_down", p, str(p.id), other)
+	Ties.feel(sim, other, p, "walked_off")
 
 
 ## How fast traits let `p` work now, as a multiplier.
@@ -224,10 +228,12 @@ static func hungriest_near(sim: Sim, p: Person) -> Person:
 ## which spoils the mood of everyone near.
 static func wrong(sim: Sim, p: Person, who: Person, key: String, text: String) -> void:
 	p.remember(key, text, -6, sim.tick + sim.ticks(0.8))
+	Ties.feel(sim, p, who, key)
 	if not has(p, "hot_tempered") or p.task.get("job", "") == "sleep" or sim.tick < p.trait_at.get("hot_tempered", 0):
 		return
 	p.trait_at.hot_tempered = sim.tick + sim.ticks(0.5)
 	say(sim, p, "hot_tempered")
+	Ties.feel(sim, who, p, "shouted")
 	for q in sim.living():
 		if q != p and q.cell.z == p.cell.z and WorldMap.distance(p.cell, q.cell) < EARSHOT and q.task.get("job", "") != "sleep":
 			q.remember("shouting", "%s was shouting" % p.name, -4, sim.tick + sim.ticks(0.5))

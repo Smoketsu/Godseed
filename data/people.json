@@ -464,5 +464,17 @@
    "count": 20,
    "text": "twenty good planks from a boat, nowhere near water"
   }
- ]
+ ],
+ "fetch_lines": {
+  "say": [
+   "Inside. Now. I'm not carrying you.",
+   "You're blue. Come on.",
+   "Leave it. It'll still be there in spring."
+  ],
+  "thanks": [
+   "I was nearly done.",
+   "I can't feel my face.",
+   "All right. All right."
+  ]
+ }
 }

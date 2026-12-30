@@ -305,7 +305,7 @@ func _do_eat(sim: Sim, p: Person, step: Array) -> int:
 	if other:
 		p.carry_count = maxi(1, floori(p.carry_count / 2.0))
 		p.task.label = "Taking %s half a meal" % other.name
-		p.task.steps.append_array([["meet", other.id], ["give", other.id, worth * 0.5]])
+		p.task.steps.append_array([["meet", other.id], ["give", other.id, worth * 0.5, "shared"]])
 		return DONE
 	p.carry_count = 0
 	p.carry_kind = ""
@@ -384,16 +384,33 @@ func _do_meet(sim: Sim, p: Person, step: Array) -> int:
 	return FAILED if _walk(sim, p, ["near", q.cell]) == FAILED else RUNNING
 
 
-## Step ["give", person ID, hunger restored]: shares what is left of a meal.
+## Step ["give", person ID, hunger restored, reason]: hands over food. The reason is "shared" for half a meal or "fed" for food brought to a friend.
 func _do_give(sim: Sim, p: Person, step: Array) -> int:
 	var q: Person = sim.people[step[1]] # who eats
 	p.carry_count = 0
 	p.carry_kind = ""
 	q.hunger = minf(1.0, q.hunger + step[2])
-	q.remember("shared", "%s gave me half a meal" % p.name, 5, sim.tick + sim.ticks(0.8))
+	q.remember("shared", "%s %s" % [p.name, Data.ties[step[3]].text.to_lower()], 5, sim.tick + sim.ticks(0.8))
+	Ties.feel(sim, q, p, step[3])
 	Traits.say(sim, p, "generous")
 	Traits.say(sim, q, "generous", "thanks")
-	sim.note_first("shared", p, str(p.id), q)
+	sim.note_first(step[3], p, str(p.id), q)
+	return DONE
+
+
+## Step ["fetch", person ID]: gets a friend to stop what they are doing and come to a fire.
+func _do_fetch(sim: Sim, p: Person, step: Array) -> int:
+	var q: Person = sim.people[step[1]] # who is cold
+	stop(sim, q)
+	sim._brain.begin(sim, q, sim._brain._warm(sim, q))
+	if q.task.is_empty():
+		return FAILED
+	q.remember("fetched", "%s fetched me out of the cold" % p.name, 5, sim.tick + sim.ticks(0.8))
+	Ties.feel(sim, q, p, "fetched")
+	var lines: Dictionary = Data.people.fetch_lines # what each says
+	p.speak(lines.say[sim.rng("traits").randi() % lines.say.size()], sim.tick + 45)
+	q.speak(lines.thanks[sim.rng("traits").randi() % lines.thanks.size()], sim.tick + 45)
+	sim.note_first("fetched", p, str(p.id), q)
 	return DONE
 
 
@@ -428,6 +445,9 @@ func _do_show(sim: Sim, p: Person, step: Array) -> int:
 	_put_down(sim, p)
 	Traits.say(sim, p, "wanderer", "show")
 	sim.note("roam_back", p, null, step[1])
+	for q in sim.living():
+		if q != p and q.cell.z == p.cell.z and WorldMap.distance(q.cell, p.cell) < 9.0:
+			Ties.feel(sim, q, p, "gift")
 	return DONE
 
 
@@ -465,6 +485,7 @@ func _open_tale(sim: Sim, p: Person, title: String) -> void:
 	p.company = 1.0
 	for q in crowd:
 		q.company = 1.0
+		Ties.feel(sim, q, p, "tale")
 		q.remember("tale", "Heard %s's story" % p.name, 5, sim.tick + sim.ticks(1.0))
 		for event in sim.events:
 			if event.notable and sim.knows(p, event) and not sim.knows(q, event):

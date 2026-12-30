@@ -468,19 +468,12 @@ func _inspect_person(p: Person) -> void:
 		var line := Look.row(_inspector) # one need
 		Look.label(line, need[0]).custom_minimum_size.x = 76
 		Look.bar(line, need[1], Look.health_colour(need[1]), 170)
-	var friend := 0 # ID of the person they like best
-	for id in p.opinion:
-		if world.sim.people[id].alive and p.opinion[id] > p.opinion.get(friend, Sim.FELLOW_OPINION):
-			friend = id
-	if friend:
-		Look.label(_inspector, "Closest to %s" % world.sim.people[friend].name, Art.BONE, 13)
-	var foe := p.opinion.keys().filter(func(id: int) -> bool: return p.opinion[id] <= -20 and world.sim.people[id].alive) # people they can't stand
-	if not foe.is_empty():
-		Look.label(_inspector, "Can't stand %s" % world.sim._names(foe.map(func(id: int) -> Person: return world.sim.people[id])), Art.EMBER, 13)
+	for line in Ties.strongest(world.sim, p, 3):
+		Look.label(_inspector, "%s %+d: %s" % [line[0].name, line[1], line[2].to_lower()], Art.LEAF if line[1] > 0 else Art.EMBER, 13, 270)
 	Look.label(_inspector, "Why they feel this way", Art.GOLD, 13)
 	var parts := world.sim.mood_parts(p) # reasons for their mood
 	parts.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[1]) > absf(b[1]))
-	for part in parts.slice(0, 5):
+	for part in parts.slice(0, 4):
 		if absf(part[1]) >= 1.0:
 			Look.label(_inspector, "%+d  %s" % [roundi(part[1]), part[0]], Art.LEAF if part[1] > 0 else Art.EMBER, 13)
 	Look.label(_inspector, "Right-click anything to order it done now.", Art.SLATE, 12, 250)

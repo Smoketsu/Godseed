@@ -232,5 +232,36 @@
  "hoard": {
   "text": "{who} hid some more food.",
   "notable": false
+ },
+ "quarrel_first": {
+  "text": "{who} and {whom} argued about what really happened.",
+  "notable": true
+ },
+ "quarrel": {
+  "text": "{who} and {whom} argued again.",
+  "notable": false
+ },
+ "mended": {
+  "text": "{who} and {whom} are speaking again, after {what}.",
+  "notable": true,
+  "recall": "{dead} could never stand me, and then one day could. I never asked."
+ },
+ "fed_first": {
+  "text": "{who} stopped work to bring {whom} food.",
+  "notable": true,
+  "recall": "{dead} would put down anything to bring a friend food."
+ },
+ "fed": {
+  "text": "{who} brought {whom} food.",
+  "notable": false
+ },
+ "fetched_first": {
+  "text": "{who} went out and fetched {whom} from the cold.",
+  "notable": true,
+  "recall": "{dead} went out in the cold for a friend, and thought nothing of it."
+ },
+ "fetched": {
+  "text": "{who} fetched {whom} from the cold.",
+  "notable": false
  }
 }

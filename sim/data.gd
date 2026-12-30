@@ -12,6 +12,8 @@ static var jobs: Dictionary = read("jobs")
 static var people: Dictionary = read("people")
 ## Traits, key -> name, what they do and their words. Unit: none. Range: data/traits.json. Changed by: editing that file.
 static var traits: Dictionary = read("traits")
+## Reasons people think well or badly of each other, key -> points and words. Unit: none. Range: data/ties.json. Changed by: editing that file.
+static var ties: Dictionary = read("ties")
 ## Event templates, key -> text and whether it enters the Chronicle. Unit: none. Range: data/events.json. Changed by: editing that file.
 static var events: Dictionary = read("events")
 ## The egg's lessons in order. Unit: none. Range: data/lessons.json. Changed by: editing that file.

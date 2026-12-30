@@ -42,6 +42,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `CARRY` | Most pieces one person carries. | pieces | pieces | Fixed |
 | `LEVELS` | Priority levels, tried in this order. |  |  | Fixed |
 | `TENDERS` | Most people tending the egg at once. | people | people | Fixed |
+| `APART` | Room people leave between themselves and someone they can't stand. | tiles | tiles | Fixed |
 
 ## sim/building.gd
 
@@ -68,6 +69,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `jobs` | Jobs, key -> name and description, in the order people try them. | none | data/jobs.json | editing that file. |
 | `people` | What people are made from: names, pasts, looks, stories and common lines. | none | data/people.json | editing that file. |
 | `traits` | Traits, key -> name, what they do and their words. | none | data/traits.json | editing that file. |
+| `ties` | Reasons people think well or badly of each other, key -> points and words. | none | data/ties.json | editing that file. |
 | `events` | Event templates, key -> text and whether it enters the Chronicle. | none | data/events.json | editing that file. |
 | `lessons` | The egg's lessons in order. | none | data/lessons.json | editing that file. |
 | `tuning` | Tuning variables, key -> start value, limits, unit and meaning. | none | data/tuning.json | editing that file. |
@@ -106,6 +108,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TRAITS` | Traits each founder gets. | traits | traits | Fixed |
 | `TRAIT_LIMIT` | Most founders who share one trait. | people | people | Fixed |
 | `CLASHES` | Trait pairs that work against each other, so nobody gets both. |  |  | Fixed |
+| `GRUDGES` | What someone may have done to another on the way here, as keys of data/ties.json. |  |  | Fixed |
 | `TRIES` | Tries at dealing traits before a rule is let go. | tries | tries | Fixed |
 
 ## sim/item.gd
@@ -158,7 +161,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `mood` | Overall state of mind. | points | 0 to 100 | needs, memories, the egg. |
 | `condition` | Overall health of the body. Milestone 3 replaces it with part_health. | share | 0 (dead) to 1 | starving, freezing, recovery. |
 | `memories` | Recent memories that move mood: key, text, value (mood points) and until (tick). | see each field | value -30 to 30 | events; each fades when its time is up. |
-| `opinion` | How they feel about others, person ID -> opinion. | points | -100 to 100 | talking and singing together. |
+| `opinion` | How they feel about others, person ID -> opinion. | points | -100 to 100 | talking and singing together, and every entry of ties. |
+| `ties` | Why they feel so. Each entry has who (person ID), key (in data/ties.json), count (times), points (opinion moved), until (tick it wears off, 0 for never) and at (tick it last counted). | see each field | one entry for each person and reason | what others do to them, time. |
+| `help_at` | Tick before which they don't set out to help a friend again. | ticks | 0 upward | setting out. |
 | `priorities` | Work priorities, job key -> level. | none | 1 (first) to 4 (last), 0 for never | the Work panel. |
 | `task` | What they are doing: job, label, steps, at (current step), work (seconds done), held and promised things, ordered. Empty when idle. | see each field | see Brain.task | Brain, Doer, orders. |
 | `carry_kind` | Kind of item in their hands. | none | "" or a key of data/items.json | picking up, putting down. |
@@ -228,6 +233,20 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_rng` | Live random streams, name -> generator. Rebuilt from rng_state on load. | none | names in STREAMS | every random choice. |
 | `_brain` | Finds people things to do. | none | one | never. |
 | `_doer` | Carries out what people decided. | none | one | never. |
+
+## sim/ties.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `SOUR` | Opinion below which two people won't sit together and argue when they meet. | opinion points | opinion points | Fixed |
+| `FOND` | Opinion above which people bring each other food and fetch each other out of the cold. | opinion points | opinion points | Fixed |
+| `TALK_LIMIT` | Opinion that talking and singing alone can reach. More takes deeds. | opinion points | opinion points | Fixed |
+| `REPEATS` | Times one reason can add up at once. | times | times | Fixed |
+| `AGAIN` | Shortest time before the same reason counts again. | days | days | Fixed |
+| `FRIEND_HUNGRY` | A friend this hungry is brought food. | need points | need points | Fixed |
+| `FRIEND_COLD` | A friend this cold is fetched to a fire. | need points | need points | Fixed |
+| `SHARED_DANGER` | Bad feeling healed by living through a storm or a death together. | opinion points | opinion points | Fixed |
+| `GOSSIP_CHANCE` | Chance that someone talks about what a person did, rather than anything else. | share | share | Fixed |
 
 ## sim/traits.gd
 
