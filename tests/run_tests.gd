@@ -825,7 +825,13 @@ func test_the_screen_is_laid_out_without_overlaps() -> void:
 	for k in 9: # a long story, and the longest farewell, must fit too
 		sim.note("argument", p, sim.living()[1])
 		sim.events[-1].text = "Somebody with a long name and another with a longer one argued about what really happened that night."
-	hud._story_open = true
+	for tab in Hud.TABS:
+		hud._tab = tab
+		hud.refresh()
+		for k in 4:
+			await process_frame
+		var card := hud._inspector_frame.get_global_rect() # where the card is
+		check(card.position.y >= 52 and card.size.x >= hud._inspector_frame.get_combined_minimum_size().x, "the %s tab is at %s" % [tab, card])
 	for alive in [true, false]:
 		if not alive:
 			p.eulogy = "Somebody said: they were the one who sat with the egg when nobody else would, and it knew them by their step."
@@ -856,7 +862,8 @@ func test_the_screen_is_laid_out_without_overlaps() -> void:
 		for k in 4:
 			await process_frame
 		check(hud._lessons_frame.size.y >= hud._lessons_frame.get_combined_minimum_size().y and hud._lessons_frame.get_global_rect().encloses(hud._lessons.get_global_rect()), "the lessons spill out of their panel, %s in %s" % [hud._lessons.size, hud._lessons_frame.size])
-	for page in [[g.id, false], [g.id, true], [long.id, false]]:
+	for page in [[g.id, false], [g.id, true], [long.id, false], [long.id, true]]:
+		hud._tab = "ties" if page[1] else "thoughts"
 		hud._story_open = page[1]
 		world.look_at_person(page[0])
 		hud.refresh()
