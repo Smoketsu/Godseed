@@ -49,6 +49,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `wear_rate` | How fast spears and coats wear out. | multiplier | 0.0 to 5.0 | 1.0 |
 | `skill_rate` | How fast a beginner's skill rises with use. It slows as they get better. | levels per minute | 0.0 to 5.0 | 0.5 |
 | `skill_fade` | How much a skill fades each day once it hasn't been used for five days. | levels per day | 0.0 to 1.0 | 0.05 |
+| `newcomer_rate` | Chance that people come and ask to stay in a season, outside winter and from the second year. It falls to nothing between 12 and 20 people. | chance per season | 0.0 to 1.0 | 0.85 |
 | `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
 | `faith_cap` | Most faith the shrine holds. | faith | 30.0 to 1000.0 | 120.0 |
 | `ichor_per_day` | Ichor a well-fed, dog-sized god makes in a day once there is a shrine. | ichor per day | 0.0 to 10.0 | 0.5 |
@@ -476,6 +477,17 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SKILL_WORK` | How much each level of crafting adds. | share | share | Fixed |
 | `STARTLED` | Distance at which deer notice someone and run. | tiles | tiles | Fixed |
 
+## sim/systems/migrants.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `FULL` | Village size at which nobody new comes. Groups grow rarer on the way there. | people | people | Fixed |
+| `ROOMY` | Village size up to which groups come as often as they ever will. | people | people | Fixed |
+| `WAIT` | Days a group waits for an answer. | days | days | Fixed |
+| `MOST` | Most people in one group. | people | people | Fixed |
+| `FAMILY` | Chance that two in a group are family. | share | share | Fixed |
+| `EDGE` | How far from the egg they come in. | tiles | tiles | Fixed |
+
 ## sim/systems/skills.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -692,6 +704,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 
 ## ui/pages/craft.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+
+## ui/pages/migrants.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
