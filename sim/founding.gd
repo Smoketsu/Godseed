@@ -139,3 +139,33 @@ static func newcomer(sim: Sim, taken: Array = []) -> Person:
 	for job in Data.jobs:
 		p.priorities[job] = int(past.priorities.get(job, 3))
 	return p
+
+
+## The newborn child of `a` and `b`: a name nobody has had, one trait from a parent and one of their own, and looks from both. Give them to Sim.add_person().
+static func child(sim: Sim, a: Person, b: Person) -> Person:
+	var stream := sim.rng("traits") # random numbers for making people
+	var p := newcomer(sim) # someone new, to be made younger
+	var other: String = p.traits[0] # a trait of their own
+	var family: Array = (a.traits + b.traits).filter(func(key: String) -> bool: return key != other and not CLASHES.any(func(pair: Array) -> bool: return key in pair and other in pair)) # traits they could take after
+	p.traits = [other] + ([family[stream.randi() % family.size()]] if not family.is_empty() else [])
+	p.trait_at = {}
+	for key in p.traits:
+		p.trait_at[key] = sim.tick
+	p.age_years = 0
+	p.bio = "Born at the crater."
+	p.lines = Data.more.families.own.lines.duplicate()
+	p.urgent = Data.more.families.own.urgent.duplicate()
+	p.look.skin = [a, b][stream.randi() % 2].look.skin
+	for parent in [a, b]:
+		if parent.age_years <= 54:
+			p.look.hair = parent.look.hair
+		for id in parent.kin: # brothers and sisters
+			if parent.kin[id] == "parent" and sim.people.has(id):
+				sim.people[id].kin[p.id] = "sibling"
+				p.kin[id] = "sibling"
+	for parent in [a, b]:
+		parent.kin[p.id] = "parent"
+		p.kin[parent.id] = "child"
+		p.opinion[parent.id] = Sim.KIN_OPINION
+		parent.opinion[p.id] = Sim.KIN_OPINION
+	return p
