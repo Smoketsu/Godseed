@@ -22,7 +22,7 @@ var fuel: float = 0.0
 var lit: bool = false
 ## Person who sleeps in this bed, or who lies in this grave. Unit: person ID. Range: 0 for nobody, or an ID. Changed by: going to bed, death.
 var owner: int = 0
-## True if someone shut in is taking it down to get out, so it is planned again once they have. Unit: none. Range: true or false. Changed by: being shut in, the player's own orders.
+## True if it is planned again once it is gone, because someone shut in is taking it down or something broke it. Unit: none. Range: true or false. Changed by: being shut in, raiders, falling walls, the player's own orders.
 var rebuild: bool = false
 ## What the systems in Data.SYSTEMS keep about this building, system -> plain data. Unit: see each system. Range: any. Changed by: those systems.
 var more: Dictionary = {}

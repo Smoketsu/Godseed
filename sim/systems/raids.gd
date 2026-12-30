@@ -19,6 +19,8 @@ const TURNS := 4.0
 const LOAD := 20
 ## Health at which the hatchling counts as beaten, and they leave with its blood. Unit: share.
 const BLED := 0.25
+## Outdoor temperature below which broken walls are mended at once. Unit: degrees C.
+const MEND_BELOW := 8.0
 ## Share of attacks after the first that are one thief at night. Unit: share.
 const THIEVES := 0.3
 
@@ -93,7 +95,7 @@ static func arrive(sim: Sim, want: String, from: String) -> Array:
 static func strength(sim: Sim, from: String) -> int:
 	var people := sim.living().size() # how many live here
 	var wealth: float = Data.items.keys().reduce(func(sum: float, kind: String) -> float: return sum + (sim.stock(kind) if Data.items[kind].has("slot") or Data.items[kind].food > 0 else 0), 0.0) # what is worth taking, in pieces
-	var count := 3.0 + maxf(0.0, floorf(float(sim.day) / Sim.DAYS_PER_YEAR) - 1.0) + maxf(0.0, people - 8.0) / 4.0 + minf(2.0, wealth / 800.0) * (1.0 if sim.state.raids.party > 1 else 0.0) # raiders
+	var count := 3.0 + maxf(0.0, floorf(float(sim.day) / Sim.DAYS_PER_YEAR) - 1.0) + maxf(0.0, people - 8.0) / 3.0 + minf(2.0, wealth / 800.0) * (1.0 if sim.state.raids.party > 1 else 0.0) # raiders
 	return clampi(roundi(count * (1.25 if from else 1.0) * sim.tune.raid_strength), 1, 16)
 
 
@@ -185,6 +187,21 @@ static func holds(kind: String) -> float:
 	return Data.more.raids.own.holds.get(kind, 8.0)
 
 
+## In the cold, `p` mends a wall or door that broke before anything else, planned with `brain`, or everyone would freeze beside the hole.
+static func first(sim: Sim, p: Person, brain: Brain) -> Dictionary:
+	if sim.outdoor > MEND_BELOW or p.fallen or p.drafted or p.age_years < Squads.ADULT or p.warmth < 0.25 or p.hunger < 0.15 or Body.needs_bed(p) or Squads.threat(sim, p.cell, INF):
+		return {}
+	for b in sim.buildings.values():
+		if b.built or not b.more.has("mend") or not Data.buildings[b.kind].has("seals") or not brain._tile_clear(sim, b) or sim.map.spot_beside(p.cell, b.cell, true) == Vector3i.MAX:
+			continue
+		if sim.missing(b).is_empty() and not sim.held.has("b%d" % b.id):
+			return brain._build_task(sim, b)
+		var bring := brain._supply(sim, p, "build", b) # carry materials to it
+		if not bring.is_empty():
+			return bring
+	return {}
+
+
 ## Step ["break", building ID]: hacks at it until it gives way. The damage stays, and people plan it again. `p` is the raider, `step` the step.
 static func do_break(sim: Sim, p: Person, step: Array) -> int:
 	var b: Building = sim.buildings.get(step[1]) # what is in the way
@@ -194,12 +211,10 @@ static func do_break(sim: Sim, p: Person, step: Array) -> int:
 	if b.more.raids < holds(b.kind):
 		return Doer.RUNNING
 	var kind := b.kind # what it was
-	var c := b.cell # where it stood
+	b.rebuild = true
 	sim.remove_building(b)
 	sim.map.refresh()
 	sim.note("broken_in", null, null, Data.buildings[kind].name.to_lower())
-	if sim.why_not_build(kind, c) == "":
-		sim._add_building(kind, c)
 	return Doer.DONE
 
 

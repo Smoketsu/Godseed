@@ -971,7 +971,7 @@ func remove_building(b: Building, p: Person = null) -> void:
 		if back > 0:
 			drop(material, back, b.cell)
 	if b.rebuild:
-		_add_building(b.kind, b.cell)
+		_add_building(b.kind, b.cell).more.mend = true # what broke comes before other plans
 
 
 ## Why `kind` can't be planned on tile `c`, or "" if it can. The view shows this text.
