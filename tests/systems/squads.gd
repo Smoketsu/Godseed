@@ -119,7 +119,8 @@ func test_the_hatchling_decides_by_how_it_was_raised(t: SceneTree) -> void:
 
 
 func test_a_friend_can_remember_the_hatching_with_the_dead(t: SceneTree) -> void:
-	var sim: Sim = t.hatched() # a village that saw it hatch
+	var sim: Sim = t.flat(2) # a village that sees it hatch
+	GodMind.hatch(sim)
 	for event in sim.events:
 		if event.kind == "hatch":
 			event.saw = sim.living().map(func(p: Person) -> int: return p.id)
