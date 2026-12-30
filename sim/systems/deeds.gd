@@ -213,7 +213,7 @@ static func call_act(sim: Sim, act: String, p: Person, victim: Person) -> void:
 			state.taste += 1
 			state.full_until = sim.tick + sim.ticks(FULL_DAYS)
 			_teach(sim, "snatch", "give")
-			_kill(sim, victim, "what the village fed its god")
+			_kill(sim, victim, "being given to the god")
 		"sacrifice":
 			event = sim.note("deed_sacrifice", victim, p)
 			Worship.add(sim, SACRIFICE_FAITH, SACRIFICE_ICHOR)
