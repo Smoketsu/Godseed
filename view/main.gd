@@ -176,6 +176,10 @@ func _report(note: String) -> void:
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var folder := Reports.write(sim, note, get_viewport().get_texture().get_image()) # where it went
+	if folder and OS.has_feature("web"):
+		JavaScriptBridge.download_buffer(Reports.pack(folder), "godseed_%s.zip" % folder.get_file(), "application/zip")
+		hud.tell("Report saved, and downloaded as a zip.")
+		return
 	hud.tell("Report saved in " + ProjectSettings.globalize_path(folder) if folder else "The report could not be saved. Is the disk full?")
 
 

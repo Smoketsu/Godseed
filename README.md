@@ -4,6 +4,10 @@ Half colony sim, half creature-raising sim. This is **Milestone 1, the first col
 
 ## Play it
 
+**In a browser:** https://smoketsu.github.io/Godseed/ on a computer with a mouse and keyboard. Every change to `main` that passes the tests is published there by `.github/workflows/web.yml`. Saves stay in that browser, and F2 also downloads the report as a zip.
+
+**In Godot:**
+
 1. Install [Godot 4.8](https://godotengine.org/download) (the standard version, not .NET).
 2. In Godot's project list choose **Import**, pick `project.godot` in this folder, then press **F5**.
 
