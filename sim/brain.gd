@@ -89,7 +89,12 @@ func begin(sim: Sim, p: Person, plan: Dictionary) -> void:
 
 
 ## The first job `p` can do in `sim`, by priority level and then in the order of data/jobs.json.
+## When there is hardly wood for the fires, or for one if they are all out, everyone who chops at all does that first, or farming would keep them busy until they froze.
 func _work(sim: Sim, p: Person) -> Dictionary:
+	if p.priorities.get("chop", 0) > 0 and sim.stock("wood") < maxf(sim.fuel_a_day(), sim.tune.fuel_per_day) * Sim.LOW_WOOD and false not in Systems.ask("can_work", [sim, p, "chop"]):
+		var fell := _job_chop(sim, p) # a marked tree
+		if not fell.is_empty():
+			return fell
 	for level in LEVELS:
 		for job in Data.jobs:
 			if p.priorities.get(job, 0) == level and false not in Systems.ask("can_work", [sim, p, job]):
@@ -385,13 +390,12 @@ func _job_farm(sim: Sim, p: Person) -> Dictionary:
 	var ripe := _nearest_cell(sim, p, fields, false, func(i: int) -> bool: return map.feature[i] == WorldMap.Feature.CROP and map.growth[i] >= 1.0) # ready to pull up
 	if ripe >= 0:
 		return _tile_task("farm", "Harvesting", "harvest", ripe)
+	if sim.season() != 3 and sim.outdoor >= 3.0: # before berries, as there are always more of those and the fields would stay bare
+		var empty := _nearest_cell(sim, p, fields, false, func(i: int) -> bool: return map.feature[i] == WorldMap.Feature.NONE and map.building_at[i] == 0) # ready to sow
+		if empty >= 0:
+			return _tile_task("farm", "Sowing", "sow", empty)
 	var bush := _nearest_cell(sim, p, map.mark_cells(WorldMap.Mark.PICK), false, func(i: int) -> bool: return map.growth[i] >= 1.0) # berries to pick
-	if bush >= 0:
-		return _tile_task("farm", "Picking berries", "pick", bush)
-	if sim.season() == 3 or sim.outdoor < 3.0:
-		return {}
-	var empty := _nearest_cell(sim, p, fields, false, func(i: int) -> bool: return map.feature[i] == WorldMap.Feature.NONE and map.building_at[i] == 0) # ready to sow
-	return {} if empty < 0 else _tile_task("farm", "Sowing", "sow", empty)
+	return {} if bush < 0 else _tile_task("farm", "Picking berries", "pick", bush)
 
 
 ## Task for job `job` shown as `label`: walk to tile index `i` and do step `action` there.

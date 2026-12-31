@@ -7,7 +7,7 @@ func play(sim: Sim, bot: Bot) -> void:
 	if not sim.state.migrants.group.is_empty():
 		var size: int = sim.residents().size() + sim.state.migrants.group.size() # people if they stay
 		var food := sim.stock("meal") * 0.6 + sim.stock("turnip") * 0.22 + sim.stock("berries") * 0.18 # days of food for one person
-		sim.command({"do": "newcomers", "welcome": size <= Migrants.FULL and food > size * 2.0})
+		sim.command({"do": "newcomers", "welcome": size <= Migrants.FULL and food > (size + (Growing.appetite(sim) if sim.god else 0.0)) * (Sim.WINTER_FOOD if sim.season() == 2 else 3.0)}) # with winter ahead they must all last through it
 	var beds := sim.buildings.values().filter(func(b: Building) -> bool: return b.kind == "bed").size() # planned or built
 	var want := mini(5, sim.residents().size() - 8) # beds beyond the first eight
 	if bot.shelter and sim.residents().size() > 10 + 8 * bot.annexes and bot.annexes < 9 and sim.season() < 2 and sim.stock("wood") > 60:
