@@ -56,6 +56,12 @@
     "gives": "Food kept here lasts much longer.",
     "spoils": 0.6
    },
+   "cell": {
+    "name": "Prison",
+    "furniture": [],
+    "needs": "A bed, and the Prison order from the Orders group",
+    "gives": "Raiders who go down are bandaged and locked in here."
+   },
    "mixed": {
     "name": "Mixed room",
     "furniture": [],

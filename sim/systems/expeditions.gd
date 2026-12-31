@@ -200,6 +200,8 @@ static func _return(sim: Sim) -> void:
 		var p := Founding.newcomer(sim) # who came along
 		sim.add_person(p, from)
 		sim.note("joined", p)
+	for p in back:
+		Body.ruins(sim, p)
 	for h in trip.hurt:
 		if h[3]:
 			sim.come_back(sim.people[h[0]], from)

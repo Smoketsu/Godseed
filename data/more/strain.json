@@ -1,0 +1,59 @@
+{
+ "own": {
+  "forms": {
+   "hide": "hid from everyone",
+   "wander": "walked off on their own",
+   "binge": "ate whatever they could find",
+   "smash": "took it out on the furniture",
+   "brawl": "went looking for a fight"
+  },
+  "say": [
+   "You don't have to say anything. I'll just sit.",
+   "Go on. All of it. I've nowhere to be.",
+   "I thought the same, last winter. I'm still here."
+  ],
+  "thanks": [
+   "I didn't know I was going to say all that.",
+   "All right. All right. Tomorrow, then.",
+   "Don't tell anyone I cried on your sleeve."
+  ]
+ },
+ "events": {
+  "strained": {
+   "text": "",
+   "notable": false
+  },
+  "strained_first": {
+   "text": "{who} has stopped answering when people speak to them.",
+   "notable": false
+  },
+  "talked_down": {
+   "text": "{who} sat with {whom} until it passed.",
+   "notable": true,
+   "recall": "{dead} sat with somebody all evening once, and never told us what was said."
+  },
+  "wrecked": {
+   "text": "{who} smashed {what}.",
+   "notable": true
+  },
+  "brawl": {
+   "text": "{who} and {whom} came to blows.",
+   "notable": true
+  }
+ },
+ "ties": {
+  "heard": {
+   "points": 15,
+   "text": "Heard me out",
+   "thank": "What I told you. Keep it, will you?",
+   "tell": "{who} listens. Properly. It's unnerving."
+  },
+  "struck": {
+   "points": -15,
+   "text": "Hit me",
+   "accuse": "You hit me. In front of everyone.",
+   "deny": "You had it coming, and you know it.",
+   "tell": "{who} hit me. Look at this. Look."
+  }
+ }
+}

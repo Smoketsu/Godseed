@@ -46,6 +46,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `heal_per_day` | How much a treated wound shrinks in a day. A bed makes it half as fast again, and an untreated wound heals at half speed. | share per day | 0.02 to 1.0 | 0.1 |
 | `infection_rate` | Chance that a large, untreated wound goes bad in a day. Small and treated wounds are safer. | chance per day | 0.0 to 5.0 | 0.8 |
 | `flu_rate` | How often flu arrives and how easily it spreads. 0 turns it off. | multiplier | 0.0 to 5.0 | 1.0 |
+| `illness_rate` | How often wound fever, lung rot and husk sickness come. 0 turns them off. | multiplier | 0.0 to 5.0 | 1.0 |
 | `tree_reseed` | Chance each day that a tree seeds a new one on open ground beside it. | chance per day | 0.0 to 1.0 | 0.01 |
 | `deer` | How many deer the woods hold. Those lost come back a few at a time, each season. | animals | 0.0 to 30.0 | 6.0 |
 | `wear_rate` | How fast spears and coats wear out. | multiplier | 0.0 to 5.0 | 1.0 |
@@ -86,6 +87,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `god_anger` | How fast a big god grows angry when its needs go unmet. 0 means it never has a tantrum. | multiplier | 0.0 to 5.0 | 1.0 |
 | `expect_wealth` | How much wealth it takes before people expect more. Higher keeps them content for longer. | multiplier | 0.2 to 5.0 | 1.0 |
 | `comfort_mood` | How much comfort above or below what people expect moves their mood. 0 turns it off. | multiplier | 0.0 to 3.0 | 1.0 |
+| `lasting_injuries` | How often a bad enough wound costs a finger, a hand, an eye or a foot for good. 0 turns that off. | multiplier | 0.0 to 3.0 | 1.0 |
 
 ## sim/brain.gd
 
@@ -291,7 +293,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `wounds` | Their wounds. Each has part, kind, size, worst, bleeding, care and bad; see Body. | see Body | any number | accidents, attacks, treatment, healing. |
 | `scars` | What old wounds have cost for good, body part -> loss. | share | 0 to 0.5 for each part | large wounds healing badly. |
 | `illness` | The illness they have: kind, sick (how far it has gone), fight (how far they have fought it off) and care (how well they were looked after). | share | one, or empty; 0 to 1 each | catching it, Body, treatment. |
-| `immune_until` | Day until which they can't catch flu again. | days | 0 upward | getting over it. |
+| `immune_until` | Day until which they can't catch flu again. | days | 0 upward | getting over the flu. |
 | `more` | What the systems in Data.SYSTEMS keep about this person, system -> plain data. | see each system | any | those systems. |
 | `skills` | What they are good at, key -> "level" and the day it was last "used". | levels, days | level 0 to 20; empty for creatures | Skills.give(), work, time. |
 | `passions` | Skills they learn twice as fast. | skill keys | 1 or 2 of them | Skills.give(). |
@@ -517,6 +519,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `PLAIN_CARE` | How well a wound can be treated with bare hands and clean water. | share | share | Fixed |
 | `SKILL_CARE` | How much better each level of medicine makes it. | share | share | Fixed |
 | `HERBS` | How much better herbs make it, once the village has studied them. | share | share | Fixed |
+| `STEADY` | How much better a butcher makes it. | share | share | Fixed |
 | `BANDAGE_CARE` | How well a wound is treated with a bandage. | share | share | Fixed |
 | `ALONE` | How well people treat themselves, beside being treated by someone else. | multiplier | multiplier | Fixed |
 | `SCARS` | Size a wound must have reached to leave a scar. | share | share | Fixed |
@@ -524,6 +527,9 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SHOWS` | How far an illness must have gone to show. | share | share | Fixed |
 | `BED_SICK` | How far an illness must have gone to put someone in bed. | share | share | Fixed |
 | `CATCHES` | How near someone must be to catch an illness. | tiles | tiles | Fixed |
+| `DAMP` | Warmth below which the cold may settle in the lungs. | need points | need points | Fixed |
+| `HERB_CARE` | How much better herbs make the care of an illness. | share | share | Fixed |
+| `APART` | How much farther someone ill goes for a bed apart from the others. | tiles | tiles | Fixed |
 | `TREAT_TIME` | Seconds it takes to treat someone. | seconds | seconds | Fixed |
 
 ## sim/systems/comfort.gd
@@ -654,6 +660,25 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `OLD` | Age from which old age may kill. | years | years | Fixed |
 | `OLD_AGE` | Chance of dying in one season at 75, rising with the square of the years past OLD. | share | share | Fixed |
 
+## sim/systems/feuds.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `BLOOD` | Opinion below which bad blood may become a feud. | opinion points | opinion points | Fixed |
+| `STARTS` | Chance that it does, on any one day. | share | share | Fixed |
+| `WRONGS` | Wrongs that may start one at once, keys of the ties: hidden food, the last meal taken, a blow, a parting. A theft or a blow is enough between people who aren't friends. |  |  | Fixed |
+| `SPARK` | Chance that one of them does, if it leaves them disliking each other. | share | share | Fixed |
+| `MOST` | Most feuds at once. | feuds | feuds | Fixed |
+| `LOVED` | Opinion below which killing someone's dear one doesn't matter to them. | opinion points | opinion points | Fixed |
+| `CLASH` | Chance in a day that the two sides clash, and that a clash comes to blows. | share | share | Fixed |
+| `BLOWS` | See CLASH. | share | share | Fixed |
+| `NEAR` | How near they must be for it. | tiles | tiles | Fixed |
+| `LEADER` | Chance in a day that a leader who takes no side ends it, and what each level of speech adds. | share | share | Fixed |
+| `SPEECH` | See LEADER. | share | share | Fixed |
+| `TOGETHER` | Chance that getting through a danger or a death together ends it. | share | share | Fixed |
+| `TRUCE` | Opinion the two sides have of each other at least, once it is over. | opinion points | opinion points | Fixed |
+| `CLOSE` | Kin who join in. |  |  | Fixed |
+
 ## sim/systems/giant.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -730,6 +755,17 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `RATS_EAT` | Share of the food above RAT_DAYS that rats eat each day, half as much on a shelf or below ground. | share | share | Fixed |
 | `LONG_WINTER` | How much colder a long winter is. | degrees C | degrees C | Fixed |
 
+## sim/systems/losses.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `AT_ONCE` | Chance that a wound large enough costs the part at once. | share | share | Fixed |
+| `ROTS` | Chance that a wound gone bad costs a finger, or a foot, in a day. | share a day | share a day | Fixed |
+| `ROT_SIZE` | Smallest wound that can cost a part by going bad. | share | share | Fixed |
+| `USED` | What a year of practice leaves of the penalty. | multiplier | multiplier | Fixed |
+| `AIDED` | What a hook or wooden foot leaves of it. | multiplier | multiplier | Fixed |
+| `GRIEF` | How long it weighs on them. | days | days | Fixed |
+
 ## sim/systems/migrants.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -777,6 +813,49 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `EDGE` | How near the edge of the map the god must get to see over it. | tiles | tiles | Fixed |
 | `SHOWN` | Trust won by showing the god what it wants to see. | share | share | Fixed |
 | `ADULT` | Age from which someone can be sent away alone. | years | years | Fixed |
+
+## sim/systems/nerve.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `COVER` | Chance to hit someone behind cover, from farther than arm's reach. | multiplier | multiplier | Fixed |
+| `HEIGHT` | Chance to hit from beside a watchtower. | multiplier | multiplier | Fixed |
+| `DARK` | Chance to hit someone in the dark. | multiplier | multiplier | Fixed |
+| `LIGHT` | How far the light of a fire reaches. | tiles | tiles | Fixed |
+| `CLOSE` | Distance beyond which cover counts. | tiles | tiles | Fixed |
+| `SEES` | How far off someone sees a friend fall. | tiles | tiles | Fixed |
+| `SHAKES` | Chance to run when someone falls near, and what each level of fighting takes off it. | share | share | Fixed |
+| `STEADY` | See SHAKES. | share | share | Fixed |
+| `TRUSTED` | Opinion that makes someone worth standing by. | opinion points | opinion points | Fixed |
+| `BESIDE` | How near they must stand. | tiles | tiles | Fixed |
+| `RUNS` | How long someone runs. | days | days | Fixed |
+
+## sim/systems/prisoners.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `ADULT` | Age from which someone can be held, or guard them. | years. Never lower it | years. Never lower it | Fixed |
+| `LIVES` | Chance that a raider who goes down lives long enough to be found. | share | share | Fixed |
+| `BLEEDS` | How long they last on the ground. | days | days | Fixed |
+| `LOOSE` | How long someone without a cell waits before they walk off. | days | days | Fixed |
+| `BIND` | How long binding their wounds takes. | seconds | seconds | Fixed |
+| `HUNGER` | Hunger in a day. | share of a full belly | share of a full belly | Fixed |
+| `HUNGRY` | Hunger below which someone brings food. | share | share | Fixed |
+| `STARVES` | Health lost in a day without food, and won back in a day with it. | share | share | Fixed |
+| `MENDS` | See STARVES. | share | share | Fixed |
+| `CARED` | What a day of being fed adds to care, and a day without takes off. | share | share | Fixed |
+| `NEGLECT` | See CARED. | share | share | Fixed |
+| `TALK` | How far one talk wins them over, and what each level of speech adds. | share | share | Fixed |
+| `SPEECH` | See TALK. | share | share | Fixed |
+| `ESCAPES` | Chance in a day that someone badly treated, or put to work, gets away. | share | share | Fixed |
+| `ANSWER` | Days until their people answer. | days | days | Fixed |
+| `RANSOM` | What a ransom is worth. | value points; one piece of wood is worth 1 | value points; one piece of wood is worth 1 | Fixed |
+| `HATES` | Relation below which their people pay nothing. | relation points | relation points | Fixed |
+| `THEIRS` | What each choice does to how their people see the village. | relation points | relation points | Fixed |
+| `TOIL` | What a day of work does to it. | relation points | relation points | Fixed |
+| `RULE` | What each choice does to the village's rule. | rule points | rule points | Fixed |
+| `KIND` | Traits of those who mind seeing someone made to work, or go hungry. |  |  | Fixed |
+| `JOBS` | Work they can be put to. |  |  | Fixed |
 
 ## sim/systems/raids.gd
 
@@ -847,6 +926,27 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `PRACTICE` | What one blow teaches, as if it were this much work. | seconds | seconds | Fixed |
 | `SHOCK` | Health lost at once to a blow, beside what bleeding costs later. | share of the wound's size | share of the wound's size | Fixed |
 
+## sim/systems/strain.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `LOW` | Mood below which someone starts to break. | mood points | mood points | Fixed |
+| `BETTER` | Mood above which it passes by itself. | mood points | mood points | Fixed |
+| `WARNING` | How long it shows before it comes. | days | days | Fixed |
+| `LASTS` | How long a breakdown lasts. | days | days | Fixed |
+| `REST` | How long after one the next can start. | days | days | Fixed |
+| `NEEDS` | What the needs that move a mood are called when they are what's wrong. |  |  | Fixed |
+| `FORMS` | Which form a trait leads to. |  |  | Fixed |
+| `FRIEND` | Opinion a friend needs to come and talk. | opinion points | opinion points | Fixed |
+| `NEAR` | How far a friend comes. | tiles | tiles | Fixed |
+| `TALK` | How long the talk takes. | seconds | seconds | Fixed |
+| `HELPS` | Chance that a talk helps, and what each level of speech adds. | share | share | Fixed |
+| `SPEECH` | See HELPS. | share | share | Fixed |
+| `AGAIN` | How long a friend waits after a talk that didn't help. | days | days | Fixed |
+| `LIFT` | What a talk that helps does to their mood. | mood points | mood points | Fixed |
+| `BINGE` | Meals someone eats while breaking down. | pieces | pieces | Fixed |
+| `BLOW` | Size of the bruise from a blow in a brawl. | share | share | Fixed |
+
 ## sim/systems/strength.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -894,6 +994,21 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `ROBBED` | Share of the goods that robbers take. | share | share | Fixed |
 | `TOOLS` | How much faster someone with old-world tools works. | share | share | Fixed |
 | `PRACTICE` | How much a lesson in bargaining each trade is. | seconds of practice | seconds of practice | Fixed |
+
+## sim/systems/trials.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `MOST` | Most traits one person has. | traits | traits | Fixed |
+| `GIFTS` | The three. |  |  | Fixed |
+| `BORN` | Chance that someone is born with one of the three. | share | share | Fixed |
+| `STARVED` | Days of hunger that make a survivor. | days | days | Fixed |
+| `DARK` | Dark acts that make a butcher. | acts | acts | Fixed |
+| `HOLLOW` | Chance that a loss leaves someone hollow, and what each friend takes off it. | share | share | Fixed |
+| `FRIENDS` | See HOLLOW. | share | share | Fixed |
+| `FOND` | Opinion that makes a friend here. | opinion points | opinion points | Fixed |
+| `BORED` | Days of the same work that bore a quick study. | days | days | Fixed |
+| `DOUBTS` | Devotion below which someone distrusts the godtouched. | share | share | Fixed |
 
 ## sim/systems/vows.gd
 

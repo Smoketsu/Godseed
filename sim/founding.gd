@@ -23,6 +23,9 @@ static func make(sim: Sim, count: int) -> Array:
 	var pasts := shuffled(stream, words.pasts) # one each
 	var cloths := shuffled(stream, words.cloths) # clothes, all different so people can be told apart
 	var dealt := deal_traits(stream, 8) # founders' traits
+	for key in Trials.GIFTS: # each game has about one of each
+		if sim.rng("trials").randf() < Trials.BORN * 2.0:
+			dealt[Trials.GIFTS.find(key) * 2 + sim.rng("trials").randi() % 2][1] = key
 	var out: Array = [] # the people
 	for k in count:
 		var past: Dictionary = pasts[k % 8] # what they did before
@@ -87,7 +90,7 @@ static func deal_traits(stream: RandomNumberGenerator, count: int) -> Array:
 		out = []
 		var deck: Array = [] # every trait, as often as it may appear
 		for k in TRAIT_LIMIT:
-			deck.append_array(Data.traits.keys())
+			deck.append_array(Data.traits.keys().filter(func(key: String) -> bool: return not Data.traits[key].has("kind")))
 		deck = shuffled(stream, deck)
 		for k in count:
 			var hand := deck.slice(k * TRAITS, (k + 1) * TRAITS) # one person's traits
@@ -135,6 +138,7 @@ static func newcomer(sim: Sim, taken: Array = []) -> Person:
 	p.lines = past.lines.duplicate()
 	p.urgent = past.urgent.duplicate()
 	p.traits = deal_traits(stream, 1)[0]
+	Trials.born(sim, p.traits)
 	for key in p.traits:
 		p.lines.append_array(Data.traits[key].lines)
 		p.trait_at[key] = sim.tick + sim.ticks(0.9)
@@ -148,7 +152,7 @@ static func child(sim: Sim, a: Person, b: Person) -> Person:
 	var stream := sim.rng("traits") # random numbers for making people
 	var p := newcomer(sim) # someone new, to be made younger
 	var other: String = p.traits[0] # a trait of their own
-	var family: Array = (a.traits + b.traits).filter(func(key: String) -> bool: return key != other and not CLASHES.any(func(pair: Array) -> bool: return key in pair and other in pair)) # traits they could take after
+	var family: Array = (a.traits + b.traits).filter(func(key: String) -> bool: return key != other and Data.traits[key].get("kind", "") != "event" and not CLASHES.any(func(pair: Array) -> bool: return key in pair and other in pair)) # traits they could take after
 	p.traits = [other] + ([family[stream.randi() % family.size()]] if not family.is_empty() else [])
 	p.trait_at = {}
 	for key in p.traits:

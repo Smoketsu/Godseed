@@ -57,7 +57,7 @@ static func strike(sim: Sim, p: Person, q: Person) -> bool:
 	if p.gear.has("weapon"):
 		Craft.wear(sim, p, "weapon", arm.get("wears", 0.0))
 	Skills.practise(sim, p, "fighting", PRACTICE)
-	if stream.randf() > arm.hit * (0.8 + Skills.level(p, "fighting") * 0.03) * Rooms.hits(sim, p):
+	if stream.randf() > arm.hit * (0.8 + Skills.level(p, "fighting") * 0.03) * Losses.left(p, "aim") * Nerve.aim(sim, p, q) * Rooms.hits(sim, p):
 		return false
 	var down := hit(sim, q, arm.harm * might * stream.randf_range(0.6, 1.4), arm.wound, "") # whether that killed a creature
 	if p is Creature and not q is Creature and not q.wounds.is_empty():
@@ -91,8 +91,13 @@ static func hit(sim: Sim, q: Person, size: float, wound: String, cause: String) 
 
 ## Creature `c` dies and leaves what it had.
 static func fell(sim: Sim, c: Creature) -> void:
+	if c.more.has("prisoner"):
+		Prisoners.die(sim, c, "their wounds")
+		return
 	Raids.beaten(sim, c, true)
 	sim._doer.stop(sim, c)
+	if Prisoners.down(sim, c):
+		return
 	sim.creatures.erase(c.id)
 	var drops: Dictionary = Data.creatures[c.kind].get("drops", {}) # item kind -> pieces
 	for kind in drops:
@@ -156,7 +161,7 @@ static func chase(sim: Sim, p: Person, q: Person) -> int:
 static func do_fight(sim: Sim, p: Person, step: Array) -> int:
 	var q := sim.being(step[1]) # who
 	p.task.work += Doer.TICK
-	if q == null or not q.here() or q.fallen or p.task.work > CHASE or (q is Creature and q.more.has("leaving") and not p.drafted):
+	if q == null or not q.here() or q.fallen or p.task.work > CHASE or (q is Creature and (q.more.has("prisoner") or (q.more.has("leaving") and not p.drafted))):
 		return Doer.DONE
 	return chase(sim, p, q)
 

@@ -65,6 +65,16 @@ When someone has gone without something for two days and only you can arrange it
 
 A closed room takes its type from the furniture in it: a bed makes a bedroom (three or more, a barracks), a table a dining room, a stove a kitchen, a workbench a workshop, a desk a study, and shelves a storeroom. Fires, stoves and shelves can stand in any room; furniture for two types makes a mixed room, which works as before rooms had types. Point at a room to see what it is, or open the Rooms page of the Village window (V). The types are in `data/more/rooms.json`, where new furniture or a new type needs no code, and the rules in `sim/systems/rooms.gd`.
 
+## People under strain
+
+- **Lasting injuries.** A bad wound can cost a finger, hand, eye or foot. A workbench makes a hook or a wooden foot. Turn them off with `lasting_injuries` in the tuning panel (F1). Rules: `sim/systems/losses.gd`.
+- **Illness.** The flu, wound fever, lung rot and husk sickness each start and end their own way. Rules: `sim/systems/body.gd`.
+- **Breakdowns.** A warning tells you a day before someone breaks down, and why. A friend, Calm or a better day can stop it. Rules: `sim/systems/strain.gd`.
+- **Fights.** Cover, a watchtower, daylight and a trusted friend all help. Rules: `sim/systems/nerve.gd`.
+- **Feuds.** Families join them and children inherit them. The Ties tab says why. Rules: `sim/systems/feuds.gd`.
+- **Traits from life.** Rules: `sim/systems/trials.gd`.
+- **Prisoners.** Orders (O), **Prison**, then click a closed room with a bed. Raiders who go down are locked in there. Click one to choose what becomes of them. Rules: `sim/systems/prisoners.gd`.
+
 ## The world map
 
 The World map page of the Village window (V) shows the country around the village: four settlements, five places to send a party, and the lands between them. Each game makes its own from its seed. Click a place to see what is there and how long the way is, and to trade, send food or send a party. People and raiders on the road are drawn on it. Traders, newcomers and people coming home sometimes tell of a new place. It is a rumour until a party has been there, and is gone once it has been searched one to three times. The parts new places are made from are in `data/more/country.json` too. How slow each land is, how it is drawn and which lands a place prefers are in `data/more/country.json`; the lands themselves are in `data/biomes.json`. The rules are in `sim/systems/country.gd`.

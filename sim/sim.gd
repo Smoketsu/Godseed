@@ -662,7 +662,7 @@ func story(p: Person, count: int = 8) -> Array:
 func _update_person(p: Person) -> void:
 	var days := 1.0 / day_ticks() # share of a day in one tick
 	var asleep: bool = p.task.get("job", "") == "sleep" and p.task.at > 0 # already lying down
-	p.hunger = maxf(0.0, p.hunger - tune.hunger_per_day * days * (0.6 if asleep else 1.0))
+	p.hunger = maxf(0.0, p.hunger - tune.hunger_per_day * days * (0.6 if asleep else 1.0) * Trials.share(p, "hunger"))
 	p.company = maxf(0.0, p.company - (0.0 if asleep else tune.company_per_day * days))
 	if not asleep:
 		p.rest = maxf(0.0, p.rest - tune.rest_per_day * days)
@@ -702,17 +702,14 @@ func _update_body(p: Person, asleep: bool) -> void:
 	harm += Body.harm(self, p, days)
 	p.condition = minf(1.0, p.condition - harm * days if harm > 0.0 else p.condition + 0.3 * days)
 	if p.condition <= 0.0:
-		_die(p, "hunger" if p.hunger <= 0.0 else ("cold" if p.warmth <= 0.0 else ("a wound that went bad" if p.wounds.any(func(w: Dictionary) -> bool: return w.bad) else "flu" if p.illness.get("sick", 0.0) > 0.7 else "their wounds")))
+		_die(p, "hunger" if p.hunger <= 0.0 else ("cold" if p.warmth <= 0.0 else ("a wound that went bad" if p.wounds.any(func(w: Dictionary) -> bool: return w.bad) else Body.ailment(p) if p.illness.get("sick", 0.0) > 0.7 else "their wounds")))
 		return
 	Body.stand_or_fall(self, p)
 	Ties.fade(self, p)
 	p.memories = p.memories.filter(func(m: Dictionary) -> bool: return m.until > tick)
 	var aim := mood_parts(p).reduce(func(sum: float, part: Array) -> float: return sum + part[1], 50.0) as float # mood they are heading for
 	p.mood = clampf(lerpf(p.mood, clampf(aim, 0.0, 100.0), minf(1.0, tune.mood_speed * days)), 0.0, 100.0)
-	if p.mood < 12.0 and tick > p.break_until + ticks(1.0):
-		p.break_until = tick + ticks(0.15)
-		note("break", p)
-		_doer.stop(self, p)
+	Strain.watch(self, p)
 	var job: String = p.task.get("job", "") # what they are doing now
 	if job != "" and not p.task.get("ordered", false) and job not in ["eat", "sleep", "warm", "down", "heal", "gear"]:
 		if (p.hunger < 0.15 and _brain.food_for(self, p) != null) or (p.warmth < 0.2 and felt < tune.comfort_temp) or p.rest < 0.05:
@@ -763,7 +760,8 @@ func _die(p: Person, cause: String) -> void:
 	var closest: Person = null # who they leave behind
 	for q in living():
 		var fondness: int = q.opinion.get(p.id, 0) # how much this person will miss them
-		q.remember("grief%d" % p.id, "%s died" % p.name, -12.0 - minf(12.0, fondness * 0.3), tick + ticks(2.5))
+		if Trials.share(q, "grief") > 0.0:
+			q.remember("grief%d" % p.id, "%s died" % p.name, -12.0 - minf(12.0, fondness * 0.3), tick + ticks(2.5 * Trials.share(q, "grief")))
 		if closest == null or fondness > closest.opinion.get(p.id, 0):
 			closest = q
 	var event := note("death", p, closest, cause) # the obituary

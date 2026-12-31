@@ -62,7 +62,7 @@ var wounds: Array = []
 var scars: Dictionary = {}
 ## The illness they have: kind, sick (how far it has gone), fight (how far they have fought it off) and care (how well they were looked after). Unit: share. Range: one, or empty; 0 to 1 each. Changed by: catching it, Body, treatment.
 var illness: Dictionary = {}
-## Day until which they can't catch flu again. Unit: days. Range: 0 upward. Changed by: getting over it.
+## Day until which they can't catch flu again. Unit: days. Range: 0 upward. Changed by: getting over the flu.
 var immune_until: int = 0
 ## What the systems in Data.SYSTEMS keep about this person, system -> plain data. Unit: see each system. Range: any. Changed by: those systems.
 var more: Dictionary = {}
