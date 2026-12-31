@@ -1033,13 +1033,13 @@ func test_a_warning_opens_its_page() -> void:
 	root.add_child(world)
 	root.add_child(hud)
 	world.show_game(flat(2))
-	world.sim.state.factions.trader = Data.more.factions.own.factions.keys()[0]
+	world.sim.state.trade.trader = "sealed"
 	var asked: Array = [] # pages asked for
 	hud.page_asked.connect(func(page: String) -> void: asked.append(page))
 	hud._show_lessons()
 	for button: Button in hud._lessons.find_children("*", "Button", true, false):
 		button.pressed.emit()
-	check(asked == ["factions"], "the trader's warning opened %s" % [asked])
+	check(asked == ["trade"], "the trader's warning opened %s" % [asked])
 	hud.free()
 	world.free()
 

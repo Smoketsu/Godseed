@@ -12,7 +12,12 @@
    "meat": 2,
    "bandage": 6,
    "spear": 12,
-   "coat": 20
+   "coat": 20,
+   "bow": 14,
+   "forged_spear": 24,
+   "honey": 4,
+   "tools": 18,
+   "carving": 9
   },
   "factions": {
    "oath": {
@@ -20,75 +25,28 @@
     "text": "They swore that no god would rise again. They think worse of you each season, and worse still once it has hatched.",
     "start": -35,
     "drift": -2,
-    "drift_god": -6,
-    "sells": {
-     "stone": 30,
-     "scrap": 8,
-     "spear": 2
-    },
-    "buys": [
-     "wood",
-     "meal",
-     "turnip"
-    ]
+    "drift_god": -6
    },
    "husbandry": {
     "name": "the Husbandry",
     "text": "They keep gods as other people keep cattle, and trade with anyone who has something to sell.",
     "start": 10,
     "drift": 0,
-    "drift_god": 1,
-    "sells": {
-     "meal": 12,
-     "hide": 6,
-     "meat": 12,
-     "turnip": 40,
-     "wood": 40
-    },
-    "buys": [
-     "scrap",
-     "stone",
-     "berries",
-     "cloth"
-    ]
+    "drift_god": 1
    },
    "sealed": {
     "name": "the Sealed",
     "text": "They want the old machines back, and no more worship. They respect people who study.",
     "start": 0,
     "drift": 0,
-    "drift_god": -1,
-    "sells": {
-     "scrap": 12,
-     "bandage": 5,
-     "cloth": 8,
-     "stone": 40
-    },
-    "buys": [
-     "wood",
-     "meal",
-     "turnip",
-     "berries"
-    ]
+    "drift_god": -1
    },
    "lambent": {
     "name": "the Lambent",
     "text": "Their own god won its war. They are kind to those who take people in, and curious about yours.",
     "start": 15,
     "drift": 0,
-    "drift_god": 2,
-    "sells": {
-     "cloth": 8,
-     "berries": 40,
-     "meal": 12,
-     "coat": 1
-    },
-    "buys": [
-     "wood",
-     "stone",
-     "scrap",
-     "turnip"
-    ]
+    "drift_god": 2
    }
   },
   "acts": {
@@ -117,18 +75,6 @@
   }
  },
  "events": {
-  "trader": {
-   "text": "A trader came from {what}, and put down a heavy pack.",
-   "notable": true
-  },
-  "trader_gone": {
-   "text": "The trader from {what} packed up and left.",
-   "notable": false
-  },
-  "traded": {
-   "text": "The village traded {what}.",
-   "notable": true
-  },
   "gift_sent": {
    "text": "The village sent food to {what}.",
    "notable": true
@@ -140,18 +86,6 @@
   "not_enemies": {
    "text": "Word came that {what} would leave this place alone, for now.",
    "notable": true
-  }
- },
- "tuning": {
-  "trader_rate": {
-   "group": "The village",
-   "value": 0.9,
-   "min": 0,
-   "max": 1,
-   "step": 0.05,
-   "unit": "chance per season",
-   "meaning": "Chance that a trader visits in a season, if any faction is friendly enough to send one.",
-   "changed_by": "Tuning panel only"
   }
  }
 }
