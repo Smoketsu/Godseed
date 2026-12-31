@@ -8,8 +8,10 @@ const AREA := "Beyond"
 ## Width of each half of the bargain. Unit: pixels.
 const HALF := 316
 
-## Who the player is dealing with. Unit: none. Range: a faction, "trader" for the one who is here, or "" until the player chooses. Changed by: the player, and a trader who leaves.
-static var _with: String = ""
+## Who the player is dealing with. Unit: none. Range: a faction, or "trader" for the one who is here. Changed by: the player, and a trader who comes or leaves.
+static var _with: String = "husbandry"
+## Day on which the last trader the player was shown leaves, so that each new one is shown first, once. Unit: days. Range: 0 upward. Changed by: a new trader.
+static var _shown: int = 0
 ## What the player means to buy, item -> pieces. Unit: pieces. Range: 1 to what they have. Changed by: the player.
 static var _buy: Dictionary = {}
 ## What the player means to pay with, item -> pieces. Unit: pieces. Range: 1 to what is spare. Changed by: the player.
@@ -27,13 +29,14 @@ static func status(sim: Sim) -> Array:
 static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	var mine: Dictionary = sim.state.trade # shorthand
 	if _with == "trader" and mine.trader == "":
-		_with = ""
+		_with = "husbandry"
 		_buy = {}
 		_sell = {}
-	var who := _with if _with else ("trader" if mine.trader else "husbandry") # a trader who is here comes first
-	var again := func() -> void: # draws the page again after a choice, and keeps to whoever it was about
-		if _with == "":
-			_with = who
+	if mine.trader and mine.until != _shown and _buy.is_empty():
+		_with = "trader"
+		_sell = {}
+		_shown = mine.until
+	var again := func() -> void: # draws the page again after a choice
 		Look.clear(box)
 		fill(box, sim, send)
 	var pick := func(other: String) -> void: # deals with someone else
@@ -46,11 +49,11 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	var tabs := HFlowContainer.new() # who to deal with
 	box.add_child(tabs)
 	if mine.trader:
-		Look.choice(tabs, "Trader who is here", who == "trader", pick.bind("trader"), "Leaves at the end of %s" % Sim.date(mine.until - 1).to_lower())
+		Look.choice(tabs, "Trader who is here", _with == "trader", pick.bind("trader"), "Leaves at the end of %s" % Sim.date(mine.until - 1).to_lower())
 	for key in Trade.list():
-		Look.choice(tabs, "%s, %d days" % [_big(Trade.list()[key].name), Trade.list()[key].days], who == key, pick.bind(key), "There and back")
-	var visit := who == "trader" # whether the trader came to us
-	var with: String = mine.trader if visit else who # their faction
+		Look.choice(tabs, "%s, %d days" % [_big(Trade.list()[key].name), Trade.list()[key].days], _with == key, pick.bind(key), "There and back")
+	var visit := _with == "trader" # whether the trader came to us
+	var with: String = mine.trader if visit else _with # their faction
 	_who(box, sim, send, with)
 	_people = _people.filter(func(id: int) -> bool: return sim.people.has(id) and Expeditions.fit(sim, sim.people[id]))
 	if not visit:
@@ -65,7 +68,6 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	var refusal := Trade.refusal(sim, with, _buy, _sell, _people, visit) # why nothing comes of it
 	Look.button(sum, "Trade" if visit else "Send the caravan", func() -> void:
 		send.call({"do": "trade", "buy": _buy.duplicate(), "sell": _sell.duplicate()} if visit else {"do": "caravan", "faction": with, "people": _people.duplicate(), "buy": _buy.duplicate(), "sell": _sell.duplicate()})
-		_with = ""
 		_buy = {}
 		_sell = {}
 		again.call()).disabled = refusal != ""

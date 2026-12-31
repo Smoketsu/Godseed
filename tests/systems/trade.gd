@@ -140,4 +140,8 @@ func test_the_page_strikes_a_bargain(t: SceneTree) -> void:
 	t.check(given.size() == 1 and given[0].faction == "sealed" and Trade.refusal(sim, "sealed", given[0].buy, given[0].sell, given[0].people, false) == "", "the page gave %s" % [given])
 	sim.command(given[0])
 	t.check(page.status(sim) == ["Caravan away", false], "the caravan didn't leave")
+	Trade.visit(sim, "lambent")
+	Look.clear(box)
+	page.fill(box, sim, func(_order: Dictionary) -> void: pass)
+	t.check(page._with == "trader", "a new trader isn't shown first")
 	box.queue_free()

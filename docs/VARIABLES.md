@@ -1155,7 +1155,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group of the page's button in the list of pages. |  |  | Fixed |
 | `HALF` | Width of each half of the bargain. | pixels | pixels | Fixed |
-| `_with` | Who the player is dealing with. | none | a faction, "trader" for the one who is here, or "" until the player chooses | the player, and a trader who leaves. |
+| `_with` | Who the player is dealing with. | none | a faction, or "trader" for the one who is here | the player, and a trader who comes or leaves. |
+| `_shown` | Day on which the last trader the player was shown leaves, so that each new one is shown first, once. | days | 0 upward | a new trader. |
 | `_buy` | What the player means to buy, item -> pieces. | pieces | 1 to what they have | the player. |
 | `_sell` | What the player means to pay with, item -> pieces. | pieces | 1 to what is spare | the player. |
 | `_people` | IDs of the people chosen for a caravan. | person ID | any number; one to three can go | the player. |
