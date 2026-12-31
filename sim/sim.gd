@@ -23,6 +23,8 @@ const ROUTINE_EVENTS := 1500
 const TALK := 400
 ## Food for each mouth that a village should have by winter: the season itself, and two days of spring before anything ripens. Unit: days.
 const WINTER_FOOD := 7.0
+## Wood for fewer days than this is an emergency: a warning shows, and people chop marked trees before other work. Unit: days.
+const LOW_WOOD := 2.0
 ## Most living people the player can pin. Unit: people.
 const MAX_PINS := 3
 ## How much founders like each other after walking here together. Unit: opinion points.
@@ -1244,9 +1246,9 @@ func alerts() -> Array[String]:
 	var in_reach := reachable(WorldMap.Mark.CHOP) # those someone can get to
 	if in_reach.size() < marked:
 		out.append("Nobody can get to %d of the marked trees. Mark others" % (marked - in_reach.size()))
-	var burning := fires().size() * tune.fuel_per_day * Workplaces.burns(self) as float # wood the fires eat in a day
+	var burning := fuel_a_day() # wood the fires eat in a day
 	var wood_days := (stock("wood") + in_reach.size() * Doer.TREE_WOOD) / maxf(burning, 1.0) # how long the wood lasts, with the marked trees in reach
-	if burning > 0.0 and wood_days < (WINTER_WOOD if season() == 2 else 2.0):
+	if burning > 0.0 and wood_days < (WINTER_WOOD if season() == 2 else LOW_WOOD):
 		out.append("Winter is coming and there is wood for %d days. Mark trees to chop" % int(wood_days) if season() == 2 else "Less than two days of wood left. Mark trees to chop")
 	var fields := map.zone_cells(WorldMap.Zone.FIELD) # field tiles
 	if season() == 0 and not fields.is_empty() and fields.keys().reduce(func(sum: float, i: int) -> float: return sum + map.tired.get(i, 0.0), 0.0) > fields.size() * 0.3:
@@ -1254,6 +1256,11 @@ func alerts() -> Array[String]:
 	if season() == 2 and map.all_rooms().keys().all(func(r: int) -> bool: return WorldMap.cell_of(r).z != 0):
 		out.append("Winter is coming and there is no closed room")
 	return out
+
+
+## Wood that the burning fires eat in a day. Unit: pieces.
+func fuel_a_day() -> float:
+	return fires().size() * tune.fuel_per_day * Workplaces.burns(self)
 
 
 ## Tiles marked `mark` that people can get to from the egg.

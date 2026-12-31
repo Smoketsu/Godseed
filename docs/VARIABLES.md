@@ -370,6 +370,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `ROUTINE_EVENTS` | Most routine events kept. Chronicle events are never dropped. | events | events | Fixed |
 | `TALK` | Fewest of the newest spoken lines kept for the Chronicle. | lines | lines | Fixed |
 | `WINTER_FOOD` | Food for each mouth that a village should have by winter: the season itself, and two days of spring before anything ripens. | days | days | Fixed |
+| `LOW_WOOD` | Wood for fewer days than this is an emergency: a warning shows, and people chop marked trees before other work. | days | days | Fixed |
 | `MAX_PINS` | Most living people the player can pin. | people | people | Fixed |
 | `FELLOW_OPINION` | How much founders like each other after walking here together. | opinion points | opinion points | Fixed |
 | `KIN_OPINION` | How much family like each other at the start. | opinion points | opinion points | Fixed |

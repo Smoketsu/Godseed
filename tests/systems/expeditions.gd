@@ -12,7 +12,7 @@ func play(sim: Sim, _bot: Bot) -> void:
 			if Expeditions.chooser(sim, option) and Expeditions.chance(sim, option) >= 0.6:
 				best = k
 		sim.command({"do": "choose", "option": best})
-	if trip.is_empty() and sim.day > Sim.DAYS_PER_SEASON and sim.season() != 3 and sim.day % Sim.DAYS_PER_SEASON == 1 and Government.food_days(sim) > 5.0:
+	if trip.is_empty() and sim.day > Sim.DAYS_PER_SEASON and sim.season() != 3 and sim.day % Sim.DAYS_PER_SEASON == 1 and Government.food_days(sim) > 12.0:
 		var able := sim.living().filter(func(p: Person) -> bool: return Expeditions.fit(sim, p)) # who could go
 		var places := Expeditions.places(sim).keys() # where to
 		if able.size() >= 5:

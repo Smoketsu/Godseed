@@ -89,7 +89,12 @@ func begin(sim: Sim, p: Person, plan: Dictionary) -> void:
 
 
 ## The first job `p` can do in `sim`, by priority level and then in the order of data/jobs.json.
+## When there is hardly wood for the fires, or for one if they are all out, everyone who chops at all does that first, or farming would keep them busy until they froze.
 func _work(sim: Sim, p: Person) -> Dictionary:
+	if p.priorities.get("chop", 0) > 0 and sim.stock("wood") < maxf(sim.fuel_a_day(), sim.tune.fuel_per_day) * Sim.LOW_WOOD and false not in Systems.ask("can_work", [sim, p, "chop"]):
+		var fell := _job_chop(sim, p) # a marked tree
+		if not fell.is_empty():
+			return fell
 	for level in LEVELS:
 		for job in Data.jobs:
 			if p.priorities.get(job, 0) == level and false not in Systems.ask("can_work", [sim, p, job]):

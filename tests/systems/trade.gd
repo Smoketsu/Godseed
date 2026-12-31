@@ -5,10 +5,10 @@ extends RefCounted
 ## The scripted player spends part of what is spare on tools, scrap, cloth and meals, with any trader who comes and with a caravan of two each season. `sim` is the game and `_bot` the player.
 func play(sim: Sim, _bot: Bot) -> void:
 	var mine: Dictionary = sim.state.trade # shorthand
-	if mine.trader and Government.food_days(sim) > 5.0: # food is what it pays with most
+	if mine.trader and Government.food_days(sim) > 12.0: # food is what it pays with most
 		var buy := _basket(sim, mine.trader, true, [], 40.0) # what to buy
 		sim.command({"do": "trade", "buy": buy[0], "sell": buy[1]})
-	if sim.day % Sim.DAYS_PER_SEASON == 1 and sim.season() < 3 and sim.living().size() >= 8 and Government.food_days(sim) > 5.0 and sim.state.expeditions.trip.is_empty():
+	if sim.day % Sim.DAYS_PER_SEASON == 1 and sim.season() < 3 and sim.living().size() >= 8 and Government.food_days(sim) > 12.0 and sim.state.expeditions.trip.is_empty():
 		var ids := sim.living().filter(func(p: Person) -> bool: return Expeditions.fit(sim, p)).slice(0, 2).map(func(p: Person) -> int: return p.id) # who goes
 		for key in ["sealed", "lambent", "husbandry"]:
 			var buy := _basket(sim, key, false, ids, 80.0) # what to buy
