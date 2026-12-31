@@ -952,6 +952,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `commanded` | The player gave a command to the simulation. |  |  | Fixed |
 | `speed_chosen` | The player chose a speed: 0 to pause, else 1, 3 or 6. |  |  | Fixed |
 | `window_asked` | The player opened window `name`. |  |  | Fixed |
+| `page_asked` | The player clicked a warning. `page` is the page of the Village window about it. |  |  | Fixed |
 | `REFRESH` | Seconds between refreshes of the numbers. | seconds | seconds | Fixed |
 | `STRIP` | Height of the row of colonists. | pixels | pixels | Fixed |
 | `GROUND_GAP` | Space between the row of colonists and what is written about the ground. | pixels | pixels | Fixed |
@@ -1021,6 +1022,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `commanded` | The player gave a command to the simulation. |  |  | Fixed |
 | `asked` | The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note) or "quit". |  |  | Fixed |
 | `toggled` | A window opened or closed. |  |  | Fixed |
+| `AREAS` | Groups of pages in the Village window, in order. Each page in ui/pages names its own. |  |  | Fixed |
 | `world` | World in view. | none | one | set once by Main. |
 | `current` | Name of the open window. | none | "" for none, "work", "village", "chronicle", "tuning", "report", "menu" or "year" | open(), close(). |
 | `replaying` | True while a report is being replayed. | none | true or false | Main. |
@@ -1036,30 +1038,35 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/body.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/craft.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/deeds.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/expeditions.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 | `_place` | Place chosen for the next party. | none | a key of "places" in data/more/expeditions.json | the player. |
 | `_people` | IDs of the people chosen for it. | person ID | any number; two to four can go | the player. |
 
@@ -1068,76 +1075,88 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/families.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/government.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/growing.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/happenings.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/migrants.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/miracles.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/missions.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/research.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/rooms.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
-| `AREA` | Group of pages it belongs to. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/skills.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/squads.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/worship.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |

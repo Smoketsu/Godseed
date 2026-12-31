@@ -3,6 +3,13 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Outside"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "Beyond"
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	return ["Trader here" if sim.state.factions.trader else "", sim.state.factions.trader != ""]
 
 
 ## Fills `box` with the page about `sim`. Deals and gifts go through `send`.

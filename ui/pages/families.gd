@@ -3,6 +3,14 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Families"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "People"
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	var children := sim.residents().filter(func(p: Person) -> bool: return p.age_years < Government.ADULT).size() # how many
+	return ["" if children == 0 else ("1 child" if children == 1 else "%d children" % children), false]
 
 
 ## Fills `box` with the page about `sim`. There is nothing to order here, so `_send` isn't used.

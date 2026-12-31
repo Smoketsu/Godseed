@@ -3,6 +3,16 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Crafting"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "Village"
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	if not sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "workbench" and b.built):
+		return ["No workbench", false]
+	var short := Craft.makeable(sim).filter(func(kind: String) -> bool: return sim.stock(kind) < Craft.keep(sim, kind)).size() # kinds there are too few of
+	return ["%d to make" % short if short else "", false]
 
 
 ## Fills `box` with the page about `sim`. `send` gives an order.

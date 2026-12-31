@@ -3,13 +3,14 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Rooms"
-## Group of pages it belongs to.
+## Group it is listed in. One of Windows.AREAS.
 const AREA := "Village"
 
 
-## A few words about `_sim` for the list of pages, and whether it needs the player: never, for rooms.
-static func status(_sim: Sim) -> Array:
-	return ["", false]
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	var count: int = sim.state.rooms.types.size() # rooms of some type
+	return ["%d room%s" % [count, "" if count == 1 else "s"] if count else "", false]
 
 
 ## Fills `box` with the page about `sim`. There is nothing to choose, so `_send` isn't used.

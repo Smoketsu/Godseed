@@ -3,6 +3,14 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Government"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "Village"
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	var approval: float = sim.state.government.approval # shorthand
+	return ["Approval %d" % roundi(approval), approval < Government.UNREST]
 
 
 ## Fills `box` with the page about `sim`. Changes go through `send`.
