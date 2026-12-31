@@ -9,6 +9,8 @@ const SYSTEMS: Array[String] = ["body", "woods", "craft", "skills", "squads", "r
 static var more: Dictionary = _read_more()
 ## Item kinds, key -> definition. Unit: none. Range: data/items.json. Changed by: editing that file.
 static var items: Dictionary = read("items")
+## Lands a map can be, key -> words, look and how it is made; see the top of sim/map_maker.gd. Unit: none. Range: data/biomes.json. Changed by: editing that file.
+static var biomes: Dictionary = read("biomes")
 ## Kinds of animal and stranger, key -> name, picture, speed and what they leave. Unit: none. Range: data/creatures.json. Changed by: editing that file.
 static var creatures: Dictionary = read("creatures")
 ## Building kinds, key -> definition. Unit: none. Range: data/buildings.json. Changed by: editing that file.

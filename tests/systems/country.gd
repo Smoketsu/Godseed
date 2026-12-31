@@ -5,7 +5,7 @@ extends RefCounted
 func test_every_country_has_room_for_its_places(t: SceneTree) -> void:
 	var lengths := {} # days -> journeys that take so long
 	for seed_value in range(1, 31):
-		var sim := Sim.start(seed_value, 2) # one game
+		var sim := Sim.start(seed_value, 2, Data.biomes.keys()[seed_value % Data.biomes.size()]) # one game, in each land in turn
 		var spots: Dictionary = sim.state.country.spots # where everything is
 		t.check(spots.size() == Trade.list().size() + Expeditions.places().size(), "seed %d: only %d places" % [seed_value, spots.size()])
 		t.check(Country.land(sim, Country.HOME) == sim.map.biome, "seed %d: the village stands in %s" % [seed_value, Country.land(sim, Country.HOME)])

@@ -126,6 +126,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SYSTEMS` | Systems that join the game through Systems, in the order they are called. Each has sim/systems/NAME.gd and data/more/NAME.json. |  |  | Fixed |
 | `more` | The data file of each system, name -> sections. | none | data/more/NAME.json for each of SYSTEMS | editing those files. |
 | `items` | Item kinds, key -> definition. | none | data/items.json | editing that file. |
+| `biomes` | Lands a map can be, key -> words, look and how it is made; see the top of sim/map_maker.gd. | none | data/biomes.json | editing that file. |
 | `creatures` | Kinds of animal and stranger, key -> name, picture, speed and what they leave. | none | data/creatures.json | editing that file. |
 | `buildings` | Building kinds, key -> definition. | none | data/buildings.json | editing that file. |
 | `jobs` | Jobs, key -> name and description, in the order people try them. | none | data/jobs.json | editing that file. |
@@ -247,6 +248,13 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `EGG` | Tile of the egg's top-left corner; the egg covers 2 by 2 tiles. | tiles | tiles | Fixed |
 | `CRATER` | Radius of clear ground around the egg. | tiles | tiles | Fixed |
+| `RIVER` | Half the width of a river. | tiles | tiles | Fixed |
+| `FORDS` | Tiles along a river from one ford to the next, and how long a ford is. A big god needs five tiles. | tiles | tiles | Fixed |
+| `FORD` | See FORDS. | tiles | tiles | Fixed |
+| `BANK` | Width of the bank without rock on each side of a river, so that the fords can be reached. | tiles | tiles | Fixed |
+| `DAMP` | How far from water a dry land always has soil. | tiles | tiles | Fixed |
+| `POOLS` | Noise above which a marsh has a pool. | noise, -1 to 1 | noise, -1 to 1 | Fixed |
+| `STANDING` | Share of city blocks with a building still on them. | share | share | Fixed |
 
 ## sim/person.gd
 
@@ -451,6 +459,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SIDES` | Steps to the four sides. |  |  | Fixed |
 | `RING` | Steps to all eight neighbours, in a ring starting north. |  |  | Fixed |
 | `map_id` | Permanent ID of this map. | none | 0, the only map so far | nothing yet. |
+| `biome` | Kind of land this map is. | none | a key of data/biomes.json; forest in games from before there were others | MapMaker.make(), once. |
 | `terrain` | Kind of ground on each tile. | Terrain value | 0 to 8 | digging, stairs. |
 | `feature` | Plant or ruin on each tile. | Feature value | 0 to 4 | chopping, sowing, harvesting, salvage. |
 | `growth` | Ripeness of the plant on each tile. | share | 0 to 1 | time, soil, season, picking. |
@@ -541,6 +550,20 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `OUTDOORS` | Comfort of a bed or table out of doors. | comfort points | comfort points | Fixed |
 | `ROOMY` | Tiles each piece of furniture needs for a room to feel roomy. | tiles | tiles | Fixed |
 | `SNUG` | Air at which a room is as warm as anyone wants; the loss is even down to freezing. | degrees C | degrees C | Fixed |
+
+## sim/systems/country.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `SIZE` | Cells across and down. |  |  | Fixed |
+| `HOME` | The village's cell. |  |  | Fixed |
+| `PATCHES` | Patches of land scattered over the country, not counting the village's own. | patches | patches | Fixed |
+| `WATER` | How high the noise must be for water. | noise, -1 to 1 | noise, -1 to 1 | Fixed |
+| `REACH` | How far away a place is put for each of the "days" in its data. | cells | cells | Fixed |
+| `PACE` | Cells of easy land that make a day's journey, there and back. |  |  | Fixed |
+| `ROUND` | How much longer the way round water takes. | multiplier | multiplier | Fixed |
+| `DAYS` | Shortest and longest journey, there and back. | days | days | Fixed |
+| `ROOM` | Room each place needs for its name, across and down. | cells | cells | Fixed |
 
 ## sim/systems/craft.gd
 
@@ -1068,6 +1091,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `world` | World in view. | none | one | set once by Main. |
 | `current` | Name of the open window. | none | "" for none, "work", "village", "chronicle", "tuning", "report", "menu" or "year" | open(), close(). |
 | `replaying` | True while a report is being replayed. | none | true or false | Main. |
+| `land` | Land for the next new game. | none | a key of data/biomes.json, or "" to leave it to the seed | the menu. |
 | `_root` | Full-screen parent of the window. | none | one | never. |
 | `_frame` | Frame of the open window. | none | one, or null when closed | open(), close(). |
 | `_again` | Draws the open page of the Village window again. | none | a function, or nothing before one was open | _fill_village(). |
@@ -1088,6 +1112,16 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+
+## ui/pages/country.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `CELL` | Side of one cell. | pixels | pixels | Fixed |
+| `WATER` | Colour of water, as in the drawn atlas. |  |  | Fixed |
+| `_at` | Place the player is looking at. | none | a place in Country, or "" for the village | the player. |
 
 ## ui/pages/craft.gd
 

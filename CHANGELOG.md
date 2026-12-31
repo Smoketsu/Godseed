@@ -15,6 +15,16 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Rows in the list of pages are 23 pixels high, not 24 | So that one more page fits a small screen | row height in `_page_button()` |
 | Worlds from older saves get a map when they are opened | So that no game has to be started again | `Country.start()` |
 
+### Different lands
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A new game is set in one of five lands: forest (the map there was before), marsh, dry hills, cold heights or a dead city. Each is made differently: pools, a river with fords, long ridges, or city blocks with streets, and its own share of trees, soil, rock, berries and ruins | Nate: "Right now its only one thing, I'd like to see multiple variants that generate differently based on biome" | `data/biomes.json` (new; every value is explained at the top of `sim/map_maker.gd`), `biome` (new, saved with the map), `RIVER`, `FORDS`, `FORD`, `BANK`, `DAMP`, `POOLS`, `STANDING` (new) |
+| Lands change the rules too. The marsh has flu twice as often. In the dry hills crops more than six tiles from water grow at 0.4 of their speed until people know irrigation. The heights are 3 degrees colder. The dead city's raiders are a quarter stronger. Each land also has its likelier troubles | A land should change what the village has to do, not only its look | `degrees`, `illness`, `raiders`, `dry`, `troubles` (new, in each land), `parched()` (new) |
+| The menu has a list of lands for the next new game, with what is plentiful and what is hard. "Any" leaves it to the seed, so the same seed gives the same land | So a land can be chosen | `land` (new, in `ui/windows.gd`), `chance_land()` (new) |
+| Pointing at ground too dry for crops says so. Reports name the land | So the slow crops explain themselves | `_tell_tile()` |
+| Older saves open as forests and don't change. The same seed still makes the same forest, if Forest is chosen | Saves must keep working | `biome` starts as `forest` |
+
 ### Comfort and rising expectations
 
 | Change | Why | Variables affected |

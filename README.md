@@ -38,6 +38,10 @@ The game autosaves every morning and when you quit.
 
 A report is a folder holding `report.txt` (your note, everyone's state, tuning changes, commands and events), `screen.png` and `replay.godseed`. The replay starts at that morning's checkpoint and repeats every command, so it ends in exactly the same state; the game says so if it doesn't. Replay one from the Esc menu. "Open reports folder" in the F2 window shows where they are. To send one, zip its folder.
 
+## Lands
+
+A new game is set in a forest, a marsh, dry hills, cold heights or a dead city. Choose one in the Esc menu, or leave it to the seed. Each land makes its map in its own way and has something plentiful and something hard. They are in `data/biomes.json`, where a new land needs no code; `sim/map_maker.gd` makes the maps, and its top explains every value.
+
 ## People
 
 Every new game makes eight people from its seed, using the names, pasts and looks in `data/people.json` and the traits in `data/traits.json`. `sim/founding.gd` makes them and `sim/traits.gd` holds what each trait does. A new past, name or line needs no code. What people do to each other changes their opinions; `sim/ties.gd` holds those rules and `data/ties.json` the reasons and words. A new trait needs its words in the data file and its rule in `sim/traits.gd`.

@@ -30,6 +30,8 @@ const RING: Array[Vector3i] = [Vector3i(0, -1, 0), Vector3i(1, -1, 0), Vector3i(
 
 ## Permanent ID of this map. Unit: none. Range: 0, the only map so far. Changed by: nothing yet.
 var map_id: int = 0
+## Kind of land this map is. Unit: none. Range: a key of data/biomes.json; forest in games from before there were others. Changed by: MapMaker.make(), once.
+var biome: String = "forest"
 ## Kind of ground on each tile. Unit: Terrain value. Range: 0 to 8. Changed by: digging, stairs.
 var terrain: PackedByteArray
 ## Plant or ruin on each tile. Unit: Feature value. Range: 0 to 4. Changed by: chopping, sowing, harvesting, salvage.
@@ -118,6 +120,16 @@ func create() -> void:
 	building_at.resize(AREA * 3)
 	floor_plan_at.resize(AREA * 3)
 	item_at.resize(AREA * 3)
+
+
+## What this map's land is like: its entry in data/biomes.json, explained at the top of sim/map_maker.gd.
+func land() -> Dictionary:
+	return Data.biomes[biome]
+
+
+## The land a game made from `seed_value` gets when the player doesn't choose one.
+static func chance_land(seed_value: int) -> String:
+	return Data.biomes.keys()[posmod(hash([seed_value, "biome"]), Data.biomes.size())]
 
 
 ## Position of tile `c` in every grid.

@@ -38,7 +38,7 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 		_pin(map, title(key), sim.state.country.spots[key], key, Art.EMBER if foe else (Art.GOLD if Trade.list().has(key) else Art.FROST), pick)
 	Look.label(box, "Gold: settlements. Blue: places to send a party. Orange: enemies who raid.", Art.SLATE, 13)
 	if _at == "":
-		Look.label(box, "Our village stands in %s. %s" % [land_name(sim.map.biome), Data.biomes[sim.map.biome].about], Art.BONE, 14, 620)
+		Look.label(box, "Our village stands in the %s. %s" % [land_name(sim.map.biome), Data.biomes[sim.map.biome].about], Art.BONE, 14, 620)
 	else:
 		_about(box, sim, send)
 	for one in Country.travellers(sim):

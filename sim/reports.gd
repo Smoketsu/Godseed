@@ -83,7 +83,7 @@ static func write(sim: Sim, note: String, picture: Image) -> String:
 	for key in Data.tuning:
 		if not is_equal_approx(sim.tune[key], Data.tuning[key].value):
 			changed += "  %s = %s (was %s)\n" % [key, sim.tune[key], Data.tuning[key].value]
-	var text := "GODSEED REPORT\nVersion %s, seed %d, tick %d, %s day %d, %02d:%02d\n\nNOTE\n%s\n\nTUNING CHANGES\n%s\nPEOPLE\n" % [ProjectSettings.get_setting("application/config/version"), sim.world_seed, sim.tick, Sim.SEASONS[sim.season()], sim.day + 1, int(sim.day_time * 24), int(sim.day_time * 1440) % 60, note, changed if changed else "  none\n"] # report.txt
+	var text := "GODSEED REPORT\nVersion %s, seed %d, %s, tick %d, %s day %d, %02d:%02d\n\nNOTE\n%s\n\nTUNING CHANGES\n%s\nPEOPLE\n" % [ProjectSettings.get_setting("application/config/version"), sim.world_seed, sim.map.land().name.to_lower(), sim.tick, Sim.SEASONS[sim.season()], sim.day + 1, int(sim.day_time * 24), int(sim.day_time * 1440) % 60, note, changed if changed else "  none\n"] # report.txt
 	for p in sim.people.values():
 		text += "  %s%s: mood %d, food %.2f, rest %.2f, warmth %.2f, company %.2f, %s\n" % [p.name, "" if p.alive else " (dead)", p.mood, p.hunger, p.rest, p.warmth, p.company, p.task.get("label", "idle")]
 	text += "\nEGG\n  warmth %.2f, company %.2f, feeling %s, lessons %s\n\nCOMMANDS IN THE LAST DAY\n" % [sim.egg.warmth, sim.egg.attention, sim.egg.feeling, sim.egg.lessons.keys()]
