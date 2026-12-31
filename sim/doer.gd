@@ -308,7 +308,7 @@ func _do_cook(sim: Sim, p: Person, step: Array) -> int:
 	return DONE
 
 
-## Step ["eat", at a table]: eats what they carry.
+## Step ["eat", table ID, or 0 or false without one]: eats what they carry. In saves from before rooms the ID is true.
 func _do_eat(sim: Sim, p: Person, step: Array) -> int:
 	if p.carry_count <= 0:
 		return FAILED
@@ -324,7 +324,8 @@ func _do_eat(sim: Sim, p: Person, step: Array) -> int:
 	else:
 		p.remember("food", "Ate raw " + Data.items[p.carry_kind].name, -5, sim.tick + sim.ticks(0.6))
 	if step[1]:
-		p.remember("table", "Ate at a table", 3, sim.tick + sim.ticks(0.6))
+		var felt: Array = Rooms.around(sim, sim.buildings.get(step[1]), "eat", ["Ate at a table", 3]) # memory and mood points
+		p.remember("table", felt[0], felt[1], sim.tick + sim.ticks(0.6))
 	if other:
 		p.carry_count = maxi(1, floori(p.carry_count / 2.0))
 		p.task.label = "Taking %s half a meal" % other.name
@@ -344,7 +345,8 @@ func _do_sleep(sim: Sim, p: Person, step: Array) -> int:
 	if not rested and p.hunger > 0.04 and (p.warmth > 0.12 or sim.temp_at(p.cell) > sim.tune.comfort_temp - 4.0):
 		return RUNNING
 	if bed or not Traits.has(p, "sleeps_anywhere"):
-		p.remember("sleep", "Slept in a bed" if bed else "Slept on the ground", 4 if bed else -5, sim.tick + sim.ticks(0.8))
+		var felt: Array = Rooms.around(sim, bed, "sleep", ["Slept in a bed", 4]) if bed else ["Slept on the ground", -5] # memory and mood points
+		p.remember("sleep", felt[0], felt[1], sim.tick + sim.ticks(0.8))
 	if sim.temp_at(p.cell) < 2.0:
 		p.remember("coldbed", "Slept in the cold", -7, sim.tick + sim.ticks(0.8))
 	if sim.egg.lessons.has("songs") and sim.tally.get("dream", 0) == 0 and not sim.is_night():
