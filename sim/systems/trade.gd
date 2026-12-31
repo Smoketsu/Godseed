@@ -1,7 +1,7 @@
 class_name Trade
 extends RefCounted
 ## Buying and selling with the settlement of each faction, through a trader who visits or a caravan of the village's own.
-## data/more/trade.json holds the settlements, by faction: name, days (there and back), sells (item -> pieces each season) and wants (items they pay full worth for).
+## data/more/trade.json holds the settlements, by faction: name, days (how far away Country puts it), sells (item -> pieces each season) and wants (items they pay full worth for).
 ## A bargain is two dictionaries, item -> pieces: `buy` is what the village gets and `sell` what it gives.
 ##
 ## sim.state.trade holds
@@ -194,12 +194,12 @@ static func refusal(sim: Sim, key: String, buy: Dictionary, sell: Dictionary, id
 		return "At least two people must stay"
 	if maxi(pieces(buy), pieces(sell)) > CARRY * ids.size():
 		return "Too much to carry: %d pieces each" % CARRY
-	return "" if not Factions.parcel(sim, food_for(key, ids.size()), sell).is_empty() else "Not enough food in store for the trip"
+	return "" if not Factions.parcel(sim, food_for(sim, key, ids.size()), sell).is_empty() else "Not enough food in store for the trip"
 
 
 ## Worth of the food `count` people need to reach the settlement of faction `key` and come back.
-static func food_for(key: String, count: int) -> float:
-	return list()[key].days * count * Expeditions.FOOD
+static func food_for(sim: Sim, key: String, count: int) -> float:
+	return Country.days(sim, key) * count * Expeditions.FOOD
 
 
 ## Chance from 0 to 1 that the people with IDs `ids` are robbed: each of them, and each weapon, makes it less likely.
@@ -234,9 +234,9 @@ static func command(sim: Sim, order: Dictionary) -> bool:
 			sim.drop(kind, int(buy[kind]), sim.doorstep())
 		sim.note("traded", null, null, "%s for %s" % [words(sell), words(buy)])
 		return true
-	for pair in Factions.parcel(sim, food_for(key, ids.size())):
+	for pair in Factions.parcel(sim, food_for(sim, key, ids.size())):
 		Factions.take(sim, pair[0], pair[1])
-	mine.caravan = {"to": key, "people": ids.duplicate(), "back": sim.day + int(list()[key].days), "buy": buy.duplicate(), "risk": risk(sim, ids)}
+	mine.caravan = {"to": key, "people": ids.duplicate(), "back": sim.day + Country.days(sim, key), "buy": buy.duplicate(), "risk": risk(sim, ids)}
 	sim.note("caravan_out", null, null, "%s set out for %s with %s" % [Expeditions._names(sim, ids), list()[key].name, words(sell)])
 	for id in ids:
 		sim.go_away(sim.people[id])

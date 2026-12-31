@@ -61,6 +61,10 @@ When someone has gone without something for two days and only you can arrange it
 
 A closed room takes its type from the furniture in it: a bed makes a bedroom (three or more, a barracks), a table a dining room, a stove a kitchen, a workbench a workshop, a desk a study, and shelves a storeroom. Fires, stoves and shelves can stand in any room; furniture for two types makes a mixed room, which works as before rooms had types. Point at a room to see what it is, or open the Rooms page of the Village window (V). The types are in `data/more/rooms.json`, where new furniture or a new type needs no code, and the rules in `sim/systems/rooms.gd`.
 
+## The world map
+
+The World map page of the Village window (V) shows the country around the village: four settlements, five places to send a party, and the lands between them. Each game makes its own from its seed. Click a place to see what is there and how long the way is, and to trade, send food or send a party. People and raiders on the road are drawn on it. How slow each land is, how it is drawn and which lands a place prefers are in `data/more/country.json`; the lands themselves are in `data/biomes.json`. The rules are in `sim/systems/country.gd`.
+
 ## Worship
 
 Build a **shrine** (10 wood, 8 stone). Everyone with the Worship job kneels there once a day and makes **faith**, more the more devoted they are. Devotion follows what they think of the god and how life here treats them. A well-fed god leaves **ichor** there. The Village window (V) has a Shrine page with the numbers. The rules are in `sim/systems/worship.gd`.

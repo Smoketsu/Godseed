@@ -76,7 +76,7 @@ func test_a_caravan_goes_and_comes_back(t: SceneTree) -> void:
 		sim.state.trade.caravan.buy = {"scrap": 9}
 		sim.state.trade.caravan.risk = risk
 		var saved: Dictionary = sim.state.trade.caravan.duplicate(true) # to come home twice
-		sim.day += 3
+		sim.day += Country.days(sim, "sealed")
 		Trade.new_day(sim)
 		t.check(sim.living().size() == 4 and sim.stock("scrap") == (9 if risk == 0.0 else 14), "with risk %s there are %d people and %d scrap" % [risk, sim.living().size(), sim.stock("scrap")])
 		saved.back = sim.day
@@ -132,7 +132,7 @@ func test_the_page_strikes_a_bargain(t: SceneTree) -> void:
 	t.root.add_child(box)
 	page._people = []
 	page.fill(box, sim, func(order: Dictionary) -> void: given.append(order))
-	press.call("The Vault, 3 days")
+	press.call("The Vault, %d days" % Country.days(sim, "sealed"))
 	press.call("+")
 	press.call(t.first(sim).name) # before paying, as the price depends on who bargains
 	press.call("Fill in the payment")
