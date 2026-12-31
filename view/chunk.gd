@@ -29,7 +29,7 @@ func _draw_ground(c: Vector3i, at: Vector2) -> void:
 	var i := WorldMap.index(c) # the tile
 	var odd := (c.x * 7 + c.y * 13 + c.x * c.y) % 5 % 2 # which of two similar pictures to use
 	if map.floor_at[i]:
-		Art.draw(self, Art.painted.paving if map.floor_at[i] == WorldMap.PAVED else Art.FLOOR, at)
+		Art.draw(self, Art.painted.paving if map.floor_at[i] == WorldMap.PAVED else Art.FLOOR, at, Color(0.72, 0.7, 0.72) if map.floor_at[i] == WorldMap.PAVED else Color.WHITE)
 	else:
 		match map.terrain[i]:
 			WorldMap.Terrain.GRASS: Art.draw(self, Art.GRASS + mini(sim.season(), 2 if map.room_of(i) >= 0 else 3) * 2 + odd, at, Color(map.land().grass) if sim.season() < 3 else Color.WHITE)
