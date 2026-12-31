@@ -1,0 +1,183 @@
+{
+ "own": {
+  "settlements": {
+   "oath": {
+    "name": "Last Watch",
+    "days": 4,
+    "sells": {
+     "stone": 60,
+     "scrap": 16,
+     "spear": 4,
+     "bow": 2,
+     "forged_spear": 2
+    },
+    "wants": [
+     "meal",
+     "turnip",
+     "wood",
+     "carving"
+    ]
+   },
+   "husbandry": {
+    "name": "Cattlegate",
+    "days": 2,
+    "sells": {
+     "meal": 20,
+     "hide": 10,
+     "meat": 24,
+     "turnip": 60,
+     "honey": 24
+    },
+    "wants": [
+     "scrap",
+     "stone",
+     "cloth",
+     "spear",
+     "bandage"
+    ]
+   },
+   "sealed": {
+    "name": "the Vault",
+    "days": 3,
+    "sells": {
+     "scrap": 24,
+     "bandage": 10,
+     "cloth": 12,
+     "stone": 60,
+     "tools": 3
+    },
+    "wants": [
+     "wood",
+     "meal",
+     "berries",
+     "hide",
+     "carving"
+    ]
+   },
+   "lambent": {
+    "name": "Lampfall",
+    "days": 3,
+    "sells": {
+     "cloth": 16,
+     "berries": 60,
+     "meal": 16,
+     "coat": 2,
+     "honey": 16
+    },
+    "wants": [
+     "wood",
+     "stone",
+     "scrap",
+     "bow",
+     "carving"
+    ]
+   }
+  }
+ },
+ "items": {
+  "honey": {
+   "name": "honey",
+   "stack": 60,
+   "food": 0.6,
+   "meaning": "Food that never spoils. Nobody here can make it: it comes from Cattlegate and Lampfall",
+   "pixels": [
+    "..wwwwww..",
+    "..uuuuuu..",
+    ".yyyyyyyy.",
+    ".yebyyyyy.",
+    ".yeyyyyyy.",
+    ".yyyyyyey.",
+    ".yyyyyeey.",
+    "..yyyyyy.."
+   ]
+  },
+  "tools": {
+   "name": "old-world tools",
+   "one": "set of old-world tools",
+   "stack": 20,
+   "food": 0,
+   "meaning": "Kept in store, each set lets one person work 15% faster at everything. Nobody here can make them: they come from the Vault",
+   "pixels": [
+    "..........",
+    ".pp....ss.",
+    "pppp..s..s",
+    ".pppp.s...",
+    "...ww.ssss",
+    "....ww.ss.",
+    "...sswws..",
+    "..ss..ww..",
+    ".ss....ww."
+   ]
+  },
+  "carving": {
+   "name": "carvings",
+   "one": "carving",
+   "stack": 20,
+   "food": 0,
+   "meaning": "A small wooden god. Of no use here, but other settlements pay well for them",
+   "make": {
+    "wood": 2
+   },
+   "work": 12,
+   "pixels": [
+    "..u....u..",
+    "..uu..uu..",
+    "..uuuuuu..",
+    "..ukuuku..",
+    "..uuuuuu..",
+    "...uwwu...",
+    "..uuwwuu..",
+    "..uuwwuu..",
+    ".dddddddd."
+   ]
+  }
+ },
+ "events": {
+  "trader": {
+   "text": "A trader came from {what}, and put down a heavy pack.",
+   "notable": true
+  },
+  "trader_gone": {
+   "text": "The trader from {what} packed up and left.",
+   "notable": false
+  },
+  "traded": {
+   "text": "The village traded {what}.",
+   "notable": true
+  },
+  "caravan_out": {
+   "text": "{what}.",
+   "notable": true
+  },
+  "caravan_back": {
+   "text": "{what}.",
+   "notable": true
+  },
+  "caravan_robbed": {
+   "text": "The caravan was robbed on the road. A third of what it carried is gone.",
+   "notable": true
+  }
+ },
+ "tuning": {
+  "trader_rate": {
+   "group": "The village",
+   "value": 0.9,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "unit": "chance per season",
+   "meaning": "Chance that a trader visits in a season, if any faction is friendly enough to send one.",
+   "changed_by": "Tuning panel only"
+  },
+  "robbers": {
+   "group": "The village",
+   "value": 0.3,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "unit": "chance",
+   "meaning": "Chance that someone who goes to trade alone and unarmed is robbed on the way home. More people and weapons lower it.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}
