@@ -81,6 +81,10 @@ The Rule page of the Village window shows how good or evil you have been, and wh
 
 Colonists carry them out and may refuse. **Dread** keeps those who saw it quiet for a while, but it wears off each season, and when it is gone everything it held back is said at once. Nobody under 16 can be chosen or made to take part. Each act can be turned off in the tuning panel under "Dark acts". The rules are in `sim/systems/deeds.gd`.
 
+## Trade
+
+The Trade page of the Village window lists four settlements, one for each faction. Pick what to buy and what to pay with, or press "Fill in the payment". A trader visits most seasons; otherwise send one to three people with a **caravan** and wait a few days. Each settlement pays full price for what it wants and more for what it is short of this season, so look before you sell. The Vault sells **old-world tools**, which speed up everyone's work, and Cattlegate and Lampfall sell **honey**, which never spoils. **Carvings** are made at a workbench only to be sold. The rules are in `sim/systems/trade.gd` and the settlements in `data/more/trade.json`.
+
 ## Missions and the mystery
 
 The Missions page of the Village window lists what is open, at most three at once. Someone may pray for the life of a person they love, a faction may want something, the god may want to see something, or there may be a trail to follow. Each has a last day, and ignoring it has a cost.

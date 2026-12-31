@@ -58,6 +58,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `study_work` | How much work every idea takes at the desk. | multiplier | 0.1 to 5.0 | 1.0 |
 | `event_rate` | Chance that something out of the ordinary happens in a season, good or bad. | chance per season | 0.0 to 1.0 | 0.85 |
 | `trader_rate` | Chance that a trader visits in a season, if any faction is friendly enough to send one. | chance per season | 0.0 to 1.0 | 0.9 |
+| `robbers` | Chance that someone who goes to trade alone and unarmed is robbed on the way home. More people and weapons lower it. | chance | 0.0 to 1.0 | 0.3 |
 | `courtship_rate` | Chance each day that two single adults who are fond of each other become a couple. | chance per day | 0.0 to 1.0 | 0.12 |
 | `birth_rate` | Chance each season that a couple under 46 expects a child, while there is food and the village has fewer than 24 people. | chance per season | 0.0 to 1.0 | 0.3 |
 | `ageing` | How many years older people grow in one year of the calendar. | years per year | 0.0 to 10.0 | 1.0 |
@@ -577,10 +578,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `HOSTILE` | Relation below which a faction raids. | points | points | Fixed |
-| `NO_TRADE` | Relation below which a faction sends no traders. | points | points | Fixed |
-| `STAY` | Days a trader stays. | days | days | Fixed |
-| `DEALS` | Deals a trader brings. | deals | deals | Fixed |
-| `DEAL_THANKS` | Relation gained by each deal. | points | points | Fixed |
+| `NO_TRADE` | Relation below which a faction won't trade. | points | points | Fixed |
 | `GIFT_THANKS` | Relation gained by a gift. | points | points | Fixed |
 | `FORGETS` | How much of the way each relation slips back toward where it started, each season. | share | share | Fixed |
 | `GIFT_WORTH` | Worth of the food in one gift. | value points | value points | Fixed |
@@ -824,6 +822,22 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `LASTS` | How long a tantrum can last. | seconds | seconds | Fixed |
 | `LOOKS` | How far it looks for something to smash. | tiles | tiles | Fixed |
 | `KNOCK` | Size of the wound of someone its tail hits. | share, as in Body.hurt() | share, as in Body.hurt() | Fixed |
+
+## sim/systems/trade.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `STAY` | Days a trader stays. | days | days | Fixed |
+| `KINDS` | Kinds of goods a trader brings. | kinds | kinds | Fixed |
+| `VISIT` | How much more a trader who came all the way asks. | multiplier | multiplier | Fixed |
+| `PAYS` | What a settlement pays for something it is short of, something it wants, and anything else. | share of its worth | share of its worth | Fixed |
+| `SPEECH` | How much each level of the best speaker's skill above or below a middling 5 takes off what is asked. | share | share | Fixed |
+| `THANKS` | Relation gained for each point of worth bought. | points | points | Fixed |
+| `PARTY` | Fewest and most people in a caravan. | people | people | Fixed |
+| `CARRY` | Most pieces one person can carry, each way. | pieces | pieces | Fixed |
+| `ROBBED` | Share of the goods that robbers take. | share | share | Fixed |
+| `TOOLS` | How much faster someone with old-world tools works. | share | share | Fixed |
+| `PRACTICE` | How much a lesson in bargaining each trade is. | seconds of practice | seconds of practice | Fixed |
 
 ## sim/systems/vows.gd
 
@@ -1070,13 +1084,6 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_place` | Place chosen for the next party. | none | a key of "places" in data/more/expeditions.json | the player. |
 | `_people` | IDs of the people chosen for it. | person ID | any number; two to four can go | the player. |
 
-## ui/pages/factions.gd
-
-| Name | Meaning | Unit | Range | Changed by |
-|---|---|---|---|---|
-| `TITLE` | Name on the page's button. |  |  | Fixed |
-| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
-
 ## ui/pages/families.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -1153,6 +1160,19 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+
+## ui/pages/trade.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group of the page's button in the list of pages. |  |  | Fixed |
+| `HALF` | Width of each half of the bargain. | pixels | pixels | Fixed |
+| `_with` | Who the player is dealing with. | none | a faction, or "trader" for the one who is here | the player, and a trader who comes or leaves. |
+| `_shown` | Day on which the last trader the player was shown leaves, so that each new one is shown first, once. | days | 0 upward | a new trader. |
+| `_buy` | What the player means to buy, item -> pieces. | pieces | 1 to what they have | the player. |
+| `_sell` | What the player means to pay with, item -> pieces. | pieces | 1 to what is spare | the player. |
+| `_people` | IDs of the people chosen for a caravan. | person ID | any number; one to three can go | the player. |
 
 ## ui/pages/worship.gd
 
