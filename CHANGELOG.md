@@ -18,6 +18,12 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | People who carry things to store choose what to carry two to four times as fast. A five-year-old village with 80 people and a house-sized god takes about 7 ms a step on the test computer, and took 8.7 | The plan's limit is 8 ms | `_nearest_loose()`, `_stores()`, `_stores_at()` in `brain.gd`; `tests/bench.gd` takes the days a village grows first |
 | The list under More has two columns | So that it fits a small screen | `_build_sides()` |
 
+### The scripted player keeps house
+
+| Change | Why | Variables affected |
+|---|---|---|
+| Each summer from the second year, while there is wood and food to spare, the scripted player in the tests floors rooms, lays rugs and builds a dining room, kitchen, workshop, study and storeroom. Nothing in the game changed | To see whether a well-run village can keep up with what people expect. It can, so the steps stay as they were | `SPARE`, `FED`, `HUTS` (new, tests only) |
+
 ### People under strain (Milestone 4)
 
 | Change | Why | Variables affected |
