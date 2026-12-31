@@ -47,7 +47,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `infection_rate` | Chance that a large, untreated wound goes bad in a day. Small and treated wounds are safer. | chance per day | 0.0 to 5.0 | 0.8 |
 | `flu_rate` | How often flu arrives and how easily it spreads. 0 turns it off. | multiplier | 0.0 to 5.0 | 1.0 |
 | `illness_rate` | How often wound fever, lung rot and husk sickness come. 0 turns them off. | multiplier | 0.0 to 5.0 | 1.0 |
-| `tree_reseed` | Chance each day that a tree seeds a new one on open ground beside it. | chance per day | 0.0 to 1.0 | 0.01 |
+| `tree_reseed` | Chance each day that a tree seeds a new one on open ground beside it. Where fewer than 1500 stand, they seed as often as 1500 would. | chance per day | 0.0 to 1.0 | 0.01 |
 | `deer` | How many deer the woods hold. Those lost come back a few at a time, each season. | animals | 0.0 to 30.0 | 6.0 |
 | `wear_rate` | How fast spears and coats wear out. | multiplier | 0.0 to 5.0 | 1.0 |
 | `skill_rate` | How fast a beginner's skill rises with use. It slows as they get better. | levels per minute | 0.0 to 5.0 | 0.5 |
@@ -1051,6 +1051,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `FULL` | Most trees on the ground, as a share of how many there were at the start. | share | share | Fixed |
 | `CLEAR` | Tiles kept clear around anything built or painted. | tiles | tiles | Fixed |
+| `SEEDING` | Trees that seed each day at least, however few stand, so that a thin wood grows back as fast as a thick one. | trees | trees | Fixed |
 
 ## sim/systems/worship.gd
 

@@ -18,3 +18,12 @@ func test_forests_grow_back_but_never_over_what_people_made(t: SceneTree) -> voi
 	var now := Woods._trees(sim).size() # trees two years later
 	t.check(now > left * 1.2 and now <= began * 1.1, "%d trees at the start, %d after felling, %d later" % [began, left, now])
 	t.check(yard.all(func(c: Vector3i) -> bool: return sim.map.feature[WorldMap.index(c)] != WorldMap.Feature.TREE or sim.map.zone[WorldMap.index(c)] == 0), "a tree grew in the store")
+
+
+func test_a_thin_wood_grows_back_as_fast_as_a_thick_one(t: SceneTree) -> void:
+	var sim: Sim = Sim.start(2) # a normal map
+	for i in Woods._trees(sim).slice(100):
+		sim.map.set_feature(i, WorldMap.Feature.NONE)
+	for k in 40:
+		Woods.new_day(sim)
+	t.check(Woods._trees(sim).size() > 300, "only %d trees two years later" % Woods._trees(sim).size())

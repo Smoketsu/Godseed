@@ -7,7 +7,7 @@
    "max": 1,
    "step": 0.01,
    "unit": "chance per day",
-   "meaning": "Chance each day that a tree seeds a new one on open ground beside it.",
+   "meaning": "Chance each day that a tree seeds a new one on open ground beside it. Where fewer than 1500 stand, they seed as often as 1500 would.",
    "changed_by": "Tuning panel only"
   }
  }
