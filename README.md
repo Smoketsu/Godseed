@@ -51,7 +51,7 @@ The egg breaks at the first dawn after a winter it was kept warm through, or at 
 - **It copies people**, its caretaker most of all, and slowly takes after them. People's thanks and complaints teach it a little too.
 - **Trust** makes it obey sooner and own up when it has done wrong. Touch it once a day: the first stroke, meal or thrown stick adds 5 points out of 100. More strokes (+1 each), a stick it brings back (+1.5) and a meal from you when it is hungry (+2) add up to 8 in a day. Slaps, orders it hates and two days or more without you lower it. Its panel lists what changed its trust today and yesterday. It can't starve because of what it has learned, and it can't die in this version.
 
-`data/god.json` lists its 24 actions with their words. `sim/god_mind.gd` chooses and learns, `sim/god_doer.gd` carries it out and `sim/god.gd` is what it remembers. A report counts how many of your commands went to the hatchling and how many to the colony.
+`data/god.json` lists its 39 actions with their words. `sim/god_mind.gd` chooses and learns, `sim/god_doer.gd` carries it out and `sim/god.gd` is what it remembers. A report counts how many of your commands went to the hatchling and how many to the colony.
 
 ## Small prayers
 
@@ -89,9 +89,21 @@ The mystery is found in five steps. The first three show themselves as the egg, 
 
 ## Growing up
 
-The god gets three years older every year. Its body only grows when enough people live here: horse-sized at 6 with 12 people, and house-sized at 10 with 35. A bigger god eats for up to 15 people and makes more ichor. From age 6 it sometimes heals someone by itself.
+The god gets three years older every year. Its body only grows when enough people live here: horse-sized at 6 with 12 people, and house-sized at 10 with 24. A bigger god eats for up to 15 people and makes more ichor. From age 6 it sometimes heals someone by itself.
 
 The Growth page of the Village window shows what is needed for **Hearth to become Village**: 20 people, a shrine and a god aged 6. You choose when. After it, people put the work they love first and take direct orders only in an emergency. The rules are in `sim/systems/growing.gd`. To see it sooner, raise `god_age_rate` in the tuning panel.
+
+### A god too big for the village
+
+A big god needs room, and is worth it. Each of these has its own file in `sim/systems/`.
+
+- **Room** (`giant.gd`): it walks only where the way is wide enough.
+- **Den, feeding ground and play space** (`den.gd`): three zones under Zones. Its panel says whether each is big enough.
+- **Strength** (`strength.gd`): it carries trees and ploughs by itself. Point it (G) at a gap in a wall and it lies there and keeps enemies out.
+- **Temper** (`temper.gd`): unmet needs make it angry. When it growls, hold it (R) and stroke it (E). Each time you do, it learns self-control.
+- **Care crews** (`groom.gd`): grooming takes two people at once, and three with a ladder at house size.
+- **Shelter** (`shelter.gd`): people caught in a storm keep warm against its side.
+- **Vows** (`vows.gd`): lessons it has learned deeply become promises, up to three, on the Learned page.
 
 ## How the code is laid out
 
@@ -129,7 +141,7 @@ One test fails if any variable has no explanation.
 
 - **Health** is one number, `condition`, lowered by hunger, cold, bleeding and illness. Wounds to body parts are listed beside it.
 - **The "First injury" lesson** is left out, because injuries are. The other four lessons are in.
-- **The hatchling** has no vows or self-control yet, can't be ordered to attack, and never dies.
+- **The hatchling** can't be ordered to attack, and never dies.
 - **Trees block people** as well as the house-sized god, so forests must be cut to pass.
 - **A big god** needs ways three tiles wide when it is horse-sized and five when it is house-sized, and can't use doors. Select it, or pick something to build, and the ground it doesn't fit on turns red. When it badly wants food, company or room and can't get there, it whines for half a day and then pushes through the weakest thing in its way. It breaks nothing for two days after it grows, or after you open an older game with a big god in it.
 - **Finished floors** can't be taken up yet.

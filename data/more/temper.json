@@ -1,0 +1,62 @@
+{
+ "own": {},
+ "events": {
+  "god_fumes": {
+   "text": "{egg} is {what}, and growls so low that cups rattle.",
+   "notable": true
+  },
+  "god_calmed": {
+   "text": "{egg} let out a long breath, and nothing was broken.",
+   "notable": false
+  },
+  "god_knocks": {
+   "text": "{egg} was so pleased that its tail knocked over a {what}.",
+   "notable": false
+  }
+ },
+ "tuning": {
+  "god_clumsy": {
+   "group": "The god",
+   "value": 0.03,
+   "min": 0.0,
+   "max": 0.5,
+   "step": 0.01,
+   "unit": "chance",
+   "meaning": "How often a happy, horse-sized god's tail knocks over something beside it, checked 75 times a day as it walks. Twice that for a house-sized one, and less with self-control.",
+   "changed_by": "Tuning panel only"
+  },
+  "god_anger": {
+   "group": "The god",
+   "value": 1.0,
+   "min": 0.0,
+   "max": 5.0,
+   "step": 0.1,
+   "unit": "multiplier",
+   "meaning": "How fast a big god grows angry when its needs go unmet. 0 means it never has a tantrum.",
+   "changed_by": "Tuning panel only"
+  }
+ },
+ "buildings": {
+  "fence": {
+   "name": "Fence",
+   "cost": {
+    "wood": 1
+   },
+   "work": 1,
+   "solid": true,
+   "desc": "Keeps people and animals out of somewhere, but not the cold. A big god steps through it easily. Leave a gap as a way in.",
+   "drag": "outline",
+   "pixels": [
+    "..........",
+    "..b....b..",
+    ".ww...ww..",
+    "wwwwwwwwww",
+    ".ww...ww..",
+    ".ww...ww..",
+    "wwwwwwwwww",
+    ".dd...dd..",
+    ".dd...dd.."
+   ]
+  }
+ }
+}

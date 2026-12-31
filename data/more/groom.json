@@ -1,0 +1,41 @@
+{
+ "own": {},
+ "events": {
+  "groomed": {
+   "text": "{who} and others brushed {egg} from nose to tail.",
+   "notable": false
+  },
+  "groomed_first": {
+   "text": "It took a whole crew to brush {egg}. {who} got the ears.",
+   "notable": true
+  },
+  "god_sores": {
+   "text": "{egg} has sores under its matted coat.",
+   "notable": false
+  }
+ },
+ "items": {
+  "ladder": {
+   "name": "ladders",
+   "one": "ladder",
+   "stack": 4,
+   "food": 0,
+   "meaning": "For grooming a god the size of a house. One in store will do",
+   "make": {
+    "wood": 8
+   },
+   "work": 10,
+   "pixels": [
+    ".w....w.",
+    ".wwwwww.",
+    ".w....w.",
+    ".wwwwww.",
+    ".w....w.",
+    ".wwwwww.",
+    ".w....w.",
+    ".wwwwww.",
+    ".w....w."
+   ]
+  }
+ }
+}

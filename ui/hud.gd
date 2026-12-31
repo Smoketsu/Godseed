@@ -17,7 +17,7 @@ const STRIP := 78
 ## Space between the row of colonists and what is written about the ground. Unit: pixels.
 const GROUND_GAP := 24
 ## Tabs of a colonist's card, key -> name on the button. Systems add lines to them by key.
-const TABS := {"work": "Work", "thoughts": "Thoughts", "ties": "Relationships", "history": "History", "health": "Health"}
+const TABS := {"work": "Work", "gear": "Gear", "thoughts": "Thoughts", "ties": "Relationships", "history": "History", "health": "Health"}
 ## Colours for lines from systems, tone -> colour.
 const TONES := {"good": Art.LEAF, "bad": Art.EMBER, "plain": Art.BONE, "title": Art.GOLD, "quiet": Art.SLATE}
 ## Width and height of the open tab. Unit: pixels.
@@ -29,12 +29,12 @@ const CARD := 58
 ## Width of the open group of tools. Unit: pixels.
 const TOOLS_WIDTH := 740
 ## Zone tools: name, zone number and explanation.
-const ZONES := [["Storage", WorldMap.Zone.STORE, "Anything can be stored here."], ["Food store", WorldMap.Zone.LARDER, "Only food is stored here. Put it somewhere cold, such as a cellar."], ["Field", WorldMap.Zone.FIELD, "Turnips are sown here. Brown soil grows them fastest."], ["Keep clean", WorldMap.Zone.CLEAN, "Sweepers look after these tiles. With no such zone they sweep every room."]]
+const ZONES := [["Storage", WorldMap.Zone.STORE, "Anything can be stored here."], ["Food store", WorldMap.Zone.LARDER, "Only food is stored here. Put it somewhere cold, such as a cellar."], ["Field", WorldMap.Zone.FIELD, "Turnips are sown here. Brown soil grows them fastest."], ["Keep clean", WorldMap.Zone.CLEAN, "Sweepers look after these tiles. With no such zone they sweep every room."], ["Den", WorldMap.Zone.DEN, "The god sleeps here, warm and calm. 4 tiles for one the size of a dog, 16 for a horse and 36 for a house. A big god can't come indoors."], ["Feeding ground", WorldMap.Zone.FEEDING, "People keep a day of the god's food here, and leave it alone. 2, 6 or 12 tiles."], ["Play space", WorldMap.Zone.PLAY, "The god plays here by itself when it is bored. 9, 25 or 49 tiles."]]
 ## Mark tools: name, mark number, explanation and atlas place.
 const MARKS := [["Chop trees", WorldMap.Mark.CHOP, "Fell trees for wood.", Art.ITEM], ["Dig and salvage", WorldMap.Mark.MINE, "Dig rock and earth on any layer, and take ruins apart for stone and scrap.", Art.ITEM + 1], ["Pick berries", WorldMap.Mark.PICK, "Berries are picked whenever they ripen.", Art.ITEM + 4]]
 
 ## What the hand does: name in GodMind.hand(), button, key and explanation.
-const HAND := [["stroke", "Stroke", "E", "Praise what it just did, or what it is about to do"], ["slap", "Slap", "Q", "Scold what it just did, or stop what it is about to do. With nothing to scold, it only learns to fear you"], ["feed", "Feed", "F", "Give it something from the stores"], ["hold", "Hold", "R", "Hold it still for five seconds"], ["point", "Point", "G", "Send it to a place, or to do something with what is there"], ["throw", "Throw", "T", "Throw a stick for it"]]
+const HAND := [["stroke", "Stroke", "E", "Praise what it just did, or what it is about to do"], ["slap", "Slap", "Q", "Scold what it just did, or stop what it is about to do. With nothing to scold, it only learns to fear you"], ["feed", "Feed", "F", "Give it something from the stores"], ["hold", "Hold", "R", "Hold it still for five seconds"], ["point", "Point", "G", "Send it to a place, or to do something with what is there. A right-click does the same"], ["throw", "Throw", "T", "Throw a stick for it"]]
 
 ## World in view. Unit: none. Range: one. Changed by: set once by Main.
 var world: WorldView
@@ -252,7 +252,7 @@ func _build_bottom() -> void:
 	grid.columns = 2
 	frame.add_child(grid)
 	for group in ["Build", "Zones", "Marks", "Orders"]:
-		_commands[group] = Look.choice(grid, group, false, _open_tools.bind(group), {"Build": "B: walls, furniture and stairs", "Zones": "Z: storage, fields and cleaning", "Marks": "M: chop, dig and pick", "Orders": "O: everything else that is pointed at a place"}[group])
+		_commands[group] = Look.choice(grid, group, false, _open_tools.bind(group), {"Build": "B: walls, furniture and stairs", "Zones": "Z: storage, fields, cleaning and grounds for the god", "Marks": "M: chop, dig and pick", "Orders": "O: everything else that is pointed at a place"}[group])
 	_commands.remove = Look.choice(grid, "Remove", false, func() -> void: world.set_tool({"do": "remove", "drag": "fill"} if world.tool.get("do", "") != "remove" else {}), "X: cancel plans and take down buildings")
 	_commands.cancel = Look.choice(grid, "Clear", false, func() -> void: world.set_tool({"do": "cancel", "drag": "fill"} if world.tool.get("do", "") != "cancel" else {}), "C: cancel plans, zones and marks, and leave buildings alone")
 	_opens.work = Look.choice(grid, "Work", false, func() -> void: window_asked.emit("work"), "P: who does which job")
@@ -651,7 +651,7 @@ func _show_ground(c: Vector3i) -> void:
 			line.add_theme_color_override("font_outline_color", Art.INK)
 
 
-## Shows the card of person `p`: their picture, five tabs, a strip that always shows their health, and the open tab below. Nate drew this layout.
+## Shows the card of person `p`: their picture, six tabs, a strip that always shows their health, and the open tab below. Nate drew this layout.
 func _inspect_person(p: Person) -> void:
 	var top := Look.row(_inspector) # picture beside the tabs
 	var frame := PanelContainer.new() # frame of the picture
@@ -669,7 +669,7 @@ func _inspect_person(p: Person) -> void:
 	var gap := Control.new() # room for the close button
 	gap.custom_minimum_size.x = 26
 	title.add_child(gap)
-	var tabs := Look.row(side) # the five tabs
+	var tabs := Look.row(side) # the six tabs
 	tabs.add_theme_constant_override("separation", 2)
 	for name in TABS:
 		var tab := Look.choice(tabs, TABS[name], name == _tab, func() -> void: # its button
@@ -739,6 +739,41 @@ func _tab_work(p: Person) -> void:
 	Look.button(_card_body, "Change jobs", func() -> void: window_asked.emit("work"), "P: who does which job")
 	if p.here():
 		Look.label(_card_body, "Right-click anything to order it done now.", Art.SLATE, 12, CARD_BODY.x)
+
+
+## The Gear tab of `p`: what they wear and fight with, how much of its life is left, and what is in their hands.
+func _tab_gear(p: Person) -> void:
+	for slot in Data.more.craft.own.slots:
+		var has: Dictionary = p.gear.get(slot, {}) # what they have there: kind and wear
+		Look.label(_card_body, slot.capitalize(), Art.GOLD, 13)
+		if has.is_empty():
+			var spare := Data.items.keys().any(func(kind: String) -> bool: return Data.items[kind].get("slot", "") == slot and world.sim.stock(kind) > 0) # whether the store has one
+			var why := "" # why they have none, for someone who is here
+			if p.here():
+				why = ". They are too young for one" if p.age_years < Squads.ADULT else ". They will fetch one from the store" if spare else ". There is none in store. Make some at a workbench"
+			Look.label(_card_body, "None" + why, Art.SLATE, 13, CARD_BODY.x)
+			continue
+		var left: float = 1.0 - has.wear # share of its life left
+		var line := _item_line(has.kind, Data.items[has.kind].one.capitalize()) # its picture, name and life left
+		Look.bar(line, left, Look.health_colour(left), 90)
+		Look.label(line, "%d%% left" % roundi(left * 100), Look.health_colour(left), 13)
+		Look.label(_card_body, Data.items[has.kind].meaning + ".", Art.SLATE, 12, CARD_BODY.x)
+	Look.label(_card_body, "In their hands", Art.GOLD, 13)
+	if p.carry_count > 0:
+		_item_line(p.carry_kind, "%d %s" % [p.carry_count, Data.items[p.carry_kind].get("one", Data.items[p.carry_kind].name) if p.carry_count == 1 else Data.items[p.carry_kind].name])
+	else:
+		Look.label(_card_body, "Nothing", Art.SLATE, 13)
+
+
+## Adds a row to the open tab with the picture of item `kind` and `text` beside it. Returns the row.
+func _item_line(kind: String, text: String) -> HBoxContainer:
+	var line := Look.row(_card_body) # the row
+	var picture := TextureRect.new() # its picture
+	picture.texture = Art.icon(Art.item_place(kind))
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	line.add_child(picture)
+	Look.label(line, text, Art.BONE, 13)
+	return line
 
 
 ## The Thoughts tab of `p`: needs, what moves their mood, what they asked for and what they are like.
@@ -822,7 +857,6 @@ func _inspect_god(g: God) -> void:
 	if _god_page == "body":
 		for line in Systems.lines("god_lines", [sim, g]):
 			Look.label(_inspector, line[0], TONES[line[1]], 13, 270)
-		Look.label(_inspector, "Right-click a tile, a log, food or a person to point at it.", Art.SLATE, 12, 270)
 		return
 	var thought := GodMind.thought(sim) # its reason
 	Look.label(_inspector, g.task.get("label", "Looking around") + (": \"%s\"" % thought if thought else ""), Art.BONE, 14, 270)
@@ -848,6 +882,8 @@ func _inspect_god(g: God) -> void:
 ## Lists the strongest habits of the hatchling `g`, with who taught them, and who it likes and doesn't.
 func _show_learned(g: God) -> void:
 	var sim := world.sim # shorthand
+	for line in Vows.lines(sim):
+		Look.label(_inspector, line[0], TONES[line[1]], 13, 270)
 	var best := GodMind.top_habits(g, 7) # its strongest habits
 	Look.label(_inspector, "What it has learned", Art.GOLD, 13)
 	if best.is_empty():

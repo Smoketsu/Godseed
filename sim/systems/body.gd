@@ -209,7 +209,7 @@ static func person_lines(_sim: Sim, p: Person, tab: String) -> Array:
 ## Step ["treat", person ID]: sees to someone. They stop what they are doing for it. `step` is the step.
 static func do_treat(sim: Sim, p: Person, step: Array) -> int:
 	var q := sim.being(step[1]) # who is hurt
-	if not q.here() or not untreated(q) or q.cell.z != p.cell.z or WorldMap.distance(p.cell, q.cell) > 2.5:
+	if not q.here() or not untreated(q) or q.cell.z != p.cell.z or WorldMap.distance(p.cell, q.cell) > 2.5 + Giant.girth(sim, p, q):
 		return Doer.FAILED
 	if q != p and not q is God and q.awake() and q.task.get("job", "") not in ["rest", "heal"]:
 		sim._doer.stop(sim, q)
@@ -277,6 +277,8 @@ static func patient(sim: Sim, p: Person) -> Person:
 	if p.fallen or p.priorities.get("heal", 0) == 0:
 		return null
 	for q in sim.beings():
+		if Giant.big(sim, q): # a crew sees to it: see Groom
+			continue
 		if (q.wounds.is_empty() and q.illness.is_empty() and not q.fallen) or sim.held.has("t%d" % q.id) or need(sim, q) == "" or (q == p and not untreated(q)):
 			continue
 		var cost := func(r: Person) -> float: return WorldMap.distance(r.cell, q.cell) + (200.0 if r == q else (100.0 if needs_bed(r) else 0.0)) # how poorly placed someone is to help

@@ -86,3 +86,31 @@ func test_a_workbench_can_be_planned_and_unused_hooks_change_nothing(t: SceneTre
 	var sim: Sim = t.flat(1) # any village
 	t.check(sim.why_not_build("workbench", t.at(6, 3)) == "", "a workbench can't be planned: " + sim.why_not_build("workbench", t.at(6, 3)))
 	t.check(Systems.times("no_such_hook", []) == 1.0 and Systems.total("no_such_hook", []) == 0.0, "a hook nobody has changes something")
+
+
+func test_the_gear_tab_says_what_they_have_and_why_not(t: SceneTree) -> void:
+	var sim: Sim = t.flat(1) # one person
+	var p: Person = t.first(sim) # whose card is open
+	var world := WorldView.new() # the world on screen
+	var hud := Hud.new() # the menus
+	hud.world = world
+	t.root.add_child(world)
+	t.root.add_child(hud)
+	world.show_game(sim)
+	hud._tab = "gear"
+	var words := func() -> String: # everything written on the open tab
+		hud.picked = {"person": p.id}
+		hud.refresh()
+		return " / ".join(hud._card_body.find_children("*", "Label", true, false).map(func(line: Label) -> String: return line.text))
+	t.check("There is none in store" in words.call(), "with an empty store it says: " + words.call())
+	sim.drop("coat", 1, t.at(3, 3))
+	t.check("They will fetch one" in words.call(), "with a coat in store it says: " + words.call())
+	p.gear.weapon = {"kind": "spear", "wear": 0.25}
+	p.carry_kind = "wood"
+	p.carry_count = 3
+	t.check("Spear / 75% left" in words.call() and "3 wood" in words.call(), "with a spear and wood it says: " + words.call())
+	p.gear = {}
+	p.age_years = Squads.ADULT - 1
+	t.check("too young" in words.call(), "for a child it says: " + words.call())
+	hud.free()
+	world.free()

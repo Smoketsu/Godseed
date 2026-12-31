@@ -108,7 +108,7 @@ static func update(sim: Sim) -> void:
 static func _wants(sim: Sim, g: God) -> Dictionary:
 	if _room(sim).size[area(sim, g.cell)] < PEN:
 		return {"why": "shut in", "cell": sim.doorstep()}
-	if g.hunger < HUNGRY and g.carry_count == 0 and g.doing.get("act", "") != "eat_store" and sim._brain.food_for(sim, g) == null:
+	if g.hunger < HUNGRY and g.carry_count == 0 and g.doing.get("act", "") not in GodMind.EATS and sim._brain.food_for(sim, g) == null:
 		var best := nearest_food(sim) # behind whatever wall
 		if best:
 			return {"why": "hungry", "cell": best.cell}

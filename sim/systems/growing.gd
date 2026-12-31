@@ -95,6 +95,7 @@ static func new_day(sim: Sim) -> void:
 		state.size += 1
 		Belief.settle(sim)
 		Giant.grew(sim)
+		Temper.grew(sim)
 		sim.note("god_grew", null, null, now(sim).name.to_lower())
 
 

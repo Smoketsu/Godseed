@@ -101,6 +101,10 @@ func _walk(sim: Sim, p: Person, step: Array) -> int:
 	p.move += sim.tune.walk_speed * Body.walk_pace(p) * _speed(p) * TICK * (LOADED if step.size() > 2 else 1.0)
 	while not p.path.is_empty():
 		var next: Vector3i = p.path[0] # next tile
+		if p is Creature and Strength.blocks(sim, next): # the god lies across the way
+			p.path = []
+			p.move = 0.0
+			return FAILED
 		var length := minf(1.42, WorldMap.distance(p.cell, next)) if next.z == p.cell.z else 1.0 # how far it is
 		if p.move < length:
 			break
@@ -267,6 +271,7 @@ func _do_harvest(sim: Sim, p: Person, step: Array) -> int:
 		return RUNNING
 	sim.map.set_feature(i, WorldMap.Feature.NONE)
 	sim.map.tire(i, sim.tune.soil_tires)
+	Strength.harvested(sim, i)
 	sim.drop("turnip", int(sim.tune.crop_yield), step[1])
 	sim.note_first("harvest", p)
 	return DONE
@@ -317,6 +322,8 @@ func _do_eat(sim: Sim, p: Person, step: Array) -> int:
 	var worth: float = Data.items[p.carry_kind].food * p.carry_count / (Growing.appetite(sim) if p is God else 1.0) # hunger it restores
 	var other := Traits.hungriest_near(sim, p) if Traits.has(p, "generous") else null # who gets half of it
 	p.hunger = minf(1.0, p.hunger + (worth * 0.5 if other else worth))
+	if p is God:
+		Strength.fed(sim, p.carry_kind, p.carry_count)
 	if p.carry_kind == "meal":
 		if sim.tally.has("cooked"): # the meals they arrived with teach the egg nothing
 			sim.meals_eaten += p.carry_count
@@ -366,7 +373,7 @@ func _dream(sim: Sim) -> void:
 ## Step ["warm"]: stays until warm again, or gives up if this place doesn't help.
 func _do_warm(sim: Sim, p: Person, _step: Array) -> int:
 	p.task.work += TICK
-	if p.warmth > 0.8 or p.hunger < 0.1 or (p.task.work > 4.0 and sim.temp_at(p.cell) <= sim.tune.comfort_temp):
+	if p.warmth > 0.8 or p.hunger < 0.1 or (p.task.work > 4.0 and sim.temp_at(p.cell) + Shelter.warm(sim, p) <= sim.tune.comfort_temp and not (sim.storm and Shelter.at_side(sim, p))):
 		return DONE
 	return RUNNING
 
@@ -421,6 +428,7 @@ func _do_feed_god(sim: Sim, p: Person, _step: Array) -> int:
 	if p.carry_count <= 0 or g.cell.z != p.cell.z or WorldMap.distance(g.cell, p.cell) > 2.5 + Giant.half(sim):
 		return FAILED
 	g.hunger = minf(1.0, g.hunger + Data.items[p.carry_kind].food * p.carry_count / Growing.appetite(sim))
+	Strength.fed(sim, p.carry_kind, p.carry_count)
 	g.opinion[p.id] = mini(100, g.opinion.get(p.id, 0) + 4)
 	p.carry_count = 0
 	p.carry_kind = ""

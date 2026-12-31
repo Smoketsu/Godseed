@@ -80,6 +80,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `mission_gap` | Days between one new mission and the next. Prayers over life and death come whenever they are needed. | days | 1.0 to 40.0 | 4.0 |
 | `god_age_rate` | How fast the god grows older. 1 is one year older every year. | god years in a year | 0.1 to 20.0 | 3.0 |
 | `village_people` | How many people must live here before Hearth can become Village. | people | 1.0 to 100.0 | 20.0 |
+| `god_clumsy` | How often a happy, horse-sized god's tail knocks over something beside it, checked 75 times a day as it walks. Twice that for a house-sized one, and less with self-control. | chance | 0.0 to 0.5 | 0.03 |
+| `god_anger` | How fast a big god grows angry when its needs go unmet. 0 means it never has a tantrum. | multiplier | 0.0 to 5.0 | 1.0 |
 
 ## sim/brain.gd
 
@@ -216,6 +218,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `HIGH` | Trust above which it owns up, and below which it hides things and won't ask to play. | share | share | Fixed |
 | `LOW` | See HIGH. | share | share | Fixed |
 | `JUST_NOW` | Time in which a deed is still the obvious thing to judge. | ticks | ticks | Fixed |
+| `AT_ONCE` | What doesn't wait for a meal. |  |  | Fixed |
+| `EATS` | What it does about hunger. | none | none | Fixed |
 | `SEES` | How far it sees people it can copy. | tiles | tiles | Fixed |
 | `PEOPLE_TEACH` | Share of a full lesson that people's own thanks and complaints teach it. | share | share | Fixed |
 | `FUR` | Degrees colder than a person that it finds comfortable. | degrees C | degrees C | Fixed |
@@ -448,7 +452,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `feature` | Plant or ruin on each tile. | Feature value | 0 to 4 | chopping, sowing, harvesting, salvage. |
 | `growth` | Ripeness of the plant on each tile. | share | 0 to 1 | time, soil, season, picking. |
 | `floor_at` | 1 where a wooden floor is laid. | none | 0 or 1 | building, removal. |
-| `zone` | Zone painted on each tile. | Zone value | 0 to 4 | the zone tools. |
+| `zone` | Zone painted on each tile. | Zone value | 0 to 7 | the zone tools. |
 | `mark` | Job marked on each tile. | Mark value | 0 to 3 | the mark tools, finished work. |
 | `dirt` | Dirt on each tile. | share | 0 to 1 | feet, cleaning. |
 | `tired` | How tired the soil of a tile is, grid position -> share by which crops grow slower. Tiles that aren't tired are left out. | share | 0 to TIRED_MOST | tire(), grow(). |
@@ -549,6 +553,16 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `PRIDE` | What that does to their mood. | mood points | mood points | Fixed |
 | `KEPT` | Most entries kept in "why". | entries | entries | Fixed |
 
+## sim/systems/den.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `ROOM` | Tiles each place needs for a dog-, horse- and house-sized god. | tiles | tiles | Fixed |
+| `NAMES` | What each place is called. |  |  | Fixed |
+| `SNUG` | Degrees warmer it feels in its den. | degrees C | degrees C | Fixed |
+| `CALM` | How long a night in its den keeps it calm. | days | days | Fixed |
+| `SPARE` | Food for each person that must be in store before any is put out for the god. | days | days | Fixed |
+
 ## sim/systems/expeditions.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -619,6 +633,19 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `CONFINED` | How long someone is confined. | days | days | Fixed |
 | `HATES` | Opinion below which an argument may end in a blow, and below which a hot temper needs less. | opinion points | opinion points | Fixed |
 | `BLOW` | Chance that such an argument does. | share | share | Fixed |
+
+## sim/systems/groom.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `CREW` | People it takes at once, for each size of body. | people | people | Fixed |
+| `MATS` | How fast its coat mats. | share a day | share a day | Fixed |
+| `SHABBY` | Coat below which people groom it. | share | share | Fixed |
+| `SORE_BELOW` | Coat below which sores come, and above which they heal. | share | share | Fixed |
+| `SORES` | Sores gained in a day below that, and healed in a day above SHABBY. | share a day | share a day | Fixed |
+| `HURTS` | Sores that it minds. | share | share | Fixed |
+| `WORK` | Work in one grooming, for each person it takes. | seconds | seconds | Fixed |
+| `WAITS` | How long someone waits beside it for the others. | seconds | seconds | Fixed |
 
 ## sim/systems/growing.gd
 
@@ -725,6 +752,15 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `MIXED` | Type of a room with furniture for several types. |  |  | Fixed |
 
+## sim/systems/shelter.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `SIDE` | Degrees warmer it is at its side, for each size of body. | degrees C | degrees C | Fixed |
+| `COLD` | Air colder than this makes its side worth it. | degrees C | degrees C | Fixed |
+| `SEEKS` | Warmth below which someone caught in a storm looks for it. | need points | need points | Fixed |
+| `FAR` | How far they would go. | tiles | tiles | Fixed |
+
 ## sim/systems/skills.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -756,6 +792,50 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `FISTS` | What someone fights with when they have no weapon. |  |  | Fixed |
 | `PRACTICE` | What one blow teaches, as if it were this much work. | seconds | seconds | Fixed |
 | `SHOCK` | Health lost at once to a blow, beside what bleeding costs later. | share of the wound's size | share of the wound's size | Fixed |
+
+## sim/systems/strength.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TREES` | Trees it carries at once, for each size. | trees | trees | Fixed |
+| `WOODPILE` | Wood in store below which it takes trees nobody marked, for each size, and how far from itself it looks for them. | pieces of wood, tiles | pieces of wood, tiles | Fixed |
+| `ROAMS` | See WOODPILE. | tiles | tiles | Fixed |
+| `PULLS` | Time to pull a tree out of the ground. | seconds | seconds | Fixed |
+| `PLOUGHS` | Time to plough everything within its reach. | seconds | seconds | Fixed |
+| `FASTER` | How much faster a ploughed field ripens. | multiplier | multiplier | Fixed |
+| `WATCH` | How long it lies in a gap it was shown. | days | days | Fixed |
+| `BITE` | Time between bites while it blocks the way. The wounds are those of bare hands, larger with its size. | multiplier | multiplier | Fixed |
+| `GAP` | A gap is a tile with something solid this near on two opposite sides. | tiles | tiles | Fixed |
+
+## sim/systems/temper.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `LEAST` | Self-control it hatches with, and never falls below. | share | share | Fixed |
+| `GROWS` | Self-control lost when its body grows. | share | share | Fixed |
+| `LEARNS` | Self-control gained each time it is talked down. | share | share | Fixed |
+| `EASY` | Self-control gained each day with a caretaker who is neither harsh nor hot-tempered. | share a day | share a day | Fixed |
+| `RISES` | Anger gained in a day from each unmet need. | share a day | share a day | Fixed |
+| `COOLS` | Anger lost in a day when nothing is wrong, and once more after a night in its den. | share a day | share a day | Fixed |
+| `WARNS` | How long it growls before a tantrum. | seconds | seconds | Fixed |
+| `HAND` | Anger that a stroke, a meal and being held back take away, and that a slap adds. | share | share | Fixed |
+| `LETS_GO` | Anger below which it gives up on a tantrum. | share | share | Fixed |
+| `SMASHES` | Things it smashes in a tantrum, for each size of body. | things | things | Fixed |
+| `LASTS` | How long a tantrum can last. | seconds | seconds | Fixed |
+| `LOOKS` | How far it looks for something to smash. | tiles | tiles | Fixed |
+| `KNOCK` | Size of the wound of someone its tail hits. | share, as in Body.hurt() | share, as in Body.hurt() | Fixed |
+
+## sim/systems/vows.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `MOST` | The most it keeps. | vows | vows | Fixed |
+| `DEEP` | How strong a habit must be to become a vow, and how weak it must get to break one. | habit value | habit value | Fixed |
+| `BREAKS` | See DEEP. | habit value | habit value | Fixed |
+| `LESSONS` | Lessons it takes, at least. | lessons | lessons | Fixed |
+| `FIRM` | How much less a new lesson moves a habit it has vowed. | multiplier | multiplier | Fixed |
+| `EAGER` | What a vow to do something adds to its score. | score | score | Fixed |
+| `MILD` | How much slower a vow against tantrums makes it to anger. | multiplier | multiplier | Fixed |
 
 ## sim/systems/woods.gd
 
