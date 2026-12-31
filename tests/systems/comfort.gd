@@ -13,9 +13,9 @@ const FED := 4.0
 const HUTS := {"dining": ["table", "campfire"], "kitchen": ["stove"], "workshop": ["workbench"], "study": ["desk"], "storeroom": ["shelf"]}
 
 
-## From the second year the scripted player `bot` makes life better in `sim`, one job at a time and never in winter: floors and rugs where people sleep and eat, then a hut for each type of room.
+## From the second year the scripted player `bot` makes life better in `sim`, one job at a time and only in summer, between planting and harvest: floors and rugs where people sleep and eat, then a hut for each type of room.
 func play(sim: Sim, bot: Bot) -> void:
-	if not bot.shelter or sim.day < Sim.DAYS_PER_YEAR or sim.season() == 3 or sim.stock("wood") < SPARE or Government.food_days(sim) < FED:
+	if not bot.shelter or sim.day < Sim.DAYS_PER_YEAR or sim.season() != 1 or sim.stock("wood") < SPARE or Government.food_days(sim) < FED:
 		return
 	var kinds := {} # first tile of a room -> kinds of building in it
 	for b in sim.buildings.values():
@@ -47,7 +47,7 @@ func play(sim: Sim, bot: Bot) -> void:
 
 ## Orders a hut of 4 by 3 tiles inside for `sim` with `kinds` of furniture along the back wall.
 func _hut(sim: Sim, kinds: Array) -> void:
-	var at := Bot.clear_space(sim, 8, 7, Bot.open_tile.bind(sim)) # a space with a way around, so that it blocks no door
+	var at := Bot.clear_space(sim, 8, 7, func(c: Vector3i) -> bool: return Bot.open_tile(c, sim) and sim.map.terrain[WorldMap.index(c)] != WorldMap.Terrain.SOIL) # a space off the good soil, with a way around so that it blocks no door
 	if at == Vector3i.MAX:
 		return
 	at += Vector3i(1, 1, 0)
