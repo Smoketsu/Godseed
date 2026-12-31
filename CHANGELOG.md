@@ -4,6 +4,20 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### Kiln, forge and herb bench (Milestone 5, first part)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| When several people die on one day, the worst loss weighs in full on those left, and each further one half as much as the one before | A raid with several deaths dropped every mood very low for days, because grief added up | `NEXT_GRIEF` 0.5, `lost_on` (new, on a memory: the day of the death) |
+| A **kiln** makes bricks, jars and charcoal, a **forge** makes forged spears, iron tools and plated coats, and a **herb bench** makes salves, brews and calming draughts. Each makes its closed room a type of its own (pottery, smithy, herb room) where work goes 25% faster. Standing orders for all of them are on the Crafting page, and anyone with the Craft job works at them | The plan: "Three workplaces" | `sim/systems/workplaces.gd`, `data/more/workplaces.json` (new); `at` (new, on an item: its bench), `pottery`, `smithy`, `herb_room` in `data/more/rooms.json`; `short()`, `place()` in `craft.gd` |
+| Clay lies in a few places beside water and herbs grow wild, except in winter. People fetch them by themselves when an order needs them, and make what an order lacks, such as charcoal for the forge. Each place takes a season to give more. The marsh has the most of both, and the dead city little clay | Each land should be short of something, so that it has a reason to trade | `clay`, `herbs` (new, in each land), `spots`, `YIELD`, `RENEWS` 5 days, `wild` (new, on an item) |
+| Four ideas open them: kilns, charcoal, smithing and remedies. Some ideas now need another first, and the Study page says which. Charcoal also halves the wood that fires burn. Remedies also gives a **Herb field** under Zones | The same | `after`, `waits_for()` (new), `EMBERS` 0.5, `Zone.HERBS`, `HERB_CROP` 2 |
+| Jars make food keep up to twice as long, as far as they go round. Iron tools make work 8% faster, beside 15% for old-world ones. A plated coat softens blows by half | The same | `jars`, `tools` (new, saved), `HOLDS` 10 pieces, `JARRED` 0.5, `IRON` 0.08 |
+| Whoever treats someone ill brings the right medicine if there is some: a salve for wound fever and bad wounds, a brew for the flu, lung rot and husk sickness. Someone close to a breakdown drinks a calming draught by themselves | "Medicine must be good enough that a village can often save someone without a miracle" | `cures` (new, on an item), `dosed` (new, on an illness), `CURES` 0.35, `CALMS` 14 mood points |
+| Brick walls take two bricks and no stone. Forged spears take charcoal and a forge. A village that knew brick walls also knows kilns when its save is opened, and what it knew stays known | So that older saves keep what they have | `brick_wall`, `forged_spear` |
+| People who carry things to store choose what to carry two to four times as fast. A five-year-old village with 80 people and a house-sized god takes about 7 ms a step on the test computer, and took 8.7 | The plan's limit is 8 ms | `_nearest_loose()`, `_stores()`, `_stores_at()` in `brain.gd`; `tests/bench.gd` takes the days a village grows first |
+| The list under More has two columns | So that it fits a small screen | `_build_sides()` |
+
 ### People under strain (Milestone 4)
 
 | Change | Why | Variables affected |

@@ -31,6 +31,8 @@ const KIN_OPINION := 60
 const RIVAL_OPINION := -30
 ## Most people at a wake. Unit: people.
 const MOURNERS := 4
+## Of several deaths on one day the worst hurts in full, and each further one this much as much as the one before. Unit: share.
+const NEXT_GRIEF := 0.5
 
 ## Seed the world was made from. Unit: none. Range: any whole number. Changed by: set once.
 var world_seed: int = 0
@@ -371,7 +373,7 @@ func _update_fires() -> void:
 		var needed: bool = outdoor < 16.0 or is_night() or is_evening() or held.has("b%d" % b.id) # worth burning now
 		var burn: bool = needed and b.fuel > 0.0 # whether it burns this turn
 		if burn:
-			b.fuel = maxf(0.0, b.fuel - tune.fuel_per_day * SLOW / day_ticks())
+			b.fuel = maxf(0.0, b.fuel - tune.fuel_per_day * Workplaces.burns(self) * SLOW / day_ticks())
 		if burn != b.lit:
 			b.lit = burn
 			map.live.redraw[WorldMap.index(b.cell)] = true
@@ -747,8 +749,14 @@ func mood_parts(p: Person) -> Array:
 	if map.room_of(i) >= 0 and map.dirt[i] > 0.6:
 		parts.append(["Filthy floor", -5.0])
 	parts.append_array(Systems.lines("mood", [self, p]))
-	for m in p.memories:
-		parts.append([m.text, m.value])
+	for k in p.memories.size():
+		var m: Dictionary = p.memories[k] # one memory
+		var worse := 0 # deaths of the same day that hurt more
+		for j in p.memories.size():
+			var other: Dictionary = p.memories[j] # another
+			if m.has("lost_on") and other.get("lost_on", -1) == m.lost_on and (other.value < m.value or (other.value == m.value and j < k)):
+				worse += 1
+		parts.append([m.text, m.value * pow(NEXT_GRIEF, worse)])
 	return parts
 
 
@@ -762,6 +770,7 @@ func _die(p: Person, cause: String) -> void:
 		var fondness: int = q.opinion.get(p.id, 0) # how much this person will miss them
 		if Trials.share(q, "grief") > 0.0:
 			q.remember("grief%d" % p.id, "%s died" % p.name, -12.0 - minf(12.0, fondness * 0.3), tick + ticks(2.5 * Trials.share(q, "grief")))
+			q.memories[-1].lost_on = day # so that several deaths of one day don't all weigh in full
 		if closest == null or fondness > closest.opinion.get(p.id, 0):
 			closest = q
 	var event := note("death", p, closest, cause) # the obituary
@@ -1155,9 +1164,9 @@ func can_zone(kind: int, c: Vector3i) -> bool:
 	var i := WorldMap.index(c) # the tile
 	if map.is_solid(i) and map.feature[i] != WorldMap.Feature.TREE:
 		return false
-	if kind >= WorldMap.Zone.DEN:
+	if kind >= WorldMap.Zone.DEN and kind != WorldMap.Zone.HERBS:
 		return c.z == 0
-	return kind != WorldMap.Zone.FIELD or (c.z == 0 and map.floor_at[i] == 0 and map.terrain[i] in [WorldMap.Terrain.GRASS, WorldMap.Terrain.SOIL, WorldMap.Terrain.ASH])
+	return kind not in [WorldMap.Zone.FIELD, WorldMap.Zone.HERBS] or (c.z == 0 and map.floor_at[i] == 0 and map.terrain[i] in [WorldMap.Terrain.GRASS, WorldMap.Terrain.SOIL, WorldMap.Terrain.ASH])
 
 
 ## True if tile `c` holds something that mark `kind` applies to.
@@ -1205,7 +1214,7 @@ func alerts() -> Array[String]:
 		out.append("Less than a day of food left")
 	if outdoor < 10.0 and fires().is_empty():
 		out.append("No fire is burning")
-	var burning := fires().size() * tune.fuel_per_day as float # wood the fires eat in a day
+	var burning := fires().size() * tune.fuel_per_day * Workplaces.burns(self) as float # wood the fires eat in a day
 	var wood_days := (stock("wood") + map.mark_cells(WorldMap.Mark.CHOP).size() * Doer.TREE_WOOD) / maxf(burning, 1.0) # how long the wood lasts, with the trees marked
 	if burning > 0.0 and wood_days < (WINTER_WOOD if season() == 2 else 2.0):
 		out.append("Winter is coming and there is wood for %d days. Mark trees to chop" % int(wood_days) if season() == 2 else "Less than two days of wood left. Mark trees to chop")

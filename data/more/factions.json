@@ -17,7 +17,17 @@
    "forged_spear": 24,
    "honey": 4,
    "tools": 18,
-   "carving": 9
+   "carving": 9,
+   "clay": 1,
+   "brick": 1.5,
+   "jar": 4,
+   "charcoal": 2,
+   "herb": 2,
+   "salve": 9,
+   "brew": 9,
+   "draught": 9,
+   "iron_tools": 14,
+   "plated_coat": 45
   },
   "factions": {
    "oath": {

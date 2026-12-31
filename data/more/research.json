@@ -33,13 +33,37 @@
    },
    "brick": {
     "name": "Brick walls",
-    "text": "Walls that need a third of the stone.",
-    "work": 200
+    "text": "Walls from bricks and no stone at all.",
+    "work": 160,
+    "after": ["kilns"]
    },
    "forging": {
     "name": "Forged spears",
-    "text": "The workbench can make spears from scrap that hit harder and last longer.",
-    "work": 320
+    "text": "How to beat scrap into spearheads. It takes a forge to make them, which comes with smithing.",
+    "work": 240
+   },
+   "kilns": {
+    "name": "Kilns",
+    "text": "A kiln fires clay from the water's edge into bricks and jars. Food keeps longer in jars.",
+    "work": 200
+   },
+   "charcoal": {
+    "name": "Charcoal",
+    "text": "The kiln can make charcoal, and every fire burns half the wood.",
+    "work": 240,
+    "after": ["kilns"]
+   },
+   "smithing": {
+    "name": "Smithing",
+    "text": "A forge, for forged spears, iron tools and plated coats.",
+    "work": 320,
+    "after": ["charcoal", "forging"]
+   },
+   "remedies": {
+    "name": "Remedies",
+    "text": "A herb bench for salves, brews and calming draughts, and herbs as a crop.",
+    "work": 280,
+    "after": ["herbs"]
    }
   }
  },
@@ -76,11 +100,10 @@
   "brick_wall": {
    "name": "Brick wall",
    "cost": {
-    "stone": 1,
-    "wood": 1
+    "brick": 2
    },
-   "work": 4,
-   "desc": "As a stone wall, from a third of the stone and a little wood to fire the bricks.",
+   "work": 3,
+   "desc": "As a stone wall, made from bricks, which come from a kiln.",
    "solid": true,
    "seals": true,
    "drag": "outline",
