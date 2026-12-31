@@ -6,7 +6,7 @@
   },
   "work": 2.5,
   "icon": 0,
-  "desc": "Drag to outline a room. Closed rooms hold warmth.",
+  "desc": "Drag to outline a room. Closed rooms hold warmth, and furniture decides what each one is.",
   "solid": true,
   "seals": true,
   "drag": "outline"
@@ -66,7 +66,7 @@
   },
   "work": 8,
   "icon": 5,
-  "desc": "Heats a room well and cooks quickly. Burns wood.",
+  "desc": "Heats a room well and cooks quickly. Burns wood. In a room of its own it makes a kitchen.",
   "solid": true,
   "fuel": 24,
   "heat": 1300,
@@ -80,7 +80,7 @@
   },
   "work": 5,
   "icon": 6,
-  "desc": "One person sleeps here, better than on the ground.",
+  "desc": "One person sleeps here, better than on the ground. One or two make a bedroom, three or more a barracks.",
   "bed": true
  },
  "table": {
@@ -90,7 +90,7 @@
   },
   "work": 5,
   "icon": 7,
-  "desc": "Eating beside a table lifts the mood.",
+  "desc": "Eating beside a table lifts the mood, most of all in a dining room, where only the table, fires and shelves stand.",
   "solid": true,
   "table": true
  },
@@ -101,7 +101,7 @@
   },
   "work": 4,
   "icon": 8,
-  "desc": "Holds twice as much as bare ground, and food on it keeps longer.",
+  "desc": "Holds twice as much as bare ground, and food on it keeps longer, longest in a storeroom with nothing but shelves.",
   "store": true
  },
  "stairs_down": {

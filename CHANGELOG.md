@@ -4,6 +4,16 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### Rooms
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A closed room becomes a bedroom, barracks, dining room, kitchen, workshop, study or storeroom from the furniture in it. Nobody marks it out | Nate asked for "areas that become certain types of rooms when furniture is placed in them, like a kitchen, dining room, bedroom, barracks etc." | `sim/systems/rooms.gd`, `data/more/rooms.json` (new), `types` (new: the type of each room) |
+| Sleeping in a bedroom gives +7 mood, not +4. Eating in a dining room gives +6, not +3. Cooking, making and studying go 25% faster in a kitchen, workshop and study. Food spoils at 0.8 of its speed in a kitchen and 0.6 in a storeroom. People whose bed is in a barracks land blows 15% more often | The same: each type should be worth building | `sleep`, `eat`, `pace`, `spoils`, `hit` (new, in each type) |
+| Fires, stoves and shelves can stand in any room. Furniture for two types makes a mixed room, which gives nothing extra and takes nothing away | A bedroom needs a fire in winter, and the first cabin of an older game must not get worse | `side`, `least`, `most` (new, in each type), `MIXED` |
+| Pointing at a room says what it is and what that gives. The Village window has a Rooms page with every type | So the types can be found without reading this | `title()`, `about()` (new) |
+| Someone eating remembers which table | To know which room they ate in | step `eat` now holds the table's ID, not true |
+
 ### A new layout for the Village window
 
 | Change | Why | Variables affected |

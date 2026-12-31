@@ -746,6 +746,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `WATERED` | How fast crops grow with irrigation. | multiplier | multiplier | Fixed |
 | `SMOKED` | How fast food spoils once people smoke it. | multiplier | multiplier | Fixed |
 
+## sim/systems/rooms.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `MIXED` | Type of a room with furniture for several types. |  |  | Fixed |
+
 ## sim/systems/shelter.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -1121,6 +1127,13 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/research.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+
+## ui/pages/rooms.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

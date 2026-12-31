@@ -1,0 +1,66 @@
+{
+ "own": {
+  "types": {
+   "bedroom": {
+    "name": "Bedroom",
+    "furniture": ["bed"],
+    "most": 2,
+    "needs": "One or two beds",
+    "gives": "Whoever sleeps here wakes happier than from any other bed.",
+    "sleep": ["Slept in a bedroom", 7]
+   },
+   "barracks": {
+    "name": "Barracks",
+    "furniture": ["bed"],
+    "least": 3,
+    "needs": "Three beds or more",
+    "gives": "Whoever has a bed here lands blows 15% more often.",
+    "sleep": ["Slept in the barracks", 4],
+    "hit": 1.15
+   },
+   "dining": {
+    "name": "Dining room",
+    "furniture": ["table"],
+    "needs": "A table",
+    "gives": "Eating here lifts the mood twice as much as at any other table.",
+    "eat": ["Ate in a dining room", 6]
+   },
+   "workshop": {
+    "name": "Workshop",
+    "furniture": ["workbench"],
+    "needs": "A workbench",
+    "gives": "Things are made here 25% faster.",
+    "pace": {"make": 1.25}
+   },
+   "study": {
+    "name": "Study",
+    "furniture": ["desk"],
+    "needs": "A desk",
+    "gives": "People study here 25% faster.",
+    "pace": {"study": 1.25}
+   },
+   "kitchen": {
+    "name": "Kitchen",
+    "furniture": ["stove"],
+    "side": true,
+    "needs": "A stove",
+    "gives": "Meals are cooked 25% faster, and food kept here lasts longer.",
+    "pace": {"cook": 1.25},
+    "spoils": 0.8
+   },
+   "storeroom": {
+    "name": "Storeroom",
+    "furniture": ["shelf"],
+    "side": true,
+    "needs": "Shelves and nothing else",
+    "gives": "Food kept here lasts much longer.",
+    "spoils": 0.6
+   },
+   "mixed": {
+    "name": "Mixed room",
+    "furniture": [],
+    "gives": "It has furniture for several rooms, so it counts as none of them. Everything in it works as usual."
+   }
+  }
+ }
+}

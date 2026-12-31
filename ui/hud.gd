@@ -969,7 +969,9 @@ func _tell_tile(inside: Control, c: Vector3i) -> void:
 	if map.is_solid(i) and map.building_at[i] == 0:
 		return
 	var room := map.room_of(i) # room there, -1 outdoors
-	Look.label(inside, ("Room of %d tiles, " % map.all_rooms()[room].size() if room >= 0 else "Outdoors, ") + "%d°C" % roundi(sim.temp_at(c)), Art.FROST, 13)
+	Look.label(inside, ("%s of %d tiles, " % [Rooms.title(sim, room), map.all_rooms()[room].size()] if room >= 0 else "Outdoors, ") + "%d°C" % roundi(sim.temp_at(c)), Art.FROST, 13)
+	if room >= 0:
+		Look.label(inside, Rooms.about(sim, room), Art.BONE, 13, 270)
 
 
 ## Writes about building or plan `b` into `inside`.
