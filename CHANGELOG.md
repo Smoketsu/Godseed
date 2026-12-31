@@ -4,6 +4,12 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### A Gear tab on colonists' cards
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A sixth tab, Gear, shows a colonist's weapon and coat with a picture, how much of its life is left and what it does, and what is in their hands. An empty place says why: too young, about to fetch one, or none in store. The two gear lines on the Work tab moved here | Nate: "Let's add a new gear tab to our character cards" | `TABS` (one more key, `gear`), `_tab_gear()`, `_item_line()` (new); `Craft.person_lines()` is gone |
+
 ### Fixes from Nate's play
 
 | Change | Why | Variables affected |
