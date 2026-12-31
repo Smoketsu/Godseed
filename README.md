@@ -127,6 +127,6 @@ One test fails if any variable has no explanation.
 - **The "First injury" lesson** is left out, because injuries are. The other four lessons are in.
 - **The hatchling** has no vows or self-control yet, can't be ordered to attack, and never dies.
 - **Trees block people** as well as the house-sized god, so forests must be cut to pass.
-- **The house-sized map** checks for five clear tiles around each tile. F1 has a stand-in the size of the grown god to test your roads with. It is only drawn, and changes nothing in the game.
+- **A big god** needs ways three tiles wide when it is horse-sized and five when it is house-sized, and can't use doors. Select it, or pick something to build, and the ground it doesn't fit on turns red. When it badly wants food, company or room and can't get there, it whines for half a day and then pushes through the weakest thing in its way. It breaks nothing for two days after it grows, or after you open an older game with a big god in it.
 - **Finished floors** can't be taken up yet.
 - There is no sound yet.

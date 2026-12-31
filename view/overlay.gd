@@ -80,6 +80,7 @@ func _draw() -> void:
 		return
 	if world.layer >= 0:
 		_draw_weather()
+	_draw_narrow()
 	_draw_tool()
 	var font := get_theme_default_font() # font for names
 	if world.to_screen(Vector2.RIGHT).x - world.to_screen(Vector2.ZERO).x >= 2.0:
@@ -89,15 +90,15 @@ func _draw() -> void:
 	for p in world.sim.beings():
 		if p.cell.z != world.layer or not world.shown.has(p.id):
 			continue
-		var at := world.to_screen(world.shown[p.id] + Vector2(0, 9)) # just under their feet
+		var at := world.to_screen(world.shown[p.id] + Vector2(0, 9 + (Giant.half(world.sim) * 11 if p is God else 0))) # just under their feet
 		var chosen: bool = p.id == world.selected # whether they are selected
 		if chosen:
-			draw_arc(world.to_screen(world.shown[p.id] + Vector2(0, 5)), 22, 0, TAU, 28, Art.GOLD, 2.0)
+			draw_arc(world.to_screen(world.shown[p.id] + Vector2(0, 5)), 22 * (Growing.scale(world.sim) if p is God else 1.0), 0, TAU, 28, Art.GOLD, 2.0)
 			_draw_path(p)
 		if show_names or chosen:
 			_text(font, at + Vector2(0, 12), p.name, 13, Art.GOLD if chosen or p is God else Art.BONE)
 		if p is God:
-			_draw_thought(font, world.to_screen(world.shown[p.id] + Vector2(0, -17)), GodMind.thought(world.sim))
+			_draw_thought(font, world.to_screen(world.shown[p.id] + Vector2(0, -17 * Growing.scale(world.sim))), GodMind.thought(world.sim))
 			continue
 		if talking.has(p.id):
 			_bubble(font, world.to_screen(world.shown[p.id] + Vector2(0, -16)), talking[p.id])
@@ -167,15 +168,27 @@ func _draw_thought(font: Font, at: Vector2, text: String) -> void:
 	draw_string(font, box.position + Vector2(9, 4 + font.get_ascent(13)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Art.GOLD)
 
 
+## Tints red the ground in view that a big god doesn't fit on, while it is selected or something is being planned.
+func _draw_narrow() -> void:
+	var sim := world.sim # shorthand
+	if sim.god == null or world.layer != 0 or not Giant.big(sim, sim.god) or not (world.selected == sim.god.id or world.tool.get("do", "") == "build"):
+		return
+	var covers := Giant.covers(sim) # where it does
+	var side := world.to_screen(Vector2(16, 0)).x - world.to_screen(Vector2.ZERO).x # tile size on screen
+	var first := (-world.to_screen(Vector2.ZERO) / side).floor().max(Vector2.ZERO) # first tile in view
+	var last := ((size - world.to_screen(Vector2.ZERO)) / side).ceil().min(Vector2.ONE * WorldMap.SIZE) # past the last
+	for y in range(int(first.y), int(last.y)):
+		for x in range(int(first.x), int(last.x)):
+			var i := WorldMap.index(Vector3i(x, y, 0)) # the tile
+			if not covers.has(i) and sim.map.live.region[i] >= 0 and sim.map.room_of(i) < 0:
+				draw_rect(Rect2(world.to_screen(Vector2(x, y) * 16), Vector2.ONE * side), Color(Art.EMBER, 0.22))
+
+
 ## Shows which tiles the tool would affect, and the size of a dragged area.
 func _draw_tool() -> void:
 	if world.tool.is_empty():
 		return
 	var side := world.to_screen(Vector2(16, 0)).x - world.to_screen(Vector2.ZERO).x # tile size on screen
-	if world.tool.do == "big":
-		var c := world.mouse_tile() # tile under the mouse
-		draw_rect(Rect2(world.to_screen(Vector2(c.x - 2, c.y - 2) * 16), Vector2.ONE * side * 5), Color(Art.GOLD, 0.25))
-		return
 	var cells := world.drag_cells() # tiles covered
 	for c in cells:
 		var good := world.why_not(c) == "" # whether the tool works there

@@ -15,6 +15,19 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | No words over people's heads. Two people talking share a wordless bubble that goes back and forth, and singers have a note. What anyone says is in the Chronicle, which can show or hide talk | Nate: "Just put a indistinct speech bubble when two people are speaking and only record what they say in the chronicle" | `Sim.talk`, `TALK` 400 lines, `say_to`, `say_new`, `_chronicle` (new) |
 | What you read about the ground follows the mouse, so there is no need to click, and it sits 24 pixels clear of the row of colonists, however tall that is. It hides while a card is open in the same corner. Buildings are told about the same way, and clicking one still opens its panel with buttons | Nate: "The info thing is too close to the bottom bar … needs to update on mouse over, not on click" | `GROUND_GAP` 24 pixels, `_ground`, `_ground_tile` (new) |
 
+### A god too big for the village (Milestone 3)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A horse-sized god is three tiles wide and a house-sized one five. It can't use doors or narrow gaps, keeps out of rooms, and uses whatever lies outdoors within reach of a place it fits. People feed and sit with it at its side | The plan: "Room to move". Nate asked to keep moving through it | `sim/systems/giant.gd` (new), `WIDTHS`, `REACH` 1.5 tiles, `can_get()`, `spot_by()`, `wide()`, `find_wide_path()` (new; `find_big_path()` and `BIG_WIDTH` are gone) |
+| Select it, or pick something to build, and ground it doesn't fit on turns red | The same: the player should see where it can go | `covers()` (new) |
+| When it is shut in, or badly wants food or its caretaker and can't get there, a warning says so and it whines for half a day. Then it pushes through whatever is weakest on the way: walls, doors and trees, never rock or water. Broken walls are planned again. It can be praised or scolded for it like anything else | The same | `want`, `PATIENCE` 0.5 days, `PEN` 60 tiles, `HUNGRY` 0.3, `LONELY` 0.1, `MIGHT`, `TREE` 5 seconds, action `barge` (new) |
+| It breaks nothing for two days after it grows, or after an older game with a big god is opened | The plan: old games get time to prepare | `mild_until`, `MILD` 2 days (new) |
+| The hand can feed a big god from any store, and its fur keeps it warmer the bigger it is | It can't come in to eat or to lie by a fire indoors | `hand_food()` (new), `FUR` counts once more for each size |
+| Its panel has three pages: Hand, Body and Learned. It had grown taller than a small window | Nate's rule that menus fit; found while drawing this | `GOD_PAGES`, `_god_page` (new; `_story_open` is gone) |
+| Faith and ichor are under More. In a small window they pushed the More button off the screen | The same | `_more_button` (new) |
+| The stand-in for testing roads is gone from the tuning panel | The god itself is that size now | `big`, `BIG_SPEED` (gone) |
+
 ### Food and the god's first growth
 
 | Change | Why | Variables affected |

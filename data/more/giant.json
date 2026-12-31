@@ -1,0 +1,15 @@
+{
+ "own": {
+  "wants": {
+   "hungry": "is hungry, and can't get to the food",
+   "lonely": "is lonely, and can't get to its caretaker",
+   "shut in": "is shut in"
+  }
+ },
+ "events": {
+  "god_whines": {
+   "text": "{egg} {what}. It has begun to whine.",
+   "notable": false
+  }
+ }
+}

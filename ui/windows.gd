@@ -227,11 +227,6 @@ func _fill_tuning(inside: VBoxContainer) -> void:
 			commanded.emit({"do": "tune", "name": key, "value": float(Data.tuning[key].value)})
 		open("tuning")
 		open("tuning"), "Go back to every start value")
-	Look.button(line, "House-sized god test", func() -> void:
-		world.big = {}
-		world.set_layer(0)
-		world.set_tool({"do": "big"})
-		close(), "Click the ground to place a stand-in as big as the grown god, then click to walk it around. It shows which roads are wide enough and isn't part of the game.")
 
 
 ## Adds a slider for tuning variable `key`, described by `info`, to `list`.

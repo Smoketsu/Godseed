@@ -7,7 +7,7 @@ extends Doer
 ## The being that `step` names, if it is close enough to touch, else null.
 func _touch(sim: Sim, p: Person, step: Array) -> Person:
 	var q := sim.being(step[1]) # who it reached for
-	return q if q and q.here() and q.cell.z == p.cell.z and WorldMap.distance(p.cell, q.cell) < 2.5 else null
+	return q if q and q.here() and q.cell.z == p.cell.z and WorldMap.distance(p.cell, q.cell) < 2.5 + Giant.half(sim) else null
 
 
 ## Step ["deed", what]: the thing is done; now it can be praised or scolded. `what` is optional and fills {what} in the words.
@@ -50,6 +50,18 @@ func _do_bury(sim: Sim, p: Person, _step: Array) -> int:
 	var count := p.carry_count # pieces buried
 	p.carry_count = 0
 	sim.drop(p.carry_kind, count, p.cell, p.carry_fresh, p.id)
+	p.carry_kind = ""
+	return DONE
+
+
+## Step ["put"]: puts down what it carries on the tile it went to, which a big body only reaches.
+func _do_put(sim: Sim, p: Person, step: Array) -> int:
+	var to: Array = p.task.steps[p.task.at - 1] # how it got here
+	if p.carry_count <= 0 or to[0] != "go" or not Giant.at(sim, p, to[1]):
+		return super(sim, p, step)
+	var count := p.carry_count # pieces put down
+	p.carry_count = 0
+	sim.drop(p.carry_kind, count, to[1], p.carry_fresh)
 	p.carry_kind = ""
 	return DONE
 
@@ -106,7 +118,7 @@ func _do_trot(sim: Sim, p: Person, step: Array) -> int:
 	var q := sim.being(step[1]) # who to follow
 	if q == null or not q.here() or _spend(p, step[2]):
 		return DONE
-	if WorldMap.distance(p.cell, q.cell) > 2.5 or q.cell.z != p.cell.z or not p.path.is_empty():
+	if WorldMap.distance(p.cell, q.cell) > 2.5 + Giant.half(sim) or q.cell.z != p.cell.z or not p.path.is_empty():
 		if not p.path.is_empty() and WorldMap.distance(p.path.back(), q.cell) > 3.0:
 			p.path = []
 		if _walk(sim, p, ["near", q.cell]) == FAILED:

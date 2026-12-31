@@ -22,6 +22,8 @@ const TABS := {"work": "Work", "thoughts": "Thoughts", "ties": "Relationships", 
 const TONES := {"good": Art.LEAF, "bad": Art.EMBER, "plain": Art.BONE, "title": Art.GOLD, "quiet": Art.SLATE}
 ## Width and height of the open tab. Unit: pixels.
 const CARD_BODY := Vector2i(388, 270)
+## Pages of the hatchling's panel, key -> [button, hint].
+const GOD_PAGES := {"hand": ["Hand", "Praise it, scold it, feed it, and see what it needs"], "body": ["Body", "How old and how big it is, and what that means"], "learned": ["Learned", "Its habits, and who it likes"]}
 ## Width of one colonist in that row. Unit: pixels.
 const CARD := 58
 ## Width of the open group of tools. Unit: pixels.
@@ -49,7 +51,9 @@ var _date: Label
 var _stores: Dictionary = {}
 ## Panel listing the stores that the bar leaves out. Unit: none. Range: one, hidden until asked for. Changed by: the More button.
 var _more := PanelContainer.new()
-## Counts that the systems add to the bar, such as faith. Unit: none. Range: one row, often empty. Changed by: refresh().
+## The last button in the bar, which opens _more. Unit: none. Range: one. Changed by: set once by _build_top().
+var _more_button: Button
+## Counts that the systems add above the stores under More, such as faith. Unit: none. Range: one row, often empty. Changed by: refresh().
 var _counts: HBoxContainer
 ## Speed buttons, speed -> button. Unit: none. Range: 0, 1, 3 and 6. Changed by: show_speed().
 var _speeds: Dictionary = {}
@@ -101,8 +105,8 @@ var _news := PanelContainer.new()
 var _obituaries: Array = []
 ## News of pinned people still to be dismissed, oldest first. Unit: none. Range: any lines. Changed by: _announce(), dismissing.
 var _pinned_news: Array = []
-## True while the hatchling's panel shows what it has learned instead of the hand. Unit: none. Range: true or false. Changed by: its button.
-var _story_open: bool = false
+## Page of the hatchling's panel that is open. Unit: none. Range: a key of GOD_PAGES. Changed by: clicking its buttons.
+var _god_page: String = "hand"
 ## Tab open on a colonist's card. Unit: none. Range: a key of TABS. Changed by: clicking a tab.
 var _tab: String = "thoughts"
 ## What the frame of the card now shown was built for; see _frame_key(). Unit: none. Range: "" when no card is up. Changed by: _inspect().
@@ -180,9 +184,8 @@ func _build_top() -> void:
 	_stores.food = _store_count(bar, "Food", "meal")
 	for kind in ["wood", "stone"]:
 		_stores[kind] = _store_count(bar, Data.items[kind].name.capitalize(), kind)
-	_counts = Look.row(bar)
-	var more := Look.button(bar, "More", func() -> void: _more.visible = not _more.visible, "Everything else in store") # opens the rest
-	more.toggle_mode = true
+	_more_button = Look.button(bar, "More", func() -> void: _more.visible = not _more.visible, "Everything else in store, with faith and ichor") # opens the rest
+	_more_button.toggle_mode = true
 
 
 ## Adds the picture of item `kind` and its count to `parent`, called `text`. Returns the count's label.
@@ -220,6 +223,7 @@ func _build_sides() -> void:
 	_more.visible = false
 	var rows := VBoxContainer.new() # one row for each other kind
 	_more.add_child(rows)
+	_counts = Look.row(rows)
 	for kind in Data.items:
 		if kind in ["wood", "stone"]:
 			continue
@@ -810,9 +814,15 @@ func _inspect_god(g: God) -> void:
 	Look.label(words, GodMind.nature(g), Art.FROST, 12, 190)
 	var buttons := Look.row(_inspector) # looking
 	Look.choice(buttons, "Follow", world.following, func() -> void: world.look_at_person(g.id, not world.following), "Keep the camera on it")
-	Look.button(buttons, "The hand" if _story_open else "What it has learned", func() -> void: _story_open = not _story_open)
-	if _story_open:
+	for page in GOD_PAGES:
+		Look.choice(buttons, GOD_PAGES[page][0], _god_page == page, func() -> void: _god_page = page, GOD_PAGES[page][1])
+	if _god_page == "learned":
 		_show_learned(g)
+		return
+	if _god_page == "body":
+		for line in Systems.lines("god_lines", [sim, g]):
+			Look.label(_inspector, line[0], TONES[line[1]], 13, 270)
+		Look.label(_inspector, "Right-click a tile, a log, food or a person to point at it.", Art.SLATE, 12, 270)
 		return
 	var thought := GodMind.thought(sim) # its reason
 	Look.label(_inspector, g.task.get("label", "Looking around") + (": \"%s\"" % thought if thought else ""), Art.BONE, 14, 270)
@@ -830,10 +840,9 @@ func _inspect_god(g: God) -> void:
 	for need in [["Trust", g.trust], ["Food", g.hunger], ["Rest", g.rest], ["Warmth", g.warmth], ["Company", g.company], ["Play", g.play], ["Safety", g.safety]]:
 		Look.label(needs, need[0], Art.GOLD if need[0] == "Trust" else Art.BONE, 13).custom_minimum_size.x = 62
 		Look.bar(needs, need[1], Look.health_colour(need[1]), 66)
-	for line in Systems.lines("god_lines", [sim, g]):
+	for line in Deeds.trust_lines(sim, g):
 		Look.label(_inspector, line[0], TONES[line[1]], 13, 270)
 	_show_asks(_inspector, Systems.lines("god_buttons", [sim, g]))
-	Look.label(_inspector, "Right-click a tile, a log, food or a person to point at it.", Art.SLATE, 12, 270)
 
 
 ## Lists the strongest habits of the hatchling `g`, with who taught them, and who it likes and doesn't.
@@ -866,7 +875,7 @@ func use_hand(act: String) -> void:
 	match act:
 		"stroke": tell("%s will do more of that: %s" % [g.name, deed.text] if not deed.is_empty() else "%s leans into your hand" % g.name)
 		"slap": tell("%s will do less of that: %s" % [g.name, deed.text] if not deed.is_empty() else "%s doesn't know what that was for" % g.name)
-		"feed": tell("%s isn't hungry" % g.name if g.hunger > 0.9 else ("%s eats from your hand" % g.name if world.sim._brain.food_for(world.sim, g) else "There is no food to give it"))
+		"feed": tell("%s isn't hungry" % g.name if g.hunger > 0.9 else ("%s eats from your hand" % g.name if GodMind.hand_food(world.sim, g) else "There is no food to give it"))
 		"hold": tell("%s stops, and waits for you to let go" % g.name)
 	if g.cell.z != world.layer or not get_viewport().get_visible_rect().has_point(world.to_screen(world.shown.get(g.id, Vector2.ZERO))):
 		world.look_at_person(g.id) # the player should see what they did

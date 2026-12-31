@@ -172,7 +172,7 @@ static func urgent(sim: Sim, p: Person, _brain: Brain) -> Dictionary:
 	var target := sim.being(open.victim) if open.victim else sim.god # who it is done to
 	var steps := [["meet", target.id], ["dark"]] # what they do
 	if open.act == "sacrifice":
-		var spot := sim.map.spot_beside(p.cell, Worship.shrines(sim)[0].cell) if not Worship.shrines(sim).is_empty() else Vector3i.MAX # beside the shrine
+		var spot := sim.spot_by(p, Worship.shrines(sim)[0].cell) if not Worship.shrines(sim).is_empty() else Vector3i.MAX # beside the shrine
 		if spot != Vector3i.MAX:
 			steps.insert(1, ["go", spot])
 	return Brain.task("deed", Data.more.deeds.own.acts[open.act].label.format({"who": target.name}), steps)
@@ -440,7 +440,7 @@ static func person_buttons(sim: Sim, p: Person, tab: String) -> Array:
 
 
 ## Its trust in the player, for the panel of the god `g`: what changed it, what raises it, and the limit that taking its blood set.
-static func god_lines(sim: Sim, g: God) -> Array:
+static func trust_lines(sim: Sim, g: God) -> Array:
 	var out := GodMind.trust_lines(g) # the lines
 	if sim.state.deeds.trust_cap < 1.0:
 		out.append(["It can never trust you beyond %d again, because you took its blood." % roundi(sim.state.deeds.trust_cap * 100), "bad"])

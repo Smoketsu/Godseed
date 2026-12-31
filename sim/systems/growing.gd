@@ -94,6 +94,7 @@ static func new_day(sim: Sim) -> void:
 	if state.size + 1 < sizes.size() and state.lived >= sizes[state.size + 1].age and sim.residents().size() >= sizes[state.size + 1].people:
 		state.size += 1
 		Belief.settle(sim)
+		Giant.grew(sim)
 		sim.note("god_grew", null, null, now(sim).name.to_lower())
 
 

@@ -37,7 +37,7 @@ extends RefCounted
 ##   person_buttons(sim, p, tab) -> Array [text, order, hint] lists for the card, for each tab
 ##   god_lines(sim, g), god_buttons(sim, g)  the same two for the hatchling `g`
 ##   building_lines(sim, b) -> Array  [text, tone] pairs for the panel of finished building `b`
-##   counts(sim) -> Array          [text, value, hint] lists for the bar at the top
+##   counts(sim) -> Array          [text, value, hint] lists for the panel under More, at the top right
 ##   tools(sim) -> Array           [text, tool, hint] lists for the Orders group of commands. A tool is an order plus "drag": "fill" or "";
 ##                                 the order arrives with "cells", the tiles it was used on. With "now" the order is given as soon as the button is pressed
 ##   why_not(sim, tool, c) -> String  why its tool can't be used on tile `c`, or ""

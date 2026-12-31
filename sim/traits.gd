@@ -101,7 +101,7 @@ static func _plan_hoard(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 		if b.kind == "bed" and b.owner == p.id:
 			middle = b.cell
 	var map := sim.map # shorthand
-	var spot := map.nearest_where(middle, 8, func(c: Vector3i) -> bool: return map.can_reach(p.cell, c) and map.zone[WorldMap.index(c)] == 0 and map.item_at[WorldMap.index(c)] == 0 and map.building_at[WorldMap.index(c)] == 0) # where it goes
+	var spot := map.nearest_where(middle, 8, func(c: Vector3i) -> bool: return sim.can_get(p, c) and map.zone[WorldMap.index(c)] == 0 and map.item_at[WorldMap.index(c)] == 0 and map.building_at[WorldMap.index(c)] == 0) # where it goes
 	return {} if spot == Vector3i.MAX else Brain.task("trait", "Hiding something", [["go", food.cell], ["take", food.id, HOARD], ["go", spot], ["hide"]], [], [[food.id, HOARD]])
 
 
@@ -129,7 +129,7 @@ static func _plan_roam(sim: Sim, p: Person) -> Dictionary:
 	var turn := sim.rng("traits").randf() * TAU # direction to try first
 	for k in 8:
 		var aim := sim.egg.cell + Vector3i(roundi(cos(turn + k * TAU / 8.0) * ROAM), roundi(sin(turn + k * TAU / 8.0) * ROAM), 0) # where to look
-		var spot := sim.map.nearest_where(aim, 8, func(c: Vector3i) -> bool: return sim.map.can_reach(p.cell, c)) # a tile there to stand on
+		var spot := sim.map.nearest_where(aim, 8, func(c: Vector3i) -> bool: return sim.can_get(p, c)) # a tile there to stand on
 		if spot != Vector3i.MAX:
 			p.trait_at.wanderer = _next_season(sim)
 			say(sim, p, "wanderer")
@@ -227,7 +227,7 @@ static func sleeper(sim: Sim, p: Person, b: Building) -> Person:
 static func hungriest_near(sim: Sim, p: Person) -> Person:
 	var best: Person = null # hungriest so far
 	for q in sim.living():
-		if q != p and q.hunger < minf(0.5, p.hunger + 0.1) and q.awake() and q.task.get("job", "") not in ["eat", "rest"] and WorldMap.distance(p.cell, q.cell) < SHARE_REACH and (best == null or q.hunger < best.hunger) and sim.map.can_reach(p.cell, q.cell):
+		if q != p and q.hunger < minf(0.5, p.hunger + 0.1) and q.awake() and q.task.get("job", "") not in ["eat", "rest"] and WorldMap.distance(p.cell, q.cell) < SHARE_REACH and (best == null or q.hunger < best.hunger) and sim.can_get(p, q.cell):
 			best = q
 	return best
 

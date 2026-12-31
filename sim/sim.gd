@@ -245,6 +245,16 @@ func come_back(p: Person, c: Vector3i) -> void:
 		p.cell = doorstep()
 
 
+## True if `p` can get to tile `c`. A big god doesn't fit everywhere, and need only come within reach.
+func can_get(p: Person, c: Vector3i) -> bool:
+	return Giant.spot(self, c) != Vector3i.MAX if Giant.big(self, p) else map.can_reach(p.cell, c)
+
+
+## The best tile for `p` to stand on to use tile `c`: next to it, or on it if `on_it` allows. Vector3i.MAX when there is none.
+func spot_by(p: Person, c: Vector3i, on_it: bool = false) -> Vector3i:
+	return Giant.spot(self, c) if Giant.big(self, p) else map.spot_beside(p.cell, c, on_it)
+
+
 ## Everyone alive, and the hatchling.
 func beings() -> Array:
 	return living() + ([god] if god else [])
