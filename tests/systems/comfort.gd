@@ -75,6 +75,8 @@ func test_falling_short_wears_on_people_but_breaks_nobody(t: SceneTree) -> void:
 	t.check(early < -1.0 and Comfort.feels(sim, p) < early and Comfort.feels(sim, p) >= Comfort.WORST, "it went from %.1f to %.1f" % [early, Comfort.feels(sim, p)])
 	t.check(Rooms.alerts(sim).size() == 1 and Comfort.mood(sim, p)[0][0] == "Expects to live better", "nobody says so")
 	t.check(Comfort.wish(sim, p) == "a bed", "they would like %s" % Comfort.wish(sim, p))
+	p.mood = 14.0
+	t.check(Comfort.feels(sim, p) == 0.0, "it pushes someone who is already near breaking")
 	p.traits = ["sleeps_anywhere"]
 	days.call(20)
 	t.check(p.more.comfort.expects < 50.0, "someone who sleeps anywhere expects %.0f" % p.more.comfort.expects)

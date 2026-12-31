@@ -44,6 +44,10 @@ const TIRES := 10.0
 const BEST := 5.0
 ## The most it can take, too little to break anyone by itself. Unit: mood points.
 const WORST := -12.0
+## Mood at which falling short stops hurting, as people have worse worries. A breakdown takes a lower mood still. Unit: mood points.
+const WORRIED := 15.0
+## Mood from which it hurts in full. Unit: mood points.
+const SETTLED := 40.0
 ## Mood below which the player is warned, averaged over everyone. Unit: mood points.
 const GRUMBLE := -4.0
 ## How much of someone's comfort comes from where they sleep, where they eat, and the village's workplaces. Unit: share.
@@ -222,7 +226,9 @@ static func feels(sim: Sim, p: Person) -> float:
 	if state.is_empty():
 		return 0.0
 	var gap: float = state.has - state.expects # above 0 if they live better than they expect
-	return clampf(gap * (PLEASED if gap > 0.0 else MISSED * (1.0 + minf(1.0, state.short / TIRES))), WORST, BEST) * sim.tune.comfort_mood
+	if gap > 0.0:
+		return minf(BEST, gap * PLEASED) * sim.tune.comfort_mood
+	return maxf(WORST, gap * MISSED * (1.0 + minf(1.0, state.short / TIRES))) * clampf(inverse_lerp(WORRIED, SETTLED, p.mood), 0.0, 1.0) * sim.tune.comfort_mood
 
 
 ## Living better than they expect cheers people, and worse wears on them.

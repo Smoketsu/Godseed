@@ -534,6 +534,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TIRES` | Days short of what they expect until the loss of mood has doubled. | days | days | Fixed |
 | `BEST` | The most mood it can give. | mood points | mood points | Fixed |
 | `WORST` | The most it can take, too little to break anyone by itself. | mood points | mood points | Fixed |
+| `WORRIED` | Mood at which falling short stops hurting, as people have worse worries. A breakdown takes a lower mood still. | mood points | mood points | Fixed |
+| `SETTLED` | Mood from which it hurts in full. | mood points | mood points | Fixed |
 | `GRUMBLE` | Mood below which the player is warned, averaged over everyone. | mood points | mood points | Fixed |
 | `SHARES` | How much of someone's comfort comes from where they sleep, where they eat, and the village's workplaces. | share | share | Fixed |
 | `OUTDOORS` | Comfort of a bed or table out of doors. | comfort points | comfort points | Fixed |
