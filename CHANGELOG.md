@@ -4,6 +4,20 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### More events and hard years (Milestone 5)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| **Decisions**, a new page of the Village window. From the second year something comes up in most seasons that the player has to answer within two days, and from the sixth year in every season. Each answer says what it does and costs. If nobody answers, the page says which one stands | The plan: "At least twelve more events", most with a choice where "neither answer is plainly right" | `sim/systems/matters.gd`, `data/more/matters.json`, `ui/pages/matters.gd` (new); `matter_rate` 0.75 (new, tuning), `WAIT` 2 days, `REST` 8 |
+| Fifteen such events. Eleven come from what the village has: two about a feud, two about the leader, a bad habit of the god, a tooth it lost, a wedding, visitors for the god, two neighbours at odds, hungry neighbours and a runaway. Four come from outside: a sick traveller, a herd, a strongbox and players | "Half of them should come from what this village has" | `about`, `cast()` |
+| From the sixth year, seven more go back to something at least a year and a half old, each only once: a prisoner who was let go or was made to work, someone who was sent away or left, a child of theirs, food once sent to a faction, newcomers who were turned away, and a cousin of someone who died | "After year five, events use what happened earlier" | `LATE` 5 years, `PAST` 0.6, `AGO` 30 days, `used`, `held` (new, saved) |
+| Names, families, factions, years and causes in the texts are filled in from the game, and whoever comes from outside is made up as a newcomer is. Nobody is written by hand | Nate: "no need to individually write colonists" | `words()` |
+| One hard year for each land, which comes only there. The forest has a summer of fires, which burn wooden things near trees. The marsh has high water, which drowns crops and takes food within three tiles of a pool. The dry hills have a year of dust, which slows outdoor work and buries open fields. The cold heights have a winter of wolves, pack after pack. The dead city has bad air, which brings husk sickness. Each is announced a season ahead, with what helps, on the Year ahead page | "One hard year for each land" | `land` (new, on a trouble), `troubles` in `data/biomes.json`, `FIRE_SPREADS` 0.45, `FIRE_MOST` 30, `FIRE_FAR`, `FLOOD` 3 tiles, `WASHED` 0.25, `DUSTY` 0.75, `BURIES` 0.2, `LEE` 2 tiles, `BAD_AIR` 0.6, `BREATHE` 20 people (new) |
+| Rows in the list of pages are 22 pixels high, not 23 | So that one more page fits a small screen | row height in `_page_button()` |
+| Events about heirlooms are left out, because heirlooms aren't in the game yet | They are being built separately | none |
+| Older saves open. Gifts, refusals, deaths and people sent away before this version can come back too; prisoners are remembered from now on | So nobody loses a village | `Matters.start()` |
+| All numbers above are Claude's choices, checked with scripted villages, not with a person | Nate asked not to be asked about feel until the structure is there | none |
+
 ### People under strain (Milestone 4)
 
 | Change | Why | Variables affected |

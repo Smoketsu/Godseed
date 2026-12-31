@@ -1,0 +1,1200 @@
+{
+ "own": {
+  "matters": {
+   "feud_fight": {
+    "name": "A fight to end it",
+    "about": "feud",
+    "after": 1,
+    "text": "{who} and {whom} want to settle their feud with their fists, tonight, with everyone watching.",
+    "silent": 1,
+    "options": [
+     {
+      "name": "Let them fight",
+      "does": "Both are bruised. Six times in ten that ends the feud",
+      "said": "{who} and {whom} fought until neither could stand.",
+      "effects": {
+       "hurt": [
+        [
+         "who",
+         "bruise",
+         0.2,
+         "{whom} hit them in the {part}"
+        ],
+        [
+         "whom",
+         "bruise",
+         0.2,
+         "{who} hit them in the {part}"
+        ]
+       ]
+      },
+      "chance": [
+       0.6,
+       {
+        "end_feud": "they fought it out"
+       },
+       "Then {who} started laughing, and so did {whom}.",
+       {
+        "mood": [
+         [
+          "all",
+          "The fight settled nothing",
+          -3,
+          2
+         ]
+        ]
+       },
+       "It settled nothing."
+      ]
+     },
+     {
+      "name": "Forbid it",
+      "does": "Nobody is hurt and the feud goes on. Both hold it against the village",
+      "said": "{who} and {whom} were told to keep their hands to themselves.",
+      "effects": {
+       "mood": [
+        [
+         "who",
+         "Not allowed to settle it",
+         -6,
+         4
+        ],
+        [
+         "whom",
+         "Not allowed to settle it",
+         -6,
+         4
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Lock them in together",
+      "does": "They sleep it off. One time in three they come out talking. Approval falls by 4",
+      "said": "{who} and {whom} spent the night on either side of one candle.",
+      "effects": {
+       "approval": -4
+      },
+      "chance": [
+       0.33,
+       {
+        "end_feud": "a night in one room did it"
+       },
+       "They came out talking.",
+       {
+        "mood": [
+         [
+          "who",
+          "Locked in with them",
+          -5,
+          3
+         ],
+         [
+          "whom",
+          "Locked in with them",
+          -5,
+          3
+         ]
+        ]
+       },
+       "Neither had said a word."
+      ]
+     }
+    ]
+   },
+   "feud_side": {
+    "name": "Taking a side",
+    "about": "feud",
+    "after": 1,
+    "text": "{who} has asked the whole village to say, out loud, that {whom} was in the wrong.",
+    "silent": 2,
+    "options": [
+     {
+      "name": "Say {who} is right",
+      "does": "{who} and theirs are glad for a season. {whom} and theirs are bitter for as long",
+      "said": "The village took {who}'s side against {whom}.",
+      "effects": {
+       "mood": [
+        [
+         "side_who",
+         "The village stood by us",
+         7,
+         5
+        ],
+        [
+         "side_whom",
+         "The village turned on us",
+         -9,
+         5
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Say {whom} is right",
+      "does": "The other way round",
+      "said": "The village took {whom}'s side against {who}.",
+      "effects": {
+       "mood": [
+        [
+         "side_whom",
+         "The village stood by us",
+         7,
+         5
+        ],
+        [
+         "side_who",
+         "The village turned on us",
+         -9,
+         5
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Say it was both",
+      "does": "Both sides are a little sour, and approval falls by 3",
+      "said": "The village said it was as much one as the other, which pleased nobody.",
+      "effects": {
+       "approval": -3,
+       "mood": [
+        [
+         "side_who",
+         "Told we were as bad as them",
+         -3,
+         3
+        ],
+        [
+         "side_whom",
+         "Told we were as bad as them",
+         -3,
+         3
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "leader_tired": {
+    "name": "A tired leader",
+    "about": "leader",
+    "after": 1,
+    "text": "{who} is tired of being asked about everything, and wants somebody else to lead.",
+    "silent": 1,
+    "options": [
+     {
+      "name": "Let them stop",
+      "does": "The next most liked adult leads until the village votes again in spring. {who} is much happier",
+      "said": "{who} put it down, and slept until noon.",
+      "effects": {
+       "step_down": true,
+       "mood": [
+        [
+         "who",
+         "Nobody asks me anything now",
+         12,
+         8
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Ask them to stay",
+      "does": "Approval rises by 5. {who} is worn down for two seasons",
+      "said": "{who} stayed on. They didn't say they were glad to.",
+      "effects": {
+       "approval": 5,
+       "mood": [
+        [
+         "who",
+         "Tired of leading",
+         -9,
+         10
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "leader_feast": {
+    "name": "A feast",
+    "about": "leader",
+    "after": 1,
+    "text": "{who} wants to feed everyone until they can't stand up, and says the village has earned it.",
+    "silent": 1,
+    "options": [
+     {
+      "name": "Hold the feast",
+      "does": "Everyone is happy for a season, and {who} is thanked for it: approval rises by 5",
+      "said": "{who} cooked for a day and a half, and nobody went to bed.",
+      "cost": {
+       "each": 4
+      },
+      "effects": {
+       "approval": 5,
+       "mood": [
+        [
+         "all",
+         "The feast",
+         8,
+         5
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Keep the food",
+      "does": "The stores stay full. {who} feels foolish, and approval falls by 3",
+      "said": "There was no feast. {who} had already told people.",
+      "effects": {
+       "approval": -3,
+       "mood": [
+        [
+         "who",
+         "My feast was called off",
+         -6,
+         4
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "habit": {
+    "name": "What {god} does",
+    "about": "habit",
+    "after": 1,
+    "text": "{who} has had enough. {habit}, they say, and somebody ought to stop it.",
+    "silent": 1,
+    "options": [
+     {
+      "name": "Scold {god} for it",
+      "does": "It does it less. Its trust in you falls by 4",
+      "said": "{god} was told off, at length, by several people.",
+      "effects": {
+       "habit": -1,
+       "trust": -0.04
+      }
+     },
+     {
+      "name": "Stand up for {god}",
+      "does": "Its trust rises by 4 and it will go on as it does. {who} thinks worse of it",
+      "said": "{who} was told that a god is not a dog.",
+      "effects": {
+       "habit": 1,
+       "trust": 0.04,
+       "god_opinion": -15
+      }
+     },
+     {
+      "name": "Make it up to {who}",
+      "does": "{who} is content and nothing changes. The others wonder who pays next: approval falls by 2",
+      "said": "{who} got a present, and stopped complaining.",
+      "cost": {
+       "food": 15
+      },
+      "effects": {
+       "approval": -2,
+       "mood": [
+        [
+         "who",
+         "Somebody made it up to me",
+         8,
+         5
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "shed": {
+    "name": "Something {god} left",
+    "about": "god",
+    "after": 1,
+    "text": "{who} found it behind the stores: a tooth as long as a hand, still warm. {god} has a gap, and seems proud of it.",
+    "silent": 0,
+    "options": [
+     {
+      "name": "Put it in the shrine",
+      "does": "Faith rises by 12",
+      "said": "The tooth went to the shrine, and people went to look.",
+      "effects": {
+       "faith": 12
+      }
+     },
+     {
+      "name": "Study it",
+      "does": "About a day's work on what you are studying, and the Sealed think better of you by 6. People find it a little sad",
+      "said": "The tooth was sawn in half, for science.",
+      "effects": {
+       "study": 90,
+       "folk_sealed": 6,
+       "mood": [
+        [
+         "all",
+         "We sawed the tooth in half",
+         -2,
+         3
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Sell it to the Husbandry",
+      "does": "20 cloth and 8 hides, and they think better of you by 6. The Last Oath hears of it, and thinks worse by 8",
+      "said": "The tooth left in a box, with straw round it.",
+      "effects": {
+       "drop": {
+        "cloth": 20,
+        "hide": 8
+       },
+       "folk_husbandry": 6,
+       "folk_oath": -8
+      }
+     }
+    ]
+   },
+   "wedding": {
+    "name": "A wedding",
+    "about": "couple",
+    "after": 1,
+    "text": "{who} and {whom} would like to do it properly, with food, and a song, and everyone made to come.",
+    "silent": 1,
+    "options": [
+     {
+      "name": "Give them a feast",
+      "does": "The whole village is happier for days, and the two for a season",
+      "said": "{who} and {whom} were married, twice, because the first time nobody could hear.",
+      "cost": {
+       "each": 3
+      },
+      "effects": {
+       "wed": true,
+       "mood": [
+        [
+         "all",
+         "The wedding",
+         6,
+         4
+        ],
+        [
+         "who",
+         "My wedding",
+         14,
+         6
+        ],
+        [
+         "whom",
+         "My wedding",
+         14,
+         6
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Keep it small",
+      "does": "It costs nothing. The two are glad, and some feel left out",
+      "said": "{who} and {whom} were married behind the stores, with one witness.",
+      "effects": {
+       "wed": true,
+       "mood": [
+        [
+         "all",
+         "Nobody told me there was a wedding",
+         -2,
+         2
+        ],
+        [
+         "who",
+         "Married",
+         6,
+         5
+        ],
+        [
+         "whom",
+         "Married",
+         6,
+         5
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Not now",
+      "does": "They are hurt, and may ask again",
+      "said": "{who} and {whom} were told there was too much to do.",
+      "effects": {
+       "mood": [
+        [
+         "who",
+         "Too busy for our wedding",
+         -7,
+         4
+        ],
+        [
+         "whom",
+         "Too busy for our wedding",
+         -7,
+         4
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "envoy": {
+    "name": "Visitors for {god}",
+    "about": "god_folk",
+    "after": 1,
+    "text": "Four of {folk} have come a long way to look at {god}. They would like to stand near it, they say, and not talk.",
+    "silent": 2,
+    "options": [
+     {
+      "name": "Let them look",
+      "does": "{folk} think better of you by 8. {god} is stared at for a day and trusts you 3 less",
+      "said": "They stood in a row until dark. {god} hid its face.",
+      "effects": {
+       "folk": 8,
+       "trust": -0.03
+      }
+     },
+     {
+      "name": "Ask them to pay",
+      "does": "30 cloth and scrap. {folk} think worse of you by 3",
+      "said": "They paid. They counted it out twice.",
+      "effects": {
+       "drop": {
+        "cloth": 12,
+        "scrap": 18
+       },
+       "folk": -3,
+       "trust": -0.03
+      }
+     },
+     {
+      "name": "Send them home",
+      "does": "{folk} think worse of you by 6. {god} trusts you 2 more",
+      "said": "They went home, and looked back most of the way.",
+      "effects": {
+       "folk": -6,
+       "trust": 0.02
+      }
+     }
+    ]
+   },
+   "neighbours_row": {
+    "name": "Two neighbours",
+    "about": "folks",
+    "after": 1,
+    "text": "{folk} and {other} have fallen out over a well, and both want to hear that you are with them.",
+    "silent": 3,
+    "options": [
+     {
+      "name": "Stand with {folk}",
+      "does": "{folk} think better of you by 14, and {other} worse by 14",
+      "said": "The village stood with {folk}.",
+      "effects": {
+       "folk": 14,
+       "other": -14
+      }
+     },
+     {
+      "name": "Stand with {other}",
+      "does": "{other} think better of you by 14, and {folk} worse by 14",
+      "said": "The village stood with {other}.",
+      "effects": {
+       "folk": -14,
+       "other": 14
+      }
+     },
+     {
+      "name": "Dig them a second well",
+      "does": "Both think better of you by 5",
+      "said": "The village sent stone, and advice about wells.",
+      "cost": {
+       "stone": 40
+      },
+      "effects": {
+       "folk": 5,
+       "other": 5
+      }
+     },
+     {
+      "name": "Say nothing",
+      "does": "Both think worse of you by 4",
+      "said": "The village said it had no view on wells.",
+      "effects": {
+       "folk": -4,
+       "other": -4
+      }
+     }
+    ]
+   },
+   "neighbours_hungry": {
+    "name": "Hungry neighbours",
+    "about": "folk",
+    "after": 1,
+    "text": "{folk} have had a bad harvest. They ask for food, and hate asking.",
+    "silent": 2,
+    "options": [
+     {
+      "name": "Send them plenty",
+      "does": "{folk} think better of you by 16",
+      "said": "The village sent {folk} more than they had asked for.",
+      "cost": {
+       "food": 90
+      },
+      "effects": {
+       "folk": 16,
+       "rule": 3
+      }
+     },
+     {
+      "name": "Send a little",
+      "does": "{folk} think better of you by 5",
+      "said": "The village sent {folk} what it could.",
+      "cost": {
+       "food": 35
+      },
+      "effects": {
+       "folk": 5
+      }
+     },
+     {
+      "name": "Keep it",
+      "does": "{folk} think worse of you by 8. People here sleep well enough",
+      "said": "The village kept its food, and {folk} went home without.",
+      "effects": {
+       "folk": -8,
+       "rule": -2
+      }
+     }
+    ]
+   },
+   "runaway": {
+    "name": "Somebody hiding",
+    "about": "runaway",
+    "after": 1,
+    "text": "{who} found {guest} asleep under the hides. They have run from {folk}, and beg you not to say so.",
+    "silent": 2,
+    "options": [
+     {
+      "name": "Let them stay",
+      "does": "{guest} lives here from now on. {folk} think worse of you by 14",
+      "said": "{guest} was given a blanket, and another name for strangers.",
+      "effects": {
+       "join": true,
+       "folk": -14,
+       "rule": 3
+      }
+     },
+     {
+      "name": "Give them up",
+      "does": "{folk} think better of you by 10. Rule falls by 6, and everyone feels it",
+      "said": "{guest} was handed back to {folk}. They didn't shout.",
+      "effects": {
+       "folk": 10,
+       "rule": -6,
+       "mood": [
+        [
+         "all",
+         "We handed them back",
+         -5,
+         4
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Let them run on",
+      "does": "Nobody here ever saw them. {folk} don't quite believe it, and think worse of you by 3",
+      "said": "{guest} left before light. Nobody here had seen a thing.",
+      "effects": {
+       "folk": -3
+      }
+     }
+    ]
+   },
+   "sick_traveller": {
+    "name": "A cough at the edge",
+    "about": "stranger",
+    "after": 1,
+    "text": "{guest} is sitting on a stone at the edge of the crater, coughing. They would like to come nearer to a fire.",
+    "silent": 2,
+    "options": [
+     {
+      "name": "Bring them in",
+      "does": "{guest} lives here from now on, and brings the flu. Rule rises by 4",
+      "said": "{guest} was carried in, and put by the stove.",
+      "effects": {
+       "join": true,
+       "sick_guest": "flu",
+       "rule": 4
+      }
+     },
+     {
+      "name": "Leave food on the stone",
+      "does": "Four times in five they live, and leave you something",
+      "said": "Food was left on the stone, and a blanket.",
+      "cost": {
+       "food": 15
+      },
+      "effects": {},
+      "chance": [
+       0.8,
+       {
+        "drop": {
+         "cloth": 14
+        },
+        "rule": 1
+       },
+       "In the morning the blanket was folded, with cloth in it.",
+       {
+        "rule": -1
+       },
+       "In the morning they were still sitting there."
+      ]
+     },
+     {
+      "name": "Tell them to go",
+      "does": "Nobody here falls ill. Rule falls by 4",
+      "said": "{guest} was told to go on, and went, slowly.",
+      "effects": {
+       "rule": -4
+      }
+     }
+    ]
+   },
+   "herd": {
+    "name": "A herd",
+    "about": "folk",
+    "after": 1,
+    "text": "Herders on their way to {folk} ask to rest thirty goats here for a night.",
+    "silent": 1,
+    "options": [
+     {
+      "name": "Let them",
+      "does": "They leave 12 hides and 20 meat, and {folk} think better of you by 3. The goats eat about a third of the crops",
+      "said": "The goats stayed one night, and found the fields in the first hour.",
+      "effects": {
+       "crows": 0.35,
+       "drop": {
+        "hide": 12,
+        "meat": 20
+       },
+       "folk": 3
+      }
+     },
+     {
+      "name": "Send them round",
+      "does": "The fields are safe. {folk} think worse of you by 4",
+      "said": "The herd went the long way round, complaining.",
+      "effects": {
+       "folk": -4
+      }
+     }
+    ]
+   },
+   "strongbox": {
+    "name": "A strongbox",
+    "about": "anyone",
+    "after": 1,
+    "text": "{who} has dug a locked strongbox out of the ash. It is heavy, and something in it moves when it is tipped.",
+    "silent": 2,
+    "options": [
+     {
+      "name": "Break it open",
+      "does": "Two times in three there is something good in it. If not, it goes off, and {who} is hurt",
+      "said": "{who} took a hammer to it.",
+      "effects": {},
+      "chance": [
+       0.67,
+       {
+        "drop": {
+         "scrap": 30,
+         "cloth": 15,
+         "tools": 1
+        }
+       },
+       "It was full of somebody's whole life, neatly packed.",
+       {
+        "hurt": [
+         [
+          "who",
+          "burn",
+          0.35,
+          "the strongbox went off and caught their {part}"
+         ]
+        ]
+       },
+       "It had been packed by somebody who didn't want it opened."
+      ]
+     },
+     {
+      "name": "Sell it shut",
+      "does": "20 scrap from the Sealed, who think better of you by 5",
+      "said": "The box went to the Sealed, unopened. {who} still wonders.",
+      "effects": {
+       "drop": {
+        "scrap": 20
+       },
+       "folk_sealed": 5
+      }
+     },
+     {
+      "name": "Bury it again",
+      "does": "Nothing happens. {who} minds",
+      "said": "The box went back in the ground.",
+      "effects": {
+       "mood": [
+        [
+         "who",
+         "I'll never know what was in it",
+         -4,
+         5
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "players": {
+    "name": "Players on the road",
+    "about": "anyone",
+    "after": 1,
+    "text": "Five players with one drum between them offer a show for their supper.",
+    "silent": 2,
+    "options": [
+     {
+      "name": "Feed them well",
+      "does": "Everyone is happier for a season",
+      "said": "They did the one about the king and the pig, twice.",
+      "cost": {
+       "food": 45
+      },
+      "effects": {
+       "mood": [
+        [
+         "all",
+         "The players",
+         7,
+         5
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Feed them after",
+      "does": "It costs less. One time in two they do it badly",
+      "said": "They were told supper came after.",
+      "cost": {
+       "food": 15
+      },
+      "effects": {},
+      "chance": [
+       0.5,
+       {
+        "mood": [
+         [
+          "all",
+          "The players",
+          7,
+          5
+         ]
+        ]
+       },
+       "They were very good.",
+       {
+        "mood": [
+         [
+          "all",
+          "The worst show I ever saw",
+          -2,
+          2
+         ]
+        ]
+       },
+       "They were not very good."
+      ]
+     },
+     {
+      "name": "Send them on",
+      "does": "Some people had been looking forward to it",
+      "said": "The drum could be heard for an hour.",
+      "effects": {
+       "mood": [
+        [
+         "all",
+         "No show",
+         -2,
+         2
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "freed_back": {
+    "name": "{guest} is back",
+    "about": "freed",
+    "after": 5,
+    "text": "{guest}, whom you let go in year {year}, is standing at the edge of the crater. {folk} have no more use for them, they say, and you once opened a door.",
+    "silent": 2,
+    "options": [
+     {
+      "name": "Take them in",
+      "does": "{guest} lives here from now on. One time in five they were sent, and raiders follow",
+      "said": "{guest} came in by the front this time.",
+      "effects": {
+       "join": true,
+       "rule": 3
+      },
+      "chance": [
+       0.8,
+       {
+        "mood": [
+         [
+          "all",
+          "Somebody we let go came back to us",
+          3,
+          4
+         ]
+        ]
+       },
+       "They asked where they could sleep that wasn't the cell.",
+       {
+        "raid": true
+       },
+       "That night somebody saw them counting the doors."
+      ]
+     },
+     {
+      "name": "Feed them and send them home",
+      "does": "{folk} think better of you by 10",
+      "said": "{guest} ate, and went back to {folk} with a story about you.",
+      "cost": {
+       "food": 15
+      },
+      "effects": {
+       "folk": 10
+      }
+     },
+     {
+      "name": "Shut the door",
+      "does": "Rule falls by 3. Nothing else comes of it",
+      "said": "{guest} was told that once was enough.",
+      "effects": {
+       "rule": -3
+      }
+     }
+    ]
+   },
+   "worked_back": {
+    "name": "{guest} remembers",
+    "about": "worked",
+    "after": 5,
+    "text": "{guest}, whom you put to work in year {year}, is back, with friends. They want to be paid for every day of it.",
+    "silent": 2,
+    "options": [
+     {
+      "name": "Pay them",
+      "does": "Rule rises by 5, and {folk} think better of you by 8",
+      "said": "{guest} was paid, and counted it in front of everyone.",
+      "cost": {
+       "scrap": 15,
+       "cloth": 10
+      },
+      "effects": {
+       "rule": 5,
+       "folk": 8
+      }
+     },
+     {
+      "name": "Say sorry",
+      "does": "Two times in three that is enough. If not, they come back as raiders",
+      "said": "{who} went out and said sorry, on behalf of everyone.",
+      "effects": {},
+      "chance": [
+       0.67,
+       {
+        "rule": 3
+       },
+       "{guest} looked at them for a long time, and went home.",
+       {
+        "raid": true
+       },
+       "{guest} said that wasn't a number."
+      ]
+     },
+     {
+      "name": "Refuse",
+      "does": "They come back as raiders",
+      "said": "{guest} was told there would be nothing.",
+      "effects": {
+       "raid": true,
+       "rule": -2
+      }
+     }
+    ]
+   },
+   "banished_child": {
+    "name": "A child of somebody who left",
+    "about": "banished_child",
+    "after": 5,
+    "text": "{guest} is {past}'s child, and has walked here alone. {past}, who was {wrong} in year {year}, never stopped talking about this place.",
+    "silent": 1,
+    "options": [
+     {
+      "name": "Take them in",
+      "does": "{guest} lives here from now on. Approval falls by 4: people remember {past}",
+      "said": "{guest} was taken in, and shown where {past} used to sleep.",
+      "effects": {
+       "join": true,
+       "approval": -4,
+       "rule": 3
+      }
+     },
+     {
+      "name": "Tell them what {past} did",
+      "does": "They leave knowing. Approval rises by 3, and rule falls by 2",
+      "said": "{guest} was told, and said that wasn't how they had heard it.",
+      "effects": {
+       "approval": 3,
+       "rule": -2
+      }
+     },
+     {
+      "name": "Say nobody here knew {past}",
+      "does": "They leave. Everyone who heard it feels small",
+      "said": "{guest} was told there had never been a {past} here.",
+      "effects": {
+       "rule": -4,
+       "mood": [
+        [
+         "all",
+         "We lied to {past}'s child",
+         -3,
+         4
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "banished_back": {
+    "name": "{past} is back",
+    "about": "banished",
+    "after": 5,
+    "text": "{past}, who was {wrong} in year {year}, asks to come home. They look a good deal older.",
+    "silent": 2,
+    "options": [
+     {
+      "name": "Let them come home",
+      "does": "{past} lives here again, with all their old friends and quarrels. Approval falls by 5",
+      "said": "{past} came home, and went straight to where their bed used to be.",
+      "effects": {
+       "return": true,
+       "approval": -5,
+       "rule": 4
+      }
+     },
+     {
+      "name": "Give them food for the road",
+      "does": "They go. Nobody is proud of it, and nobody is ashamed",
+      "said": "{past} took the food, and didn't look round.",
+      "cost": {
+       "food": 15
+      },
+      "effects": {}
+     },
+     {
+      "name": "Send them away again",
+      "does": "Approval rises by 3, and rule falls by 4",
+      "said": "{past} was sent away a second time.",
+      "effects": {
+       "approval": 3,
+       "rule": -4
+      }
+     }
+    ]
+   },
+   "gift_back": {
+    "name": "{folk} remember",
+    "about": "gift",
+    "after": 5,
+    "text": "{folk} haven't forgotten the food you sent them in year {year}. They ask what they can do for you.",
+    "silent": 3,
+    "options": [
+     {
+      "name": "Send food",
+      "does": "40 meals",
+      "said": "{folk} sent food, and would not hear of being thanked.",
+      "effects": {
+       "drop": {
+        "meal": 40
+       }
+      }
+     },
+     {
+      "name": "Send tools",
+      "does": "2 sets of old-world tools",
+      "said": "{folk} sent tools, wrapped in somebody's good coat.",
+      "effects": {
+       "drop": {
+        "tools": 2
+       }
+      }
+     },
+     {
+      "name": "Speak for us",
+      "does": "Whoever thinks worst of you thinks better of you by 18",
+      "said": "{folk} spoke for the village, and were listened to.",
+      "effects": {
+       "worst": 18
+      }
+     },
+     {
+      "name": "Nothing at all",
+      "does": "{folk} think better of you by 10",
+      "said": "The village asked for nothing, and {folk} remembered that too.",
+      "effects": {
+       "folk": 10
+      }
+     }
+    ]
+   },
+   "refused_back": {
+    "name": "Those you turned away",
+    "about": "refused",
+    "after": 5,
+    "text": "You turned {past} away in year {year}. They found somewhere to live after all, and it burned down. They are at the edge of the crater again, with others.",
+    "silent": 2,
+    "options": [
+     {
+      "name": "Feed them all",
+      "does": "Rule rises by 6, and the Lambent think better of you by 5",
+      "said": "{past} ate at the long table, and said very little.",
+      "cost": {
+       "each": 2
+      },
+      "effects": {
+       "rule": 6,
+       "folk_lambent": 5
+      }
+     },
+     {
+      "name": "Take {guest} in",
+      "does": "The youngest of them lives here from now on. The others are glad for one, and sorry for the rest",
+      "said": "{guest} came in. The others waved until they were out of sight.",
+      "effects": {
+       "join": true,
+       "rule": 2,
+       "mood": [
+        [
+         "all",
+         "We only took one",
+         -3,
+         3
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Turn them away again",
+      "does": "Rule falls by 4. One time in two they come back to take what they need",
+      "said": "{past} got the same answer as before.",
+      "effects": {
+       "rule": -4
+      },
+      "chance": [
+       0.5,
+       {},
+       "They went.",
+       {
+        "raid": true
+       },
+       "This time they didn't go far."
+      ]
+     }
+    ]
+   },
+   "grave_visit": {
+    "name": "Somebody asking after {past}",
+    "about": "grave",
+    "after": 5,
+    "text": "{guest} is {past}'s cousin, and has only just heard. They want to know how {past} died. It was {how}, in year {year}.",
+    "silent": 0,
+    "options": [
+     {
+      "name": "Tell them the truth",
+      "does": "It hurts everyone again for a while. Rule rises by 3",
+      "said": "{guest} was told all of it, and sat by the grave until dark.",
+      "effects": {
+       "rule": 3,
+       "mood": [
+        [
+         "all",
+         "Talking about {past} again",
+         -3,
+         2
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Tell them something kinder",
+      "does": "People feel better for having said it. Rule falls by 2",
+      "said": "{guest} was told that {past} had gone in their sleep.",
+      "effects": {
+       "rule": -2,
+       "mood": [
+        [
+         "all",
+         "The story we told about {past}",
+         3,
+         3
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Ask them to stay",
+      "does": "{guest} lives here from now on, and {past}'s things are theirs",
+      "said": "{guest} asked if there was a bed. There was one.",
+      "effects": {
+       "join": true
+      }
+     }
+    ]
+   }
+  },
+  "bio": "Came with raiders once, sat in a cell, and came back without either.",
+  "wrongs": {
+   "banished": "sent away",
+   "left_unhappy": "so unhappy here that they left"
+  }
+ },
+ "events": {
+  "matter": {
+   "text": "{what}",
+   "notable": true
+  },
+  "decided": {
+   "text": "{what}",
+   "notable": true
+  }
+ },
+ "tuning": {
+  "matter_rate": {
+   "group": "The village",
+   "value": 0.75,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "unit": "chance per season",
+   "meaning": "Chance that something comes up in a season that the player has to decide, from the second year. From the sixth year it is certain.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}

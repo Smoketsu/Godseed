@@ -88,6 +88,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `expect_wealth` | How much wealth it takes before people expect more. Higher keeps them content for longer. | multiplier | 0.2 to 5.0 | 1.0 |
 | `comfort_mood` | How much comfort above or below what people expect moves their mood. 0 turns it off. | multiplier | 0.0 to 3.0 | 1.0 |
 | `lasting_injuries` | How often a bad enough wound costs a finger, a hand, an eye or a foot for good. 0 turns that off. | multiplier | 0.0 to 3.0 | 1.0 |
+| `matter_rate` | Chance that something comes up in a season that the player has to decide, from the second year. From the sixth year it is certain. | chance per season | 0.0 to 1.0 | 0.75 |
 
 ## sim/brain.gd
 
@@ -754,6 +755,16 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `RAT_DAYS` | Food above which rats come and which they leave alone. | days for everyone | days for everyone | Fixed |
 | `RATS_EAT` | Share of the food above RAT_DAYS that rats eat each day, half as much on a shelf or below ground. | share | share | Fixed |
 | `LONG_WINTER` | How much colder a long winter is. | degrees C | degrees C | Fixed |
+| `FIRE_SPREADS` | Chance each day that fire passes from a burning tree to one close by, as far as blight can. | share | share | Fixed |
+| `FIRE_MOST` | Most trees that burn at once. | trees | trees | Fixed |
+| `FIRE_FAR` | How far from the egg a fire starts. | tiles | tiles | Fixed |
+| `FLOOD` | How far from its banks high water gets, one tile more each day. | tiles | tiles | Fixed |
+| `WASHED` | Share of a stack of food on the ground that high water carries off in a day. | share | share | Fixed |
+| `DUSTY` | How fast people work outdoors in a year of dust. | multiplier | multiplier | Fixed |
+| `BURIES` | Share of the crops without shelter that dust buries in a day. | share | share | Fixed |
+| `LEE` | How near a wall, a fence, a tree or a rock must be to shelter a crop. | tiles | tiles | Fixed |
+| `BAD_AIR` | Chance each day of bad air that people fall ill, and how many there are for each one who does. | share, people | share, people | Fixed |
+| `BREATHE` | See BAD_AIR. | people | people | Fixed |
 
 ## sim/systems/losses.gd
 
@@ -765,6 +776,17 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `USED` | What a year of practice leaves of the penalty. | multiplier | multiplier | Fixed |
 | `AIDED` | What a hook or wooden foot leaves of it. | multiplier | multiplier | Fixed |
 | `GRIEF` | How long it weighs on them. | days | days | Fixed |
+
+## sim/systems/matters.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `WAIT` | Days the player has to answer. | days | days | Fixed |
+| `REST` | Matters that must pass before one can come again. | matters | matters | Fixed |
+| `LATE` | Years after which something comes up every season, and the past comes back. | years | years | Fixed |
+| `PAST` | Chance that it is something from the past then, if there is anything. | share | share | Fixed |
+| `AGO` | How long ago that must have been. | days | days | Fixed |
+| `TALKS` | Opinion of `about` "folk" below which they don't come to talk. | relation points | relation points | Fixed |
 
 ## sim/systems/migrants.gd
 
@@ -1288,6 +1310,13 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
 
 ## ui/pages/happenings.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+
+## ui/pages/matters.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

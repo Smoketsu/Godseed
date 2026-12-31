@@ -179,10 +179,59 @@
     "comes": "The rats came",
     "text": "They eat from whatever is stored beyond twenty days of food.",
     "helps": "shelves and cellars, where they get half as much, or a leaner store."
+   },
+   "forest_fire": {
+    "name": "A summer of fires",
+    "land": "forest",
+    "season": 1,
+    "omen": "No rain has fallen since the thaw, and the needles crackle underfoot. The woods will burn this summer",
+    "comes": "The woods caught fire",
+    "text": "A fire starts in the trees not far from here. Each night it passes to trees within two tiles, and takes down anything wooden beside them.",
+    "helps": "bare ground, three tiles wide, between the trees and everything you have built. Stone and brick don't burn. Fell what you need before summer."
+   },
+   "flood": {
+    "name": "High water",
+    "land": "marsh",
+    "season": 2,
+    "omen": "The frogs have moved uphill. The water will rise in autumn",
+    "comes": "The water rose over its banks",
+    "text": "It reaches one tile farther from every pool each day, up to three. Crops it reaches drown, and it carries off part of the food lying on the ground there.",
+    "helps": "fields and stores more than three tiles from water, shelves, and a harvest brought in before autumn."
+   },
+   "dust": {
+    "name": "A year of dust",
+    "land": "hills",
+    "season": 1,
+    "omen": "The hills are smoking at the edges, and it isn't smoke. It will be a year of dust",
+    "comes": "The dust came down off the hills",
+    "text": "Work outdoors goes a quarter slower. Each day dust buries a fifth of the crops that have nothing beside them to stop the wind.",
+    "helps": "fields with a wall, a fence or trees within two tiles, work indoors, and food in store."
+   },
+   "wolf_winter": {
+    "name": "The wolves' winter",
+    "land": "heights",
+    "season": 3,
+    "omen": "The deer have gone down out of the hills, and something is following them. It will be the wolves' winter",
+    "comes": "The wolves came down",
+    "text": "Packs come one after another all winter. After one that kills somebody, the next holds off.",
+    "helps": "spears, coats, people in squads, and meat kept behind a door."
+   },
+   "bad_air": {
+    "name": "Bad air",
+    "land": "city",
+    "season": 1,
+    "omen": "The cellars under the old streets have begun to breathe. By summer the air will be bad",
+    "comes": "Bad air came up out of the ruins",
+    "text": "On most days somebody falls ill with husk sickness, and more in a large village. It never passes without care.",
+    "helps": "a good healer, herbal medicine, a free bed for each person who falls ill, and faith put by for Cleanse."
    }
   }
  },
  "events": {
+  "burnt_down": {
+   "text": "The fire took a {what}.",
+   "notable": true
+  },
   "happening": {
    "text": "{what}",
    "notable": true,

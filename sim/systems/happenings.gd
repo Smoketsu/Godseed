@@ -1,6 +1,7 @@
 class_name Happenings
 extends RefCounted
 ## Random events, about one a season, and one larger trouble a year from the second year. data/more/happenings.json holds both lists.
+## A trouble with a "land" comes only there. What the player has to decide is in sim/systems/matters.gd.
 ##
 ## An event there has text, seasons (0 to 3, when it can come), good, and effects, each done by do_effect():
 ##   drop     item -> pieces found at the edge of the map
@@ -18,7 +19,7 @@ extends RefCounted
 ##   weather  [degrees, tick until which they last]
 ##   trouble  key of this year's trouble, "" for none
 ##   before   key of last year's
-##   blight   tile indexes where crops are rotting
+##   blight   tile indexes where crops are rotting, or trees are burning
 ## In every function here `sim` is the game.
 
 ## Events that must pass before one can come again. Unit: events.
@@ -39,6 +40,26 @@ const RAT_DAYS := 20.0
 const RATS_EAT := 0.05
 ## How much colder a long winter is. Unit: degrees C.
 const LONG_WINTER := -4.0
+## Chance each day that fire passes from a burning tree to one close by, as far as blight can. Unit: share.
+const FIRE_SPREADS := 0.45
+## Most trees that burn at once. Unit: trees.
+const FIRE_MOST := 30
+## How far from the egg a fire starts. Unit: tiles.
+const FIRE_FAR := [14.0, 28.0]
+## How far from its banks high water gets, one tile more each day. Unit: tiles.
+const FLOOD := 3
+## Share of a stack of food on the ground that high water carries off in a day. Unit: share.
+const WASHED := 0.25
+## How fast people work outdoors in a year of dust. Unit: multiplier.
+const DUSTY := 0.75
+## Share of the crops without shelter that dust buries in a day. Unit: share.
+const BURIES := 0.2
+## How near a wall, a fence, a tree or a rock must be to shelter a crop. Unit: tiles.
+const LEE := 2
+## Chance each day of bad air that people fall ill, and how many there are for each one who does. Unit: share, people.
+const BAD_AIR := 0.6
+## See BAD_AIR. Unit: people.
+const BREATHE := 20
 
 
 ## Nothing has happened, and the first season stays quiet.
@@ -65,7 +86,7 @@ static func new_season(sim: Sim) -> void:
 	if sim.day < Sim.DAYS_PER_YEAR:
 		return
 	if sim.season() == 0:
-		var choices: Array = Data.more.happenings.own.troubles.keys().filter(func(key: String) -> bool: return key != mine.before and sim.map.land().troubles.get(key, 1) > 0 and (key != "rats" or Government.food_days(sim) > RAT_DAYS)) # what may come
+		var choices: Array = Data.more.happenings.own.troubles.keys().filter(func(key: String) -> bool: return key != mine.before and Data.more.happenings.own.troubles[key].get("land", sim.map.biome) == sim.map.biome and sim.map.land().troubles.get(key, 1) > 0 and (key != "rats" or Government.food_days(sim) > RAT_DAYS)) # what may come
 		for key in choices.duplicate(): # the land makes some likelier than others
 			for k in int(sim.map.land().troubles.get(key, 1)) - 1:
 				choices.append(key)
@@ -93,6 +114,22 @@ static func new_day(sim: Sim) -> void:
 		_rot(sim)
 	if troubled(sim, "rats"):
 		_gnaw(sim)
+	if troubled(sim, "forest_fire"):
+		_blaze(sim)
+	if troubled(sim, "flood"):
+		_flood(sim)
+	if troubled(sim, "dust"):
+		var stream := sim.rng("happenings") # random numbers for events
+		for i in _crops(sim):
+			if not _lee(sim, i) and stream.randf() < BURIES:
+				sim.map.set_feature(i, WorldMap.Feature.NONE)
+	if troubled(sim, "wolf_winter") and sim.state.squads.wolves < 0.0 and sim.day + 1 >= sim.state.squads.mercy:
+		sim.state.squads.merge({"wolves": sim.day + 1 + Squads.DUSK, "howled": false}, true)
+	if troubled(sim, "bad_air") and sim.rng("happenings").randf() < BAD_AIR:
+		var well := Founding.shuffled(sim.rng("happenings"), sim.living().filter(func(p: Person) -> bool: return p.illness.is_empty())) # who may fall ill
+		@warning_ignore("integer_division")
+		for p in well.slice(0, 1 + sim.living().size() / BREATHE):
+			Body.sicken(sim, p, "husk")
 
 
 ## An event that can come now, or "" if none can.
@@ -161,9 +198,7 @@ static func do_effect(sim: Sim, effect: String, size: Variant) -> void:
 			var struck := WorldMap.cell_of(trees[stream.randi() % trees.size()]) # the first to burn
 			trees.sort_custom(func(a: int, b: int) -> bool: return WorldMap.distance(WorldMap.cell_of(a), struck) < WorldMap.distance(WorldMap.cell_of(b), struck) or (WorldMap.distance(WorldMap.cell_of(a), struck) == WorldMap.distance(WorldMap.cell_of(b), struck) and a < b))
 			for i in trees.slice(0, int(size)):
-				sim.map.set_feature(i, WorldMap.Feature.NONE)
-				sim.map.set_mark(i, 0)
-				sim.map.set_terrain(i, WorldMap.Terrain.ASH)
+				_ash(sim, i)
 
 
 ## Finished wooden, stone and brick walls.
@@ -206,6 +241,75 @@ static func _gnaw(sim: Sim) -> void:
 			sim.remove_item(item, mini(item.count - item.reserved, ceili(item.count * share * (0.5 if sim.on_shelf(item.cell) or item.cell.z < 0 else 1.0))))
 
 
+## A day of fire: trees burn down, wooden things beside them go too and are planned again, and it passes to trees close by. It starts among trees not far from the egg.
+static func _blaze(sim: Sim) -> void:
+	var stream := sim.rng("happenings") # random numbers for events
+	var mine: Dictionary = sim.state.happenings # shorthand
+	var trees := Woods._trees(sim) # what can burn
+	if mine.blight.is_empty():
+		var far := func(i: int) -> float: return WorldMap.distance(WorldMap.cell_of(i), sim.egg.cell) # how far tile `i` is from the egg
+		var near := trees.filter(func(i: int) -> bool: return far.call(i) > FIRE_FAR[0] and far.call(i) < FIRE_FAR[1]) # where it can start
+		if not near.is_empty():
+			mine.blight = [near[stream.randi() % near.size()]]
+		return
+	var beside := func(c: Vector3i) -> bool: return c.z == 0 and mine.blight.any(func(j: int) -> bool: return WorldMap.distance(c, WorldMap.cell_of(j)) < BLIGHT_REACH) # whether fire reaches tile `c`
+	var next := trees.filter(func(i: int) -> bool: return i not in mine.blight and beside.call(WorldMap.cell_of(i)) and stream.randf() < FIRE_SPREADS) # trees burning tomorrow
+	for b in sim.buildings.values():
+		if b.built and not b.removing and Data.buildings[b.kind].cost.has("wood") and b.kind not in ["campfire", "stairs_down", "stairs_up"] and beside.call(b.cell):
+			b.rebuild = true
+			sim.remove_building(b)
+			sim.note("burnt_down", null, null, Data.buildings[b.kind].name.to_lower())
+	for i in mine.blight:
+		if sim.map.feature[i] == WorldMap.Feature.TREE:
+			_ash(sim, i)
+	mine.blight = Founding.shuffled(stream, next).slice(0, FIRE_MOST)
+
+
+## The tree on tile `i` burns down.
+static func _ash(sim: Sim, i: int) -> void:
+	sim.map.set_feature(i, WorldMap.Feature.NONE)
+	sim.map.set_mark(i, 0)
+	sim.map.set_terrain(i, WorldMap.Terrain.ASH)
+
+
+## A day of high water: crops near water drown, and part of the food on the ground there is carried off.
+static func _flood(sim: Sim) -> void:
+	var reach := mini(FLOOD, sim.day % Sim.DAYS_PER_SEASON + 1) # how far it gets today
+	for i in _crops(sim):
+		if _by_water(sim, WorldMap.cell_of(i), reach):
+			sim.map.set_feature(i, WorldMap.Feature.NONE)
+	for item in sim.items.values():
+		if Data.items[item.kind].food > 0 and item.keeper == 0 and item.cell.z == 0 and not sim.on_shelf(item.cell) and _by_water(sim, item.cell, reach):
+			sim.remove_item(item, mini(item.count - item.reserved, ceili(item.count * WASHED)))
+
+
+## Tiles within `reach` rows and columns of tile `c`, on the map.
+static func _around(c: Vector3i, reach: int) -> Array:
+	var out: Array = [] # the tiles
+	for y in range(-reach, reach + 1):
+		for x in range(-reach, reach + 1):
+			if WorldMap.inside(c + Vector3i(x, y, 0)):
+				out.append(c + Vector3i(x, y, 0))
+	return out
+
+
+## True if there is water within `reach` tiles of tile `c`, counted along the ground's rows and columns.
+static func _by_water(sim: Sim, c: Vector3i, reach: int) -> bool:
+	return _around(c, reach).any(func(near: Vector3i) -> bool: return sim.map.terrain[WorldMap.index(near)] == WorldMap.Terrain.WATER)
+
+
+## True if something beside the crop on tile `i` keeps the wind off it.
+static func _lee(sim: Sim, i: int) -> bool:
+	return _around(WorldMap.cell_of(i), LEE).any(func(near: Vector3i) -> bool:
+		var b: Building = sim.buildings.get(sim.map.building_at[WorldMap.index(near)]) # what stands there
+		return sim.map.feature[WorldMap.index(near)] == WorldMap.Feature.TREE or sim.map.terrain[WorldMap.index(near)] == WorldMap.Terrain.ROCK or (b != null and b.built and (b.kind == "fence" or Data.buildings[b.kind].has("seals"))))
+
+
+## Work goes slower outdoors in a year of dust. `p` is who works.
+static func pace(sim: Sim, p: Person) -> float:
+	return DUSTY if troubled(sim, "dust") and p.cell.z >= 0 and sim.map.room_of(WorldMap.index(p.cell)) < 0 else 1.0
+
+
 ## Degrees added to the air: the land, a warm or cold spell, and a long winter.
 static func weather(sim: Sim) -> float:
 	if not sim.state.has("happenings"): # a new game asks before anything has begun
@@ -223,13 +327,7 @@ static func grows(sim: Sim, i: int) -> float:
 static func parched(sim: Sim, i: int) -> bool:
 	if not (troubled(sim, "dry_summer") or sim.map.land().dry) or Research.knows(sim, "irrigation"):
 		return false
-	var c := WorldMap.cell_of(i) # the tile
-	for y in range(-NEAR_WATER, NEAR_WATER + 1):
-		for x in range(-NEAR_WATER, NEAR_WATER + 1):
-			var near := c + Vector3i(x, y, 0) # a tile close by
-			if WorldMap.inside(near) and sim.map.terrain[WorldMap.index(near)] == WorldMap.Terrain.WATER:
-				return false
-	return true
+	return not _by_water(sim, WorldMap.cell_of(i), NEAR_WATER)
 
 
 ## Keeps the year's trouble in sight from its announcement to its end.
