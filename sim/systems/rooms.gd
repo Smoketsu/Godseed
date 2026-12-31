@@ -95,6 +95,12 @@ static func title(sim: Sim, room: int) -> String:
 	return Data.more.rooms.own.types.get(kind(sim, room), {"name": "Room"}).name
 
 
-## What `room` gives, or how to make it into something.
+## What `room` gives, or how to make it into something, and how comfortable it is.
 static func about(sim: Sim, room: int) -> String:
-	return Data.more.rooms.own.types.get(kind(sim, room), {"gives": "Furniture decides what a room is, such as a bed or a table."}).gives
+	var hope: String = Comfort.lacks(sim, room, "")[1] # what would make it better
+	return Data.more.rooms.own.types.get(kind(sim, room), {"gives": "Furniture decides what a room is, such as a bed or a table."}).gives + " Comfort %d of 100" % roundi(Comfort.of_room(sim, room)) + (", and %s would help most." % hope if hope else ".")
+
+
+## Warns when people have long lived worse than they expect.
+static func alerts(sim: Sim) -> Array:
+	return ["People expect to live better (V)"] if Comfort.average(sim) < Comfort.GRUMBLE else []
