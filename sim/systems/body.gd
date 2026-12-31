@@ -249,7 +249,7 @@ static func person_lines(_sim: Sim, p: Person, tab: String) -> Array:
 ## Step ["treat", person ID]: sees to someone. They stop what they are doing for it. `step` is the step.
 static func do_treat(sim: Sim, p: Person, step: Array) -> int:
 	var q := sim.being(step[1]) # who is hurt
-	if not q.here() or not untreated(q) or q.cell.z != p.cell.z or WorldMap.distance(p.cell, q.cell) > 2.5 + Giant.girth(sim, p, q):
+	if not q.here() or not (untreated(q) or Workplaces.waits(sim, q)) or q.cell.z != p.cell.z or WorldMap.distance(p.cell, q.cell) > 2.5 + Giant.girth(sim, p, q):
 		return Doer.FAILED
 	if q != p and not q is God and q.awake() and q.task.get("job", "") not in ["rest", "heal"]:
 		sim._doer.stop(sim, q)
@@ -303,7 +303,7 @@ static func untreated(p: Person) -> bool:
 
 ## What `q` needs from others now: "treat", "carry", "feed", or "" for nothing.
 static func need(sim: Sim, q: Person) -> String:
-	if untreated(q):
+	if untreated(q) or Workplaces.waits(sim, q):
 		return "treat"
 	if q.fallen and not in_bed(q) and free_bed(sim, q):
 		return "carry"
@@ -319,7 +319,7 @@ static func patient(sim: Sim, p: Person) -> Person:
 	for q in sim.beings():
 		if Giant.big(sim, q): # a crew sees to it: see Groom
 			continue
-		if (q.wounds.is_empty() and q.illness.is_empty() and not q.fallen) or sim.held.has("t%d" % q.id) or need(sim, q) == "" or (q == p and not untreated(q)):
+		if (q.wounds.is_empty() and q.illness.is_empty() and not q.fallen) or sim.held.has("t%d" % q.id) or need(sim, q) == "" or (q == p and need(sim, q) != "treat"):
 			continue
 		var cost := func(r: Person) -> float: return WorldMap.distance(r.cell, q.cell) + (200.0 if r == q else (100.0 if needs_bed(r) else 0.0)) # how poorly placed someone is to help
 		var best := p # best placed so far
@@ -346,6 +346,9 @@ static func _help(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 	match need(sim, q):
 		"treat":
 			var steps := [["meet", q.id], ["treat", q.id]] # what to do
+			var cure := Workplaces.medicine(sim, p, brain, q) # medicine to bring
+			if cure and WorldMap.distance(p.cell, cure.cell) < 60.0:
+				return Brain.task("heal", "Bringing %s %s" % ["themselves" if q == p else q.name, Data.items[cure.kind].one], [["go", cure.cell], ["take", cure.id, 1]] + steps, hold, [[cure.id, 1]])
 			var cloth := brain._nearest_item(sim, p, func(kind: String) -> bool: return kind == "bandage") if not q.wounds.is_empty() else null # a bandage to bring
 			if cloth and WorldMap.distance(p.cell, cloth.cell) < 40.0:
 				return Brain.task("heal", "Bandaging %s" % ("themselves" if q == p else q.name), [["go", cloth.cell], ["take", cloth.id, 1]] + steps, hold, [[cloth.id, 1]])
@@ -389,19 +392,24 @@ static func lie_down(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 
 ## `medic` treats every wound of `p`.
 static func treat(sim: Sim, medic: Person, p: Person) -> void:
-	var bound := medic.carry_kind == "bandage" and not p.wounds.is_empty() # whether they brought a bandage
-	if bound:
+	var cures: Array = Data.items[medic.carry_kind].get("cures", []) if medic.carry_kind else [] # illnesses that what they brought is good for
+	var bound := (medic.carry_kind == "bandage" or "fever" in cures) and not p.wounds.is_empty() # whether they brought a bandage or a salve
+	if bound or not cures.is_empty():
 		medic.carry_kind = ""
 		medic.carry_count = 0
 	var care := (BANDAGE_CARE if bound else PLAIN_CARE) * (ALONE if medic == p else 1.0) + (Skills.level(medic, "medicine") - Skills.PLAIN) * SKILL_CARE + (STEADY if Traits.has(medic, "butcher") else 0.0) + (HERBS if Research.knows(sim, "herbs") else 0.0) # how well it is done
 	care = clampf(care, 0.1, 1.0)
 	for w in p.wounds:
-		if w.care == 0.0:
-			w.care = care
+		if w.care == 0.0 or (w.bad and "fever" in cures):
+			w.care = 1.0 if "fever" in cures else care
 			w.bad = false
 			w.bleeding *= 0.0 if bound else 1.0 - care
 	if not p.illness.is_empty():
-		p.illness.care = clampf(care + (HERB_CARE if Research.knows(sim, "herbs") else 0.0), 0.1, 1.0)
+		var right: bool = p.illness.kind in cures # whether they brought the right medicine
+		p.illness.dosed = right or p.illness.care > 0.0 # nobody comes back more than once
+		p.illness.care = 1.0 if right else clampf(care + (HERB_CARE if Research.knows(sim, "herbs") else 0.0), 0.1, 1.0)
+		if right:
+			p.illness.fight += Workplaces.CURES
 	var wounded := not p.wounds.is_empty() # whether it was more than an illness
 	sim.note_first("treated", medic, "", p)
 	if wounded and sim.god == null:

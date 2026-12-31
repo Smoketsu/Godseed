@@ -16,6 +16,7 @@ extends RefCounted
 ##   soil_level                  noise above which grass becomes soil, so higher is less
 ##   tree_base, tree_most        added to the noise that gives the chance of a tree on a tile, and the most that chance can be
 ##   bushes                      chance of a berry bush on a tile without a tree
+##   clay, herbs                 places beside water with clay to dig, and places where herbs grow wild
 ##   ruins                       broken buildings scattered around the crater
 ##   blocks                      tiles from one city block to the next, or 0 for no city
 ##   tunnels                     old tunnels below ground

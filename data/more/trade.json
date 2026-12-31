@@ -9,7 +9,8 @@
      "scrap": 16,
      "spear": 4,
      "bow": 2,
-     "forged_spear": 2
+     "forged_spear": 2,
+     "charcoal": 20
     },
     "wants": [
      "meal",
@@ -26,7 +27,8 @@
      "hide": 10,
      "meat": 24,
      "turnip": 60,
-     "honey": 24
+     "honey": 24,
+     "herb": 16
     },
     "wants": [
      "scrap",
@@ -62,7 +64,9 @@
      "berries": 60,
      "meal": 16,
      "coat": 2,
-     "honey": 16
+     "honey": 16,
+     "clay": 30,
+     "brew": 3
     },
     "wants": [
      "wood",

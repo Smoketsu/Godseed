@@ -28,9 +28,10 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 		var chosen: bool = mine.idea == key # whether it is being studied
 		var button := Look.choice(line, "Known" if key in mine.known else ("Studying" if chosen else "Study"), chosen, func() -> void: send.call({"do": "study", "idea": "" if chosen else key}), "Click to stop" if chosen else "") # the choice
 		button.custom_minimum_size.x = 90
-		button.disabled = key in mine.known
+		var first := Research.waits_for(sim, key) # what must be known before it
+		button.disabled = key in mine.known or first != ""
 		var words := VBoxContainer.new() # what it is
 		line.add_child(words)
 		Look.label(words, idea.name, Art.LEAF if key in mine.known else (Art.GOLD if chosen else Art.BONE), 15)
-		Look.label(words, idea.text, Art.SLATE, 13, 440)
+		Look.label(words, idea.text + (" First study %s." % Data.more.research.own.ideas[first].name.to_lower() if first and key not in mine.known else ""), Art.SLATE, 13, 440)
 		Look.bar(line, share, Art.LEAF)

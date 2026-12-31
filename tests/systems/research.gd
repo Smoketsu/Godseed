@@ -8,7 +8,7 @@ func play(sim: Sim, bot: Bot) -> void:
 		sim.command({"do": "build", "kind": "desk", "cells": [bot.cabin + Vector3i(6, 3, 0)]})
 	if sim.state.research.idea == "":
 		for key in Data.more.research.own.ideas:
-			if not Research.knows(sim, key):
+			if not Research.knows(sim, key) and Research.waits_for(sim, key) == "":
 				sim.command({"do": "study", "idea": key})
 				return
 
@@ -24,7 +24,7 @@ func test_an_idea_is_studied_at_a_desk(t: SceneTree) -> void:
 	t.check(sim.state.research.done.is_empty(), "they studied without a desk")
 	sim.finish_building(sim._add_building("desk", t.at(6, 6)), t.first(sim))
 	t.check(t.until(sim, 2000, func() -> bool: return sim.state.research.done.get("bows", 0.0) >= 16.0), "nobody studied")
-	sim.command({"do": "study", "idea": "brick"})
+	sim.command({"do": "study", "idea": "smoking"})
 	sim.command({"do": "study", "idea": "bows"})
 	t.check(sim.state.research.done.bows >= 16.0, "changing over lost the work")
 	sim.tune.study_work = 0.1

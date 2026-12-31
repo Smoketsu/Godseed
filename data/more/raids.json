@@ -156,12 +156,14 @@
    "one": "forged spear",
    "stack": 20,
    "food": 0,
-   "idea": "forging",
+   "idea": "smithing",
    "meaning": "A spear with a metal head. It bites deeper and lasts twice as long",
    "slot": "weapon",
+   "at": "forge",
    "make": {
     "wood": 2,
-    "scrap": 5
+    "scrap": 4,
+    "charcoal": 2
    },
    "work": 18,
    "hit": 0.75,

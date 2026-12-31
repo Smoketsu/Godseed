@@ -31,7 +31,7 @@ const CARD := 58
 ## Width of the open group of tools. Unit: pixels.
 const TOOLS_WIDTH := 740
 ## Zone tools: name, zone number and explanation.
-const ZONES := [["Storage", WorldMap.Zone.STORE, "Anything can be stored here."], ["Food store", WorldMap.Zone.LARDER, "Only food is stored here. Put it somewhere cold, such as a cellar."], ["Field", WorldMap.Zone.FIELD, "Turnips are sown here. Brown soil grows them fastest."], ["Keep clean", WorldMap.Zone.CLEAN, "Sweepers look after these tiles. With no such zone they sweep every room."], ["Den", WorldMap.Zone.DEN, "The god sleeps here, warm and calm. 4 tiles for one the size of a dog, 16 for a horse and 36 for a house. A big god can't come indoors."], ["Feeding ground", WorldMap.Zone.FEEDING, "People keep a day of the god's food here, and leave it alone. 2, 6 or 12 tiles."], ["Play space", WorldMap.Zone.PLAY, "The god plays here by itself when it is bored. 9, 25 or 49 tiles."]]
+const ZONES := [["Storage", WorldMap.Zone.STORE, "Anything can be stored here."], ["Food store", WorldMap.Zone.LARDER, "Only food is stored here. Put it somewhere cold, such as a cellar."], ["Field", WorldMap.Zone.FIELD, "Turnips are sown here. Brown soil grows them fastest."], ["Herb field", WorldMap.Zone.HERBS, "Herbs are sown here, for the herb bench. They ripen as turnips do."], ["Keep clean", WorldMap.Zone.CLEAN, "Sweepers look after these tiles. With no such zone they sweep every room."], ["Den", WorldMap.Zone.DEN, "The god sleeps here, warm and calm. 4 tiles for one the size of a dog, 16 for a horse and 36 for a house. A big god can't come indoors."], ["Feeding ground", WorldMap.Zone.FEEDING, "People keep a day of the god's food here, and leave it alone. 2, 6 or 12 tiles."], ["Play space", WorldMap.Zone.PLAY, "The god plays here by itself when it is bored. 9, 25 or 49 tiles."]]
 ## Mark tools: name, mark number, explanation and atlas place.
 const MARKS := [["Chop trees", WorldMap.Mark.CHOP, "Fell trees for wood.", Art.ITEM], ["Dig and salvage", WorldMap.Mark.MINE, "Dig rock and earth on any layer, and take ruins apart for stone and scrap.", Art.ITEM + 1], ["Pick berries", WorldMap.Mark.PICK, "Berries are picked whenever they ripen.", Art.ITEM + 4]]
 
@@ -226,10 +226,14 @@ func _build_sides() -> void:
 	var rows := VBoxContainer.new() # one row for each other kind
 	_more.add_child(rows)
 	_counts = Look.row(rows)
+	var grid := GridContainer.new() # the kinds, two to a line so that they fit a small screen
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	rows.add_child(grid)
 	for kind in Data.items:
 		if kind in ["wood", "stone"]:
 			continue
-		var line := Look.row(rows) # one kind
+		var line := Look.row(grid) # one kind
 		_stores[kind] = _store_count(line, Data.items[kind].name.capitalize(), kind)
 		Look.label(line, Data.items[kind].name.capitalize(), Art.SLATE, 13)
 
@@ -300,6 +304,8 @@ func _fill_tools() -> void:
 				_tool_button(info.name, {"do": "build", "kind": kind, "drag": info.get("drag", "")}, "%s. %s" % [_cost(kind), info.desc], Art.building_place(kind))
 		"Zones":
 			for zone in ZONES:
+				if zone[1] == WorldMap.Zone.HERBS and not Research.knows(world.sim, "remedies"):
+					continue
 				_tool_button(zone[0], {"do": "zone", "zone": zone[1], "drag": "fill"}, "Drag over tiles. " + zone[2])
 		"Marks":
 			for mark in MARKS:
@@ -966,7 +972,10 @@ func _tell_tile(inside: Control, c: Vector3i) -> void:
 		WorldMap.Feature.TREE: Look.label(inside, "A fir tree, worth %d wood" % Doer.TREE_WOOD)
 		WorldMap.Feature.BUSH: Look.label(inside, "Berry bush, %d%% ripe" % roundi(map.growth[i] * 100))
 		WorldMap.Feature.RUIN: Look.label(inside, "A ruin, worth 2 stone, 3 scrap and 1 cloth")
-		WorldMap.Feature.CROP: Look.label(inside, "Turnips, %d%% ripe" % roundi(map.growth[i] * 100))
+		WorldMap.Feature.CROP: Look.label(inside, "%s, %d%% ripe" % ["Herbs" if map.zone[i] == WorldMap.Zone.HERBS else "Turnips", roundi(map.growth[i] * 100)])
+	var wild := Workplaces.ready(sim, i) if c.z == 0 else "" # clay or herbs to gather here
+	if wild:
+		Look.label(inside, "Clay to dig" if wild == "clay" else "Herbs growing wild", Art.LEAF, 13)
 	if map.tired.get(i, 0.0) > 0.05:
 		Look.label(inside, "Tired soil: crops grow %d%% slower until it rests" % roundi(map.tired[i] * 100), Art.EMBER, 13)
 	if c.z == 0 and map.terrain[i] in [WorldMap.Terrain.GRASS, WorldMap.Terrain.SOIL] and Happenings.parched(sim, i):

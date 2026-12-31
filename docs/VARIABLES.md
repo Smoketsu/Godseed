@@ -369,6 +369,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `KIN_OPINION` | How much family like each other at the start. | opinion points | opinion points | Fixed |
 | `RIVAL_OPINION` | How the two who arrive disliking each other feel. | opinion points | opinion points | Fixed |
 | `MOURNERS` | Most people at a wake. | people | people | Fixed |
+| `NEXT_GRIEF` | Of several deaths on one day the worst hurts in full, and each further one this much as much as the one before. | share | share | Fixed |
 | `world_seed` | Seed the world was made from. | none | any whole number | set once. |
 | `tick` | Ticks since the start. | ticks | 0 upward | step(). |
 | `day` | Whole days since the start. | days | 0 upward | day_time passing 1. |
@@ -455,7 +456,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `RESTS` | How fast soil without a crop recovers. | share a day | share a day | Fixed |
 | `Terrain` | Kinds of ground. EARTH and ROCK are solid until dug; AIR is open space with nothing to stand on. |  |  | Fixed |
 | `Feature` | Things that grow or stand on a tile without being built. |  |  | Fixed |
-| `Zone` | Zones the player paints. STORE takes anything, LARDER takes food, FIELD is farmed, CLEAN is swept. |  |  | Fixed |
+| `Zone` | Zones the player paints. STORE takes anything, LARDER takes food, FIELD grows turnips and HERBS herbs, CLEAN is swept. |  |  | Fixed |
 | `Mark` | Marks the player puts on tiles to ask for one job. PICK stays on a bush; the others clear when done. |  |  | Fixed |
 | `ROOM_LIMIT` | The largest space that counts as a room. | tiles | tiles | Fixed |
 | `FIRE_REACH` | Distance at which an open fire is no longer felt. | tiles | tiles | Fixed |
@@ -467,7 +468,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `feature` | Plant or ruin on each tile. | Feature value | 0 to 4 | chopping, sowing, harvesting, salvage. |
 | `growth` | Ripeness of the plant on each tile. | share | 0 to 1 | time, soil, season, picking. |
 | `floor_at` | 1 where a wooden floor is laid. | none | 0 or 1 | building, removal. |
-| `zone` | Zone painted on each tile. | Zone value | 0 to 7 | the zone tools. |
+| `zone` | Zone painted on each tile. | Zone value | 0 to 8 | the zone tools. |
 | `mark` | Job marked on each tile. | Mark value | 0 to 3 | the mark tools, finished work. |
 | `dirt` | Dirt on each tile. | share | 0 to 1 | feet, cleaning. |
 | `tired` | How tired the soil of a tile is, grid position -> share by which crops grow slower. Tiles that aren't tired are left out. | share | 0 to TIRED_MOST | tire(), grow(). |
@@ -1028,6 +1029,23 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `FULL` | Most trees on the ground, as a share of how many there were at the start. | share | share | Fixed |
 | `CLEAR` | Tiles kept clear around anything built or painted. | tiles | tiles | Fixed |
+
+## sim/systems/workplaces.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `YIELD` | Pieces found in one place each time. |  |  | Fixed |
+| `TIME` | How long it takes to gather them. | seconds | seconds | Fixed |
+| `RENEWS` | How long a place takes to give more. | days | days | Fixed |
+| `NEAR` | How far from the egg places are looked for first. | tiles | tiles | Fixed |
+| `WILD` | How far from the egg herbs begin to grow. | tiles | tiles | Fixed |
+| `HOLDS` | Pieces of food that one jar holds. | pieces | pieces | Fixed |
+| `JARRED` | How fast food in jars spoils, beside other food. | multiplier | multiplier | Fixed |
+| `IRON` | How much faster someone with iron tools works. Old-world ones give Trade.TOOLS. | share | share | Fixed |
+| `EMBERS` | How much wood fires burn once people know charcoal. | multiplier | multiplier | Fixed |
+| `CURES` | How much of an illness the right medicine fights off at once. | share | share | Fixed |
+| `CALMS` | What a calming draught does to a mood, for a day. | mood points | mood points | Fixed |
+| `HERB_CROP` | Herbs from one ripe tile of a herb field. | pieces | pieces | Fixed |
 
 ## sim/systems/worship.gd
 

@@ -15,7 +15,7 @@
    "clean": {"most": 10, "words": "cleaner floors"},
    "cosy": {"most": 20, "words": "a rug or an armchair"}
   },
-  "proper": {"bedroom": 1, "barracks": 0.4, "dining": 1, "kitchen": 1, "workshop": 1, "study": 1, "storeroom": 1},
+  "proper": {"bedroom": 1, "barracks": 0.4, "dining": 1, "kitchen": 1, "workshop": 1, "pottery": 1, "smithy": 1, "herb_room": 1, "study": 1, "storeroom": 1},
   "facilities": ["kitchen", "dining", "workshop", "study", "storeroom"]
  },
  "events": {

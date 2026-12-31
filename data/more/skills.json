@@ -57,6 +57,7 @@
    "build": "building",
    "remove": "building",
    "make": "crafting",
+   "forage": "gathering",
    "sow": "farming",
    "harvest": "farming",
    "chop": "gathering",
