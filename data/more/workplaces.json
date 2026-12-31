@@ -1,0 +1,161 @@
+{
+ "items": {
+  "clay": {
+   "name": "clay",
+   "stack": 60,
+   "food": 0,
+   "wild": "kilns",
+   "meaning": "Dug from a few places beside water, for a kiln",
+   "pixels": ["..........", "..........", "...uuu....", "..uuuuu...", ".uubuuuu..", ".uuuuuuuu.", "uuuubuuuuu", "uuuuuuuuuu", ".dddddddd."]
+  },
+  "brick": {
+   "name": "bricks",
+   "one": "brick",
+   "stack": 60,
+   "food": 0,
+   "idea": "kilns",
+   "at": "kiln",
+   "make": {"clay": 3, "wood": 2},
+   "makes": 6,
+   "work": 8,
+   "meaning": "For walls that need no stone, and for a forge",
+   "pixels": ["..........", "...eeeee..", "...uuuuu..", "...uuuuu..", "eeeee.eeee", "uuuuu.uuuu", "uuuuu.uuuu", "ddddd.dddd"]
+  },
+  "jar": {
+   "name": "jars",
+   "one": "jar",
+   "stack": 20,
+   "food": 0,
+   "idea": "kilns",
+   "at": "kiln",
+   "make": {"clay": 2, "wood": 1},
+   "makes": 2,
+   "work": 8,
+   "meaning": "Food in jars keeps twice as long. Each holds ten pieces, and people fill them by themselves",
+   "pixels": ["..bbbb..", "..dddd..", ".uuuuuu.", "uueuuuuu", "uueuuuuu", "uuuuuuuu", "uuuuuuuu", ".uuuuuu.", "..dddd.."]
+  },
+  "charcoal": {
+   "name": "charcoal",
+   "stack": 60,
+   "food": 0,
+   "idea": "charcoal",
+   "at": "kiln",
+   "make": {"wood": 6},
+   "makes": 5,
+   "work": 8,
+   "meaning": "Burns hot enough for a forge",
+   "pixels": ["..........", "..........", "...kk.....", "..knnk....", ".knkknkk..", ".kknnknnk.", "knnkknkknk", "kkkkkkkkkk"]
+  },
+  "iron_tools": {
+   "name": "iron tools",
+   "one": "set of iron tools",
+   "stack": 20,
+   "food": 0,
+   "idea": "smithing",
+   "at": "forge",
+   "make": {"wood": 2, "scrap": 5, "charcoal": 3},
+   "work": 20,
+   "meaning": "Everyone with a set works 8% faster. Old-world tools are better still",
+   "pixels": ["sss....pp.", "ssss..ppp.", ".sws..pp..", "..w...w...", "..ww..w...", "...w.ww...", "...w.w....", "...www....", "....w.....", "....w....."]
+  },
+  "plated_coat": {
+   "name": "plated coats",
+   "one": "plated coat",
+   "stack": 20,
+   "food": 0,
+   "idea": "smithing",
+   "at": "forge",
+   "slot": "coat",
+   "make": {"hide": 2, "scrap": 6, "charcoal": 3},
+   "or": {"cloth": 3, "scrap": 6, "charcoal": 3},
+   "work": 28,
+   "soften": 0.5,
+   "wears": 0.05,
+   "meaning": "As warm as a coat, softens blows far more and lasts longer",
+   "pixels": [".uss..ssu.", "usssbbsssu", "us.pssp.su", "uu.sppsuu.", "uu.pssp.uu", "...sppss..", "..upsspu..", "..uuuuuu.."]
+  },
+  "herb": {
+   "name": "herbs",
+   "one": "bunch of herbs",
+   "stack": 60,
+   "food": 0,
+   "wild": "remedies",
+   "meaning": "Grow wild except in winter, and in herb fields. For the herb bench",
+   "pixels": [".l..l..l..", ".ll.lv.l..", "..l.l.ll..", ".mlllll.m.", "..mllm.m..", "...mmmm...", "....bb....", "....mm....", "...m..m..."]
+  },
+  "salve": {
+   "name": "salves",
+   "one": "salve",
+   "stack": 20,
+   "food": 0,
+   "idea": "remedies",
+   "at": "herb_bench",
+   "make": {"herb": 3},
+   "makes": 2,
+   "work": 7,
+   "cures": ["fever"],
+   "meaning": "Ends wound fever sooner, and closes a wound that has gone bad",
+   "pixels": ["..........", ".bbbbbbbb.", ".dddddddd.", ".lllellll.", ".lleellll.", ".llllllll.", "..mmmmmm.."]
+  },
+  "brew": {
+   "name": "brews",
+   "one": "brew",
+   "stack": 20,
+   "food": 0,
+   "idea": "remedies",
+   "at": "herb_bench",
+   "make": {"herb": 3},
+   "makes": 2,
+   "work": 7,
+   "cures": ["flu", "lungs", "husk"],
+   "meaning": "Helps against the flu, lung rot and husk sickness",
+   "pixels": ["...bb.....", "...ww.....", "...ff.....", "..ffff....", ".ffffff...", ".eeeeee...", ".eeyeee...", ".eeeeee...", "..eeee...."]
+  },
+  "draught": {
+   "name": "calming draughts",
+   "one": "calming draught",
+   "stack": 20,
+   "food": 0,
+   "idea": "remedies",
+   "at": "herb_bench",
+   "make": {"herb": 2},
+   "makes": 1,
+   "work": 7,
+   "meaning": "Someone close to a breakdown drinks one by themselves, and feels better for a day",
+   "pixels": ["...bb.....", "...ww.....", "...ff.....", "..ffff....", ".ffffff...", ".vvvvvv...", ".vvbvvv...", ".vvvvvv...", "..vvvv...."]
+  }
+ },
+ "buildings": {
+  "kiln": {
+   "name": "Kiln",
+   "cost": {"stone": 16},
+   "work": 10,
+   "idea": "kilns",
+   "solid": true,
+   "desc": "People with the Craft job make bricks, jars and charcoal here, as many as you ask to keep on the Crafting page. They dig the clay themselves.",
+   "pixels": ["......kkkk......", "......snns......", ".....ssssss.....", "....ssuuuuss....", "...ssuuuuuuss...", "..ssuuuuuuuuss..", "..suuuuuuuuuus..", ".ssuuukkkkuuuss.", ".suuukeeeekuuus.", ".suuukeyyekuuus.", ".suuukeyyekuuus.", ".ssuukeyyekuuss.", ".sssssssssssssss", "ssssssssssssssss"]
+  },
+  "forge": {
+   "name": "Forge",
+   "cost": {"stone": 8, "brick": 8, "scrap": 6},
+   "work": 12,
+   "idea": "smithing",
+   "solid": true,
+   "desc": "People with the Craft job make forged spears, iron tools and plated coats here, as many as you ask to keep on the Crafting page.",
+   "pixels": ["..uuuu..........", "..uuuu..........", "..uuuu..........", ".uuuuuu.........", ".ukkkku..nnnnnnn", ".ukeeku.nssssss.", ".ukeyku...nnnn..", ".ukyyku....nn...", ".uuuuuu....nn...", ".uuuuuu...nnnn..", ".dddddd..wwwwww.", ".dddddd..wwwwww.", ".dddddd..dddddd."]
+  },
+  "herb_bench": {
+   "name": "Herb bench",
+   "cost": {"wood": 14, "stone": 2},
+   "work": 8,
+   "idea": "remedies",
+   "solid": true,
+   "desc": "People with the Craft job make salves, brews and calming draughts here, as many as you ask to keep on the Crafting page. They gather wild herbs themselves.",
+   "pixels": ["..l...ff...l....", ".lll..ff..lvl...", "..m..eeee..m....", "..m..eeee.sss...", "wwwwwwwwwwwwwwww", "uuuuuuuuuuuuuuuu", "dddddddddddddddd", ".wd..........wd.", ".wd..l.l.l...wd.", ".wd.wwwwwwww.wd.", ".wd..........wd.", ".wd..........wd."]
+  }
+ },
+ "events": {
+  "draught": {"text": "{who} drank a calming draught.", "notable": false},
+  "draught_first": {"text": "{who} drank the first calming draught, and slept.", "notable": true, "recall": "{dead} drank the first draught we ever made. It helped."}
+ }
+}

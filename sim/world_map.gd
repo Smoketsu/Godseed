@@ -15,8 +15,8 @@ const RESTS := 0.04
 enum Terrain { GRASS, SOIL, ROCK, WATER, EARTH, CAVE, AIR, ASH, STONY }
 ## Things that grow or stand on a tile without being built.
 enum Feature { NONE, TREE, BUSH, RUIN, CROP }
-## Zones the player paints. STORE takes anything, LARDER takes food, FIELD is farmed, CLEAN is swept.
-enum Zone { NONE, STORE, LARDER, FIELD, CLEAN, DEN, FEEDING, PLAY }
+## Zones the player paints. STORE takes anything, LARDER takes food, FIELD grows turnips and HERBS herbs, CLEAN is swept.
+enum Zone { NONE, STORE, LARDER, FIELD, CLEAN, DEN, FEEDING, PLAY, HERBS }
 ## Marks the player puts on tiles to ask for one job. PICK stays on a bush; the others clear when done.
 enum Mark { NONE, CHOP, MINE, PICK }
 ## The largest space that counts as a room. Unit: tiles.
@@ -40,7 +40,7 @@ var feature: PackedByteArray
 var growth: PackedFloat32Array
 ## 1 where a wooden floor is laid. Unit: none. Range: 0 or 1. Changed by: building, removal.
 var floor_at: PackedByteArray
-## Zone painted on each tile. Unit: Zone value. Range: 0 to 7. Changed by: the zone tools.
+## Zone painted on each tile. Unit: Zone value. Range: 0 to 8. Changed by: the zone tools.
 var zone: PackedByteArray
 ## Job marked on each tile. Unit: Mark value. Range: 0 to 3. Changed by: the mark tools, finished work.
 var mark: PackedByteArray

@@ -1,8 +1,9 @@
 class_name Craft
 extends RefCounted
-## Making things at a workbench: standing orders, gear that people pick up by themselves and wear out, and hunting for hides.
+## Making things at a workbench, kiln, forge or herb bench: standing orders, gear that people pick up by themselves and wear out, and hunting for hides.
 ## An item in the data files can be made if it has "make": the materials for one batch; "or" is another set of materials that will do,
-## "makes" how many come of a batch and "idea" what the village must have studied first. "slot" makes it gear.
+## "makes" how many come of a batch, "at" the bench if it isn't a workbench and "idea" what the village must have studied first. "slot" makes it gear.
+## One with "wild" is gathered by the same people, see Workplaces; "wild" is the idea that makes it useful.
 ## In every function here `sim` is the game, `p` is a person, `brain` plans tasks and `kind` is an item.
 
 ## How much of the cold a coat keeps out. Unit: share.
@@ -31,7 +32,26 @@ static func keep(sim: Sim, kind: String) -> int:
 
 ## Item kinds that can have a standing order in `sim`: everything the village knows how to make, and hides.
 static func makeable(sim: Sim) -> Array:
-	return Data.items.keys().filter(func(kind: String) -> bool: return kind == "hide" or (Data.items[kind].has("make") and Research.knows(sim, Data.items[kind].get("idea", ""))))
+	return Data.items.keys().filter(func(kind: String) -> bool: return kind == "hide" or ((Data.items[kind].has("make") or Data.items[kind].has("wild")) and Research.knows(sim, Data.items[kind].get("idea", Data.items[kind].get("wild", "")))))
+
+
+## The kind of bench that `kind` is made at.
+static func place(kind: String) -> String:
+	return Data.items[kind].get("at", "workbench")
+
+
+## What people should make or gather now: whatever there is less of than asked, shortest first, and then what those need and lack.
+static func short(sim: Sim) -> Array:
+	var can := makeable(sim).filter(func(kind: String) -> bool: return kind != "hide") # all they could
+	var out := can.filter(func(kind: String) -> bool: return sim.stock(kind) < keep(sim, kind)) # what is short
+	out.sort_custom(func(a: String, b: String) -> bool: return sim.stock(a) / float(keep(sim, a)) < sim.stock(b) / float(keep(sim, b)))
+	var k := 0 # place in the list, which grows
+	while k < out.size():
+		for material in Data.items[out[k]].get("make", {}):
+			if material in can and material not in out and sim.stock(material) < Data.items[out[k]].make[material]:
+				out.append(material)
+		k += 1
+	return out
 
 
 ## Order "keep": `order` has kind and count.
@@ -62,15 +82,18 @@ static func job(sim: Sim, p: Person, brain: Brain, key: String) -> Dictionary:
 		return _hunt(sim, p)
 	if key != "craft":
 		return {}
-	var wanted := makeable(sim).filter(func(kind: String) -> bool: return kind != "hide" and sim.stock(kind) < keep(sim, kind) and not sim.held.has("make_" + kind)) # what is short
-	if wanted.is_empty():
-		return {}
-	var bench := brain._nearest_building(sim, p, func(b: Building) -> bool: return b.kind == "workbench" and not b.removing and not sim.held.has("b%d" % b.id)) # where to work
-	if bench == null:
-		return {}
-	wanted.sort_custom(func(a: String, b: String) -> bool: return sim.stock(a) / float(keep(sim, a)) < sim.stock(b) / float(keep(sim, b))) # what is shortest first
-	for kind in wanted:
-		var plan := _make(sim, p, brain, bench, kind) # a way to make it
+	var benches := {} # kind of bench -> the nearest that is free, or null
+	for kind in short(sim):
+		if Data.items[kind].has("wild"):
+			var trip := Workplaces.forage(sim, p, brain, kind) # a way to gather it
+			if not trip.is_empty():
+				return trip
+			continue
+		if sim.held.has("make_" + kind):
+			continue
+		if not benches.has(place(kind)):
+			benches[place(kind)] = brain._nearest_building(sim, p, func(b: Building) -> bool: return b.kind == place(kind) and not b.removing and not sim.held.has("b%d" % b.id)) # where to work
+		var plan := _make(sim, p, brain, benches[place(kind)], kind) if benches[place(kind)] else {} # a way to make it
 		if not plan.is_empty():
 			return plan
 	return {}

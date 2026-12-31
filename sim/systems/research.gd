@@ -1,6 +1,6 @@
 class_name Research
 extends RefCounted
-## Ideas the village studies at a desk, one at a time. data/more/research.json holds them, with the seconds of work each takes.
+## Ideas the village studies at a desk, one at a time. data/more/research.json holds them: the seconds of work each takes, and in "after" the ideas that must be known first.
 ##
 ## sim.state.research holds
 ##   idea    key of the idea being studied, "" for none
@@ -45,11 +45,19 @@ static func needs(sim: Sim, key: String) -> float:
 	return Data.more.research.own.ideas[key].work * sim.tune.study_work
 
 
+## The first idea that must be known before idea `key` can be studied, or "" if it can be now.
+static func waits_for(sim: Sim, key: String) -> String:
+	for first in Data.more.research.own.ideas[key].get("after", []):
+		if not knows(sim, first):
+			return first
+	return ""
+
+
 ## The player's choice of what to study: `order` is {"do": "study", "idea": key}, or "" to stop.
 static func command(sim: Sim, order: Dictionary) -> bool:
 	if order.do != "study":
 		return false
-	if order.idea == "" or (Data.more.research.own.ideas.has(order.idea) and not knows(sim, order.idea)):
+	if order.idea == "" or (Data.more.research.own.ideas.has(order.idea) and not knows(sim, order.idea) and waits_for(sim, order.idea) == ""):
 		sim.state.research.idea = order.idea
 	return true
 

@@ -776,6 +776,18 @@ func test_a_wake_halves_grief() -> void:
 	check(not sim.singers.is_empty() and sim.people[sim.singers[0]].say.contains("♪"), "nobody sang")
 
 
+func test_deaths_of_one_day_weigh_less_each() -> void:
+	var weights: Array = [] # what three griefs cost, all on one day and then on three days
+	for apart in [false, true]:
+		var sim := flat(5) # the game
+		var q: Person = sim.living()[4] # who mourns
+		for p in sim.living().slice(0, 3):
+			sim._die(p, "cold")
+			sim.day += int(apart)
+		weights.append(sim.mood_parts(q).reduce(func(sum: float, part: Array) -> float: return sum + (part[1] if part[0].ends_with(" died") else 0.0), 0.0))
+	check(weights[0] / weights[1] > 0.5 and weights[0] / weights[1] < 0.7, "three deaths weigh %.1f on one day and %.1f on three" % weights)
+
+
 func test_a_storm_delays_the_wake() -> void:
 	var sim := bereaved() # the game
 	sim.storm_start = 0.0

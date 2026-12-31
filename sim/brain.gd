@@ -381,7 +381,7 @@ func _cook_at(sim: Sim, p: Person, station: Building) -> Dictionary:
 ## Job: harvest ripe crops, sow empty fields in the growing seasons, and pick marked bushes.
 func _job_farm(sim: Sim, p: Person) -> Dictionary:
 	var map := sim.map # shorthand
-	var fields := map.zone_cells(WorldMap.Zone.FIELD) # field tiles
+	var fields := map.zone_cells(WorldMap.Zone.FIELD).merged(map.zone_cells(WorldMap.Zone.HERBS)) # field tiles
 	var ripe := _nearest_cell(sim, p, fields, false, func(i: int) -> bool: return map.feature[i] == WorldMap.Feature.CROP and map.growth[i] >= 1.0) # ready to pull up
 	if ripe >= 0:
 		return _tile_task("farm", "Harvesting", "harvest", ripe)
@@ -481,19 +481,21 @@ func _job_haul(sim: Sim, p: Person) -> Dictionary:
 
 ## Nearest stack for `p` that lies outside its proper store and has somewhere better to go, or null.
 func _nearest_loose(sim: Sim, p: Person) -> Item:
-	var room := {} # item kind -> whether [a larder, any store] has space
+	var room := {} # item kind -> whether [the best kind of store, any store] has space
+	var tiles := _stores(sim) # every place to store things
 	var best: Item = null # best stack so far
 	var best_distance := INF # its distance
 	for item in sim.items.values():
 		if item.count - item.reserved <= 0 or item.keeper:
 			continue
 		var d := WorldMap.distance(p.cell, item.cell) # how far it is
-		if d >= best_distance:
+		var rank := store_rank(sim, item.kind, item.cell) # how good its place is now
+		if d >= best_distance or rank == 2:
 			continue
 		if not room.has(item.kind):
-			room[item.kind] = [_store_for(sim, p, item.kind, item.cell, 2) != Vector3i.MAX, _store_for(sim, p, item.kind, item.cell, 1) != Vector3i.MAX]
-		var rank := store_rank(sim, item.kind, item.cell) # how good its place is now
-		if (rank < 2 and room[item.kind][0] or rank < 1 and room[item.kind][1]) and sim.can_get(p, item.cell):
+			var free := tiles.filter(func(i: int) -> bool: return sim.space_for(item.kind, WorldMap.cell_of(i)) > 0 and _stores_at(sim, p, item.kind, i, 1)) # places with space for it
+			room[item.kind] = [free.any(func(i: int) -> bool: return store_rank(sim, item.kind, WorldMap.cell_of(i)) == 2), not free.is_empty()]
+		if (room[item.kind][0] or rank < 1 and room[item.kind][1]) and sim.can_get(p, item.cell):
 			best = item
 			best_distance = d
 	return best
@@ -510,19 +512,29 @@ static func store_rank(sim: Sim, kind: String, c: Vector3i) -> int:
 	return 0
 
 
+## Every tile of a store, a food store or a shelf, as tile indexes.
+func _stores(sim: Sim) -> Array:
+	var tiles: Array = sim.map.zone_cells(WorldMap.Zone.LARDER).keys() + sim.map.zone_cells(WorldMap.Zone.STORE).keys() # the tiles
+	for b in sim.buildings.values():
+		if b.kind == "shelf" and b.built and not b.removing:
+			tiles.append(WorldMap.index(b.cell))
+	return tiles
+
+
+## True if `p` can store `kind` on tile index `i`, a place of a rank of at least `rank` that nobody holds.
+func _stores_at(sim: Sim, p: Person, kind: String, i: int, rank: int) -> bool:
+	return not sim.held.has("c%d" % i) and store_rank(sim, kind, WorldMap.cell_of(i)) >= rank and sim.can_get(p, WorldMap.cell_of(i))
+
+
 ## Nearest storage tile to `near` that `p` can reach, with space for `kind` and a rank of at least `rank`.
 ## Returns Vector3i.MAX when there is none.
 func _store_for(sim: Sim, p: Person, kind: String, near: Vector3i, rank: int) -> Vector3i:
 	var best := Vector3i.MAX # best tile so far
 	var best_distance := INF # its distance
-	var tiles: Array = sim.map.zone_cells(WorldMap.Zone.LARDER).keys() + sim.map.zone_cells(WorldMap.Zone.STORE).keys() # places to try
-	for b in sim.buildings.values():
-		if b.kind == "shelf" and b.built and not b.removing:
-			tiles.append(WorldMap.index(b.cell))
-	for i in tiles:
+	for i in _stores(sim):
 		var c := WorldMap.cell_of(i) # the tile
 		var d := WorldMap.distance(near, c) # how far it is
-		if (d < best_distance or (d == best_distance and i < WorldMap.index(best))) and not sim.held.has("c%d" % i) and store_rank(sim, kind, c) >= rank and sim.space_for(kind, c) > 0 and sim.can_get(p, c):
+		if (d < best_distance or (d == best_distance and i < WorldMap.index(best))) and sim.space_for(kind, c) > 0 and _stores_at(sim, p, kind, i, rank):
 			best = c
 			best_distance = d
 	return best

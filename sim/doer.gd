@@ -272,6 +272,9 @@ func _do_harvest(sim: Sim, p: Person, step: Array) -> int:
 		return RUNNING
 	sim.map.set_feature(i, WorldMap.Feature.NONE)
 	sim.map.tire(i, sim.tune.soil_tires)
+	if sim.map.zone[i] == WorldMap.Zone.HERBS:
+		sim.drop("herb", Workplaces.HERB_CROP, step[1])
+		return DONE
 	Strength.harvested(sim, i)
 	sim.drop("turnip", int(sim.tune.crop_yield), step[1])
 	sim.note_first("harvest", p)

@@ -65,6 +65,10 @@ When someone has gone without something for two days and only you can arrange it
 
 A closed room takes its type from the furniture in it: a bed makes a bedroom (three or more, a barracks), a table a dining room, a stove a kitchen, a workbench a workshop, a desk a study, and shelves a storeroom. Fires, stoves and shelves can stand in any room; furniture for two types makes a mixed room, which works as before rooms had types. Point at a room to see what it is, or open the Rooms page of the Village window (V). The types are in `data/more/rooms.json`, where new furniture or a new type needs no code, and the rules in `sim/systems/rooms.gd`.
 
+## Workplaces
+
+Study kilns, charcoal, smithing and remedies (Village window, Study) to build a kiln, a forge and a herb bench. The Crafting page says how many of each thing to keep. People with the Craft job make them, and fetch the clay and herbs they need. Herbs can also be grown: Zones (Z), **Herb field**. Medicine, jars and tools are used without being told. Rules: `sim/systems/workplaces.gd` and `craft.gd`.
+
 ## People under strain
 
 - **Lasting injuries.** A bad wound can cost a finger, hand, eye or foot. A workbench makes a hook or a wooden foot. Turn them off with `lasting_injuries` in the tuning panel (F1). Rules: `sim/systems/losses.gd`.

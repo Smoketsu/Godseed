@@ -48,7 +48,7 @@ func _draw_ground(c: Vector3i, at: Vector2) -> void:
 	if dirty:
 		Art.draw(self, Art.DIRT + dirty - 1, at)
 	if show_zones and map.zone[i]:
-		var tint: Color = [Art.SLATE, Art.GOLD, Art.EMBER, Art.LEAF, Art.FROST, Color("c07adf"), Color("e08a4a"), Color("7fd6e8")][map.zone[i]] # colour of this zone
+		var tint: Color = [Art.SLATE, Art.GOLD, Art.EMBER, Art.LEAF, Art.FROST, Color("c07adf"), Color("e08a4a"), Color("7fd6e8"), Color("b79adf")][map.zone[i]] # colour of this zone
 		draw_rect(Rect2(at, Vector2(16, 16)), Color(tint, 0.16))
 		for side in WorldMap.SIDES:
 			if not WorldMap.inside(c + side) or map.zone[WorldMap.index(c + side)] != map.zone[i]:
@@ -96,7 +96,10 @@ func _draw_things(c: Vector3i, at: Vector2) -> void:
 		WorldMap.Feature.RUIN:
 			Art.draw(self, Art.RUIN + (c.x + c.y) % 2, at)
 		WorldMap.Feature.CROP:
-			Art.draw(self, Art.CROP + int(map.growth[i] * 3.0), at)
+			Art.draw(self, Art.CROP + int(map.growth[i] * 3.0), at, Color(0.85, 0.8, 1.5) if map.zone[i] == WorldMap.Zone.HERBS else Color.WHITE)
+	var wild := Workplaces.ready(sim, i) if c.z == 0 and sim.state.workplaces.spots.has(i) else "" # clay or herbs to gather here
+	if wild:
+		draw_texture_rect_region(Art.ATLAS, Rect2(at + Vector2(3, 5), Vector2(10, 10)), Art.region(Art.item_place(wild)))
 	var floor_plan: Building = sim.buildings.get(map.floor_plan_at[i]) # planned floor, if any
 	if floor_plan:
 		Art.draw(self, Art.FLOOR, at, Color(0.6, 0.8, 1.0, 0.45))

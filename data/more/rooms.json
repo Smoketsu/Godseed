@@ -32,6 +32,27 @@
     "gives": "Things are made here 25% faster.",
     "pace": {"make": 1.25}
    },
+   "pottery": {
+    "name": "Pottery",
+    "furniture": ["kiln"],
+    "needs": "A kiln",
+    "gives": "Things are made here 25% faster.",
+    "pace": {"make": 1.25}
+   },
+   "smithy": {
+    "name": "Smithy",
+    "furniture": ["forge"],
+    "needs": "A forge",
+    "gives": "Things are made here 25% faster.",
+    "pace": {"make": 1.25}
+   },
+   "herb_room": {
+    "name": "Herb room",
+    "furniture": ["herb_bench"],
+    "needs": "A herb bench",
+    "gives": "Things are made here 25% faster.",
+    "pace": {"make": 1.25}
+   },
    "study": {
     "name": "Study",
     "furniture": ["desk"],
