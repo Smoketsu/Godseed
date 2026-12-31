@@ -39,6 +39,17 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 |---|---|---|
 | A sixth tab, Gear, shows a colonist's weapon and coat with a picture, how much of its life is left and what it does, and what is in their hands. An empty place says why: too young, about to fetch one, or none in store. The two gear lines on the Work tab moved here | Nate: "Let's add a new gear tab to our character cards" | `TABS` (one more key, `gear`), `_tab_gear()`, `_item_line()` (new); `Craft.person_lines()` is gone |
 
+### Trade with other settlements
+
+| Change | Why | Variables affected |
+|---|---|---|
+| The visiting trader and the village can now agree on any bargain: choose what to buy and what to pay with, as many pieces as you like, until what you offer covers what they ask. "Fill in the payment" does the sums. The four fixed deals are gone | Nate: "maybe trade with other settlements?" The old deals could only be taken or left | `sim/systems/trade.gd` (new), `buy`, `sell`, `pack`, `KINDS` 4; `deals`, `DEALS`, `DEAL_THANKS` (gone) |
+| Caravans: one to three people take goods to one of four settlements, two to four days there and back, and bring home what was agreed. Each carries 60 pieces. They may be robbed of a third on the road, less often with more people and weapons | The same: until now the village could only wait for someone to come | `caravan`, `PARTY`, `CARRY` 60 pieces, `ROBBED` 0.34, tuning `robbers` 0.3 |
+| Every settlement has goods of its own that run out and are made again each season. It pays full worth for a few things it wants, half as much again for the one it is short of this season, and half for the rest. Friends ask less, and so does anyone facing a good speaker | So that trade is worth planning | `stock`, `short`, `PAYS`, `SPEECH` 0.02, `THANKS` 0.06, `VISIT` 1.25 |
+| Two things the village can't make: honey, food that never spoils, and old-world tools, which make one person per set 15% faster while they are in store. One thing to make only to sell: carvings | Something to trade for, and something to trade with | items `honey`, `tools`, `carving`; `TOOLS` 0.15 |
+| The Trade page takes the place of Outside, with the settlements, what they think of the village, gifts, the trader and caravans | Nate hadn't noticed that there was trade | `ui/pages/trade.gd` (new), `AREA`, `status()` |
+| A game saved while a trader was visiting opens without the trader | Traders are kept in a new place | `sim.state.trade` (new); `due`, `trader`, `until` and `deals` left `sim.state.factions` |
+
 ### Fixes from Nate's play
 
 | Change | Why | Variables affected |
