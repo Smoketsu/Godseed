@@ -186,7 +186,7 @@
     "season": 1,
     "omen": "No rain has fallen since the thaw, and the needles crackle underfoot. The woods will burn this summer",
     "comes": "The woods caught fire",
-    "text": "A fire starts in the trees not far from here. Each night it passes to trees within two tiles, and takes down anything wooden beside them.",
+    "text": "A fire starts in the trees not far from here. Each night it passes to trees within two tiles, and takes the crops and anything wooden beside them.",
     "helps": "bare ground, three tiles wide, between the trees and everything you have built. Stone and brick don't burn. Fell what you need before summer."
    },
    "flood": {

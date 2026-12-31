@@ -967,7 +967,7 @@
      {
       "name": "Say nobody here knew {past}",
       "does": "They leave. Everyone who heard it feels small",
-      "said": "{guest} was told there had never been a {past} here.",
+      "said": "{guest} was told there had never been anyone called {past} here.",
       "effects": {
        "rule": -4,
        "mood": [
@@ -986,7 +986,7 @@
     "name": "{past} is back",
     "about": "banished",
     "after": 5,
-    "text": "{past}, who was {wrong} in year {year}, asks to come home. They look a good deal older.",
+    "text": "{past}, who was {wrong} in year {year}, asks to come home. They have walked a long way.",
     "silent": 2,
     "options": [
      {

@@ -758,6 +758,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `FIRE_SPREADS` | Chance each day that fire passes from a burning tree to one close by, as far as blight can. | share | share | Fixed |
 | `FIRE_MOST` | Most trees that burn at once. | trees | trees | Fixed |
 | `FIRE_FAR` | How far from the egg a fire starts. | tiles | tiles | Fixed |
+| `FIRE_FRONT` | How far around that point trees burn on the first day. | tiles | tiles | Fixed |
 | `FLOOD` | How far from its banks high water gets, one tile more each day. | tiles | tiles | Fixed |
 | `WASHED` | Share of a stack of food on the ground that high water carries off in a day. | share | share | Fixed |
 | `DUSTY` | How fast people work outdoors in a year of dust. | multiplier | multiplier | Fixed |

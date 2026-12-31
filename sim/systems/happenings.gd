@@ -41,11 +41,13 @@ const RATS_EAT := 0.05
 ## How much colder a long winter is. Unit: degrees C.
 const LONG_WINTER := -4.0
 ## Chance each day that fire passes from a burning tree to one close by, as far as blight can. Unit: share.
-const FIRE_SPREADS := 0.45
+const FIRE_SPREADS := 0.6
 ## Most trees that burn at once. Unit: trees.
-const FIRE_MOST := 30
+const FIRE_MOST := 60
 ## How far from the egg a fire starts. Unit: tiles.
-const FIRE_FAR := [14.0, 28.0]
+const FIRE_FAR := [10.0, 20.0]
+## How far around that point trees burn on the first day. Unit: tiles.
+const FIRE_FRONT := 4.0
 ## How far from its banks high water gets, one tile more each day. Unit: tiles.
 const FLOOD := 3
 ## Share of a stack of food on the ground that high water carries off in a day. Unit: share.
@@ -241,7 +243,7 @@ static func _gnaw(sim: Sim) -> void:
 			sim.remove_item(item, mini(item.count - item.reserved, ceili(item.count * share * (0.5 if sim.on_shelf(item.cell) or item.cell.z < 0 else 1.0))))
 
 
-## A day of fire: trees burn down, wooden things beside them go too and are planned again, and it passes to trees close by. It starts among trees not far from the egg.
+## A day of fire: trees burn down, crops and wooden things beside them go too, and it passes to trees close by. It starts among trees not far from the egg.
 static func _blaze(sim: Sim) -> void:
 	var stream := sim.rng("happenings") # random numbers for events
 	var mine: Dictionary = sim.state.happenings # shorthand
@@ -250,7 +252,8 @@ static func _blaze(sim: Sim) -> void:
 		var far := func(i: int) -> float: return WorldMap.distance(WorldMap.cell_of(i), sim.egg.cell) # how far tile `i` is from the egg
 		var near := trees.filter(func(i: int) -> bool: return far.call(i) > FIRE_FAR[0] and far.call(i) < FIRE_FAR[1]) # where it can start
 		if not near.is_empty():
-			mine.blight = [near[stream.randi() % near.size()]]
+			var first := WorldMap.cell_of(near[stream.randi() % near.size()]) # where it starts
+			mine.blight = trees.filter(func(i: int) -> bool: return WorldMap.distance(WorldMap.cell_of(i), first) < FIRE_FRONT)
 		return
 	var beside := func(c: Vector3i) -> bool: return c.z == 0 and mine.blight.any(func(j: int) -> bool: return WorldMap.distance(c, WorldMap.cell_of(j)) < BLIGHT_REACH) # whether fire reaches tile `c`
 	var next := trees.filter(func(i: int) -> bool: return i not in mine.blight and beside.call(WorldMap.cell_of(i)) and stream.randf() < FIRE_SPREADS) # trees burning tomorrow
@@ -259,6 +262,9 @@ static func _blaze(sim: Sim) -> void:
 			b.rebuild = true
 			sim.remove_building(b)
 			sim.note("burnt_down", null, null, Data.buildings[b.kind].name.to_lower())
+	for i in _crops(sim):
+		if beside.call(WorldMap.cell_of(i)):
+			sim.map.set_feature(i, WorldMap.Feature.NONE)
 	for i in mine.blight:
 		if sim.map.feature[i] == WorldMap.Feature.TREE:
 			_ash(sim, i)
