@@ -282,16 +282,16 @@ func test_layers_connect_by_stairs() -> void:
 
 func test_house_sized_paths_need_five_tiles() -> void:
 	var sim := flat() # an open field
-	check(not sim.map.find_big_path(Vector2i(60, 30), Vector2i(60, 70)).is_empty(), "no way across open ground")
+	check(not sim.map.find_wide_path(Vector3i(60, 30, 0), Vector3i(60, 70, 0), 5).is_empty(), "no way across open ground")
 	for x in WorldMap.SIZE:
 		if x < 58 or x > 61:
 			sim.map.set_terrain(WorldMap.index(Vector3i(x, 50, 0)), WorldMap.Terrain.ROCK)
 	sim.map.refresh()
-	check(sim.map.find_big_path(Vector2i(60, 30), Vector2i(60, 70)).is_empty(), "it fitted through a gap of four")
+	check(sim.map.find_wide_path(Vector3i(60, 30, 0), Vector3i(60, 70, 0), 5).is_empty(), "it fitted through a gap of four")
 	check(not sim.map.find_path(Vector3i(60, 30, 0), Vector3i(60, 70, 0)).is_empty(), "people should fit through")
 	sim.map.set_terrain(WorldMap.index(Vector3i(62, 50, 0)), WorldMap.Terrain.GRASS)
 	sim.map.refresh()
-	check(not sim.map.find_big_path(Vector2i(60, 30), Vector2i(60, 70)).is_empty(), "it didn't fit through a gap of five")
+	check(not sim.map.find_wide_path(Vector3i(60, 30, 0), Vector3i(60, 70, 0), 5).is_empty(), "it didn't fit through a gap of five")
 
 
 func test_cold_keeps_food_and_warmth_spoils_it() -> void:
@@ -872,6 +872,10 @@ func test_the_screen_is_laid_out_without_overlaps() -> void:
 			hud._show_ground(bare)
 		var words: Rect2 = hud._ground.get_global_rect() # where the text is
 		check(hud._ground.visible and words.end.y <= hud._people_scroll.get_parent().get_global_rect().position.y - Hud.GROUND_GAP and words.end.x <= 1280, "with %d people the text about the ground is at %s, and the row at %s" % [people, words, hud._people_scroll.get_parent().get_global_rect()])
+	sim.state.worship.opened = true
+	hud.refresh()
+	await process_frame
+	check(hud._more_button.get_global_rect().end.x <= 1280, "the bar runs off the screen, to %s" % hud._more_button.get_global_rect().end.x)
 	hud.show_people()
 	GodMind.hatch(sim) # the same again with a hatchling, for the longest pop-outs
 	var g := sim.god # shorthand
@@ -892,9 +896,12 @@ func test_the_screen_is_laid_out_without_overlaps() -> void:
 		for k in 4:
 			await process_frame
 		check(hud._lessons_frame.size.y >= hud._lessons_frame.get_combined_minimum_size().y and hud._lessons_frame.get_global_rect().encloses(hud._lessons.get_global_rect()), "the lessons spill out of their panel, %s in %s" % [hud._lessons.size, hud._lessons_frame.size])
-	for page in [[g.id, false], [g.id, true], [long.id, false], [long.id, true]]:
-		hud._tab = "ties" if page[1] else "thoughts"
-		hud._story_open = page[1]
+	g.trust_why = {"strokes": 0.02, "you ignored it when it asked to play": -0.02}
+	g.trust_before = {"your first kind touch": 0.05, "two days or more without you": -0.02}
+	sim.state.growing.size = 1
+	for page in [[g.id, "hand"], [g.id, "body"], [g.id, "learned"], [long.id, "thoughts"], [long.id, "ties"]]:
+		hud._tab = page[1]
+		hud._god_page = page[1]
 		world.look_at_person(page[0])
 		hud.refresh()
 		for k in 4:

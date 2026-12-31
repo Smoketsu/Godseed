@@ -23,8 +23,6 @@ enum Mark { NONE, CHOP, MINE, PICK }
 const ROOM_LIMIT := 160
 ## Distance at which an open fire is no longer felt. Unit: tiles.
 const FIRE_REACH := 5.0
-## Width of the space the house-sized god needs. Unit: tiles.
-const BIG_WIDTH := 5
 ## Steps to the four sides.
 const SIDES: Array[Vector3i] = [Vector3i(0, -1, 0), Vector3i(1, 0, 0), Vector3i(0, 1, 0), Vector3i(-1, 0, 0)]
 ## Steps to all eight neighbours, in a ring starting north.
@@ -69,8 +67,8 @@ class Cache:
 	extends RefCounted
 	## One path-finder per layer: below, ground, above. Unit: none. Range: three. Changed by: solid tiles changing.
 	var astar: Array[AStarGrid2D] = []
-	## Path-finder for the house-sized god; built only when asked for. Unit: none. Range: one or null. Changed by: solid tiles changing.
-	var big: AStarGrid2D
+	## What wide() has worked out, body width -> its answer. Unit: tiles for the width. Range: 3 and 5. Changed by: wide(); emptied when solid tiles or doors change.
+	var wide: Dictionary = {}
 	## Walkable area each tile belongs to. Unit: label. Range: -1 for solid, else 0 upward. Changed by: solid tiles changing.
 	var region: PackedInt32Array
 	## Group of areas joined by stairs, area label -> group label. Unit: label. Range: 0 upward. Changed by: solid tiles or stairs changing.
@@ -249,7 +247,7 @@ func touch(i: int) -> void:
 	var c := cell_of(i) # the tile
 	live.astar[layer].set_point_solid(Vector2i(c.x, c.y), solid)
 	if layer == 1:
-		live.big = null
+		live.wide = {}
 	if solid:
 		live.region[i] = -1
 		if _open_arcs(c) > 1:
@@ -406,28 +404,64 @@ func _walk(from: Vector3i, to: Vector3i) -> Array:
 	return out
 
 
-## Path on the ground layer for the house-sized god, whose centre needs five clear tiles each way.
-## `from` and `to` are centres. Empty if it can't get there.
-func find_big_path(from: Vector2i, to: Vector2i) -> Array:
-	if live.big == null:
-		var grid := AStarGrid2D.new() # spaces five tiles wide
-		grid.region = Rect2i(0, 0, SIZE, SIZE)
-		grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-		grid.update()
-		@warning_ignore("integer_division")
-		var half := BIG_WIDTH / 2 # tiles each side of its centre
-		grid.fill_solid_region(Rect2i(0, 0, SIZE, SIZE))
-		grid.fill_solid_region(Rect2i(half, half, SIZE - half * 2, SIZE - half * 2), false)
-		for i in AREA:
-			var at := AREA + i # ground tile index
-			if live.region[at] < 0 or sealed[at]:
-				var c := cell_of(at) # the blocking tile
-				grid.fill_solid_region(Rect2i(c.x - half, c.y - half, BIG_WIDTH, BIG_WIDTH).intersection(grid.region))
-		live.big = grid
-	var bounds := Rect2i(0, 0, SIZE, SIZE) # the map
-	if not bounds.has_point(from) or not bounds.has_point(to) or live.big.is_point_solid(from):
+## What a body `width` tiles wide can do on the ground, worked out when first asked for and kept until something opens or closes. Its centre is where it stands, and doors stop it.
+## Returns "grid" (a path-finder for its centre), "area" (the area each ground tile belongs to for its centre, -1 where it doesn't fit) and "size" (area -> tiles in it).
+func wide(width: int) -> Dictionary:
+	if live.wide.has(width):
+		return live.wide[width]
+	@warning_ignore("integer_division")
+	var half := width / 2 # tiles each side of its centre
+	var sums := PackedInt32Array() # blocked tiles above and left of each corner, for counting any square at once
+	sums.resize((SIZE + 1) * (SIZE + 1))
+	for y in SIZE:
+		var row := 0 # blocked tiles so far in this row
+		for x in SIZE:
+			var at := AREA + y * SIZE + x # ground tile index
+			row += int(live.region[at] < 0 or sealed[at] == 1)
+			sums[(y + 1) * (SIZE + 1) + x + 1] = sums[y * (SIZE + 1) + x + 1] + row
+	var grid := AStarGrid2D.new() # its path-finder
+	grid.region = Rect2i(0, 0, SIZE, SIZE)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+	var area := PackedInt32Array() # -2 where it fits and no area is known yet
+	area.resize(AREA)
+	area.fill(-1)
+	for y in SIZE:
+		for x in SIZE:
+			var fits := x >= half and y >= half and x < SIZE - half and y < SIZE - half # whether its square is on the map
+			if fits:
+				var top := (y - half) * (SIZE + 1) # row of corners above its square
+				var bottom := (y + half + 1) * (SIZE + 1) # row of corners below it
+				fits = sums[bottom + x + half + 1] - sums[top + x + half + 1] - sums[bottom + x - half] + sums[top + x - half] == 0
+			if fits:
+				area[y * SIZE + x] = -2
+			else:
+				grid.set_point_solid(Vector2i(x, y))
+	var sizes := {} # area -> tiles in it
+	for first in AREA:
+		if area[first] != -2:
+			continue
+		var queue := PackedInt32Array([first]) # tiles to spread from
+		var label := sizes.size() # this area
+		area[first] = label
+		var k := 0 # place in the queue
+		while k < queue.size():
+			for near in [queue[k] - SIZE, queue[k] + 1, queue[k] + SIZE, queue[k] - 1]: # the edge of the map never fits, so no row runs into the next
+				if area[near] == -2:
+					area[near] = label
+					queue.append(near)
+			k += 1
+		sizes[label] = queue.size()
+	live.wide[width] = {"grid": grid, "area": area, "size": sizes}
+	return live.wide[width]
+
+
+## Path on the ground for the centre of a body `width` tiles wide, from `from` to `to`, without the first tile. Empty if it can't get there.
+func find_wide_path(from: Vector3i, to: Vector3i, width: int) -> Array:
+	var grid: AStarGrid2D = wide(width).grid # its path-finder
+	if from.z or to.z or not inside(from) or not inside(to) or grid.is_point_solid(Vector2i(from.x, from.y)):
 		return []
-	return Array(live.big.get_id_path(from, to))
+	return Array(grid.get_id_path(Vector2i(from.x, from.y), Vector2i(to.x, to.y))).slice(1).map(func(c: Vector2i) -> Vector3i: return Vector3i(c.x, c.y, 0))
 
 
 ## First index of the room containing grid position `i`, or -1 outdoors.
@@ -449,6 +483,7 @@ func take_redraw() -> Dictionary:
 
 ## Records that walls, doors or floors changed, so rooms are worked out again this tick.
 func rooms_changed() -> void:
+	live.wide = {}
 	live.stale_rooms = true
 
 

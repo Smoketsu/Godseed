@@ -757,6 +757,36 @@
    },
    "rest": 0.0,
    "pose": "afraid"
+  },
+  "barge": {
+   "name": "Pushes through what is in its way",
+   "tags": [
+    "barge",
+    "thing",
+    "self",
+    "none"
+   ],
+   "thought": "I don't fit",
+   "label": "Pushing through",
+   "deed": "pushed through {what} to get where it wanted",
+   "fit": {
+    "bold": 0.3,
+    "gentle": -0.2
+   },
+   "rest": 0.0,
+   "pose": "angry",
+   "feel": -8,
+   "react": [
+    "It just walked through it.",
+    "We built that. With our hands.",
+    "It doesn't know how big it is."
+   ],
+   "mood": [
+    "{god} broke what we built",
+    -4
+   ],
+   "naughty": true,
+   "stop": "to stop breaking what we build"
   }
  }
 }

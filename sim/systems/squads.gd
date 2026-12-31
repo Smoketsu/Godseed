@@ -138,7 +138,7 @@ static func clear_line(sim: Sim, a: Vector3i, b: Vector3i) -> bool:
 
 ## `p` goes after `q` and strikes whenever they can. Returns DONE when that killed a creature, FAILED when there is no way there.
 static func chase(sim: Sim, p: Person, q: Person) -> int:
-	if WorldMap.distance(p.cell, q.cell) <= weapon(p).reach and clear_line(sim, p.cell, q.cell):
+	if WorldMap.distance(p.cell, q.cell) <= weapon(p).reach + Giant.girth(sim, p, q) and clear_line(sim, p.cell, q.cell):
 		p.path = []
 		p.move = 0.0
 		p.foe = q.id
@@ -189,7 +189,7 @@ static func first(sim: Sim, p: Person, _brain: Brain) -> Dictionary:
 		return Brain.task("fight", "Attacking " + foe.name.to_lower(), [["fight", foe.id]])
 	if p.post == Vector3i.MIN:
 		p.post = Vector3i.MAX
-	if p.post != Vector3i.MAX and p.cell != p.post and sim.map.can_reach(p.cell, p.post):
+	if p.post != Vector3i.MAX and p.cell != p.post and sim.can_get(p, p.post):
 		return Brain.task("drafted", "Taking position", [["go", p.post]])
 	if c:
 		return Brain.task("fight", "Fighting", [["fight", c.id]])
@@ -206,13 +206,13 @@ static func _react(sim: Sim, p: Person, c: Creature) -> Dictionary:
 
 ## Where `p` runs from enemy `c`: indoors if there is a room near, else directly away.
 static func refuge(sim: Sim, p: Person, c: Creature) -> Vector3i:
-	var inside := sim.map.nearest_where(p.cell, 18, func(t: Vector3i) -> bool: return sim.map.room_of(WorldMap.index(t)) >= 0 and sim.map.building_at[WorldMap.index(t)] == 0 and sim.map.can_reach(p.cell, t)) if sim.map.room_of(WorldMap.index(p.cell)) < 0 else Vector3i.MAX # a tile in a room
+	var inside := sim.map.nearest_where(p.cell, 18, func(t: Vector3i) -> bool: return sim.map.room_of(WorldMap.index(t)) >= 0 and sim.map.building_at[WorldMap.index(t)] == 0 and sim.can_get(p, t)) if sim.map.room_of(WorldMap.index(p.cell)) < 0 else Vector3i.MAX # a tile in a room
 	if inside != Vector3i.MAX and WorldMap.distance(c.cell, inside) > WorldMap.distance(p.cell, inside) * 0.6:
 		return inside
 	var best := p.cell # farthest tile so far
 	for k in 8:
 		var t := p.cell + Vector3i((Vector2.from_angle(k * TAU / 8.0) * 9.0).round().x, (Vector2.from_angle(k * TAU / 8.0) * 9.0).round().y, 0) # a tile in one direction
-		if sim.map.can_reach(p.cell, t) and WorldMap.distance(t, c.cell) > WorldMap.distance(best, c.cell):
+		if sim.can_get(p, t) and WorldMap.distance(t, c.cell) > WorldMap.distance(best, c.cell):
 			best = t
 	return best
 
@@ -425,7 +425,7 @@ static func command(sim: Sim, order: Dictionary) -> bool:
 		p.foe = foe.id if foe else 0
 		p.post = Vector3i.MIN if foe else Vector3i.MAX
 		if c != Vector3i.MAX and foe == null:
-			p.post = sim.map.nearest_where(c, 6, func(t: Vector3i) -> bool: return sim.map.can_reach(p.cell, t) and t not in taken)
+			p.post = sim.map.nearest_where(c, 6, func(t: Vector3i) -> bool: return sim.can_get(p, t) and t not in taken)
 			taken.append(p.post)
 	return true
 

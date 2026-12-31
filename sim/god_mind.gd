@@ -109,14 +109,14 @@ static func update(sim: Sim) -> void:
 ## Slower changes: warmth, safety, company, copying and giving up a task for something urgent.
 static func _update_slowly(sim: Sim, g: God) -> void:
 	var days := Sim.SLOW / sim.day_ticks() # share of a day since the last update
-	var felt := sim.temp_at(g.cell) + FUR # air temperature, helped by fur
+	var felt := sim.temp_at(g.cell) + FUR * (1 + Growing.size(sim)) # air temperature, helped by fur, and by its size
 	g.warmth = clampf(g.warmth + clampf((felt - sim.tune.comfort_temp) * sim.tune.warmth_rate, -5.0, 5.0) * days, 0.0, 1.0)
 	g.safety = minf(g.safety, 0.25) if sim.storm else minf(1.0, g.safety + sim.tune.god_calm_per_day * days)
 	if sim.living().any(func(p: Person) -> bool: return p.cell.z == g.cell.z and WorldMap.distance(p.cell, g.cell) < 4.0):
 		g.company = minf(1.0, g.company + 0.012)
 	if not g.sorry.is_empty() and sim.tick >= g.sorry.until:
 		g.sorry = {}
-	if not sim.map.can_reach(g.cell, sim.doorstep()): # shut in by a wall: it squeezes out, since it can't take one down
+	if Growing.size(sim) == 0 and not sim.can_get(g, sim.doorstep()): # shut in by a wall: it squeezes out, since it can't take one down yet
 		var gap := sim.map.nearest_where(g.cell, 12, func(c: Vector3i) -> bool: return sim.map.can_reach(sim.doorstep(), c)) # closest tile on the right side
 		if gap != Vector3i.MAX:
 			sim._god_doer.stop(sim, g)
@@ -129,7 +129,7 @@ static func _update_slowly(sim: Sim, g: God) -> void:
 	elif sim.tick % (Sim.SLOW * 15) == 0:
 		_copy_work(sim, g, keeper)
 	var act: String = g.doing.get("act", "") # what it is doing
-	if not g.task.is_empty() and not g.task.ordered and act not in ["cower", "flee", "fight", "guard"] and (g.safety < 0.3 or (g.hunger < STARVING and act not in ["eat_store", "snatch"] and sim._brain.food_for(sim, g))):
+	if not g.task.is_empty() and not g.task.ordered and act not in ["cower", "flee", "fight", "guard"] and (g.safety < 0.3 or (g.hunger < STARVING and act not in ["eat_store", "snatch", "barge"] and sim._brain.food_for(sim, g))):
 		sim._god_doer.stop(sim, g)
 		g.think_at = sim.tick
 
@@ -202,7 +202,7 @@ static func think(sim: Sim, g: God) -> void:
 	var best := {} # best chance so far
 	var best_score := LEAST # its score
 	for act in Data.god.acts:
-		if sim.tick < g.act_at.get(act, 0) or (g.hunger < STARVING and act not in ["eat_store", "snatch", "cower", "flee"]):
+		if sim.tick < g.act_at.get(act, 0) or (g.hunger < STARVING and act not in ["eat_store", "snatch", "barge", "cower", "flee"]):
 			continue
 		var option: Dictionary = mind.call("_try_" + act, sim, g) if act not in ["fetch", "come"] else {} # a chance to do it
 		if option.is_empty():
@@ -211,7 +211,7 @@ static func think(sim: Sim, g: God) -> void:
 		option.key = situation(act, option.get("object", ""))
 		var parts := weigh(g, option) # what speaks for it
 		var score: float = parts.need + parts.habit + parts.temper + stream.randf() * CHANCE # how much it wants to
-		if g.hunger < STARVING and act not in ["cower", "flee"]:
+		if g.hunger < STARVING and act not in ["barge", "cower", "flee"]:
 			score = 2.0 + parts.habit # what it learned only decides where the food comes from
 		if score > best_score:
 			best = option
@@ -490,9 +490,14 @@ static func _judge(sim: Sim, g: God, feedback: int) -> void:
 	g.sorry = {}
 
 
+## Food the hand could give it, or null. Walls don't stop the hand, so a big god can be fed from a store it can't get into.
+static func hand_food(sim: Sim, g: God) -> Item:
+	return sim._brain.food_for(sim, g) if Growing.size(sim) == 0 else Giant.nearest_food(sim)
+
+
 ## The hand gives it a meal, or whatever food there is.
 static func _feed(sim: Sim, g: God) -> void:
-	var food := sim._brain.food_for(sim, g) # what to give it
+	var food := hand_food(sim, g) # what to give it
 	if food == null or g.hunger > 0.9:
 		return
 	var each: float = Data.items[food.kind].food / Growing.appetite(sim) # hunger restored by one piece
@@ -527,18 +532,18 @@ static func _order_at(sim: Sim, g: God, c: Vector3i) -> Dictionary:
 		if p.cell == c:
 			return {"act": "comfort", "who": p, "object": "p%d" % p.id, "steps": [["meet", p.id], ["nuzzle", p.id], ["deed"]]}
 	var item: Item = sim.items.get(sim.map.item_at[i]) # stack there
-	if item and item.count > item.reserved and sim.map.can_reach(g.cell, c):
+	if item and item.count > item.reserved and sim.can_get(g, c):
 		if Data.items[item.kind].food > 0:
 			return _eat(sim, g, item)
 		var plan := sim._brain._store(sim, g, item) # carry it to the store
 		if not plan.is_empty():
 			return {"act": "haul", "steps": plan.steps + [["deed"]], "keys": plan.held, "promised": plan.promised}
 	var b: Building = sim.buildings.get(sim.map.building_at[i]) # building there
-	if b and b.built and b.kind == "bed" and sim.map.can_reach(g.cell, c):
+	if b and b.built and b.kind == "bed" and Growing.size(sim) == 0 and sim.can_get(g, c):
 		return {"act": "sleep_bed", "who": sim.being(b.owner), "steps": [["go", c], ["deed"], ["doze"]]}
 	if b and b.lit:
 		return {"act": "warm", "steps": [["near", c], ["stay", 8]]}
-	var spot := sim.map.nearest_where(c, 4, func(t: Vector3i) -> bool: return sim.map.can_reach(g.cell, t)) # closest tile it can stand on
+	var spot := sim.map.nearest_where(c, 4, func(t: Vector3i) -> bool: return sim.can_get(g, t)) # closest tile it can stand on
 	return {} if spot == Vector3i.MAX else {"act": "come", "steps": [["go", spot], ["deed"], ["stay", 8]]}
 
 
@@ -558,7 +563,7 @@ static func lost(sim: Sim, p: Person) -> void:
 ## A tile for `g` beside person `p`, or near the egg's shell if there is nobody.
 static func _near(sim: Sim, p: Person, g: God) -> Vector3i:
 	var c := p.cell if p and p.here() else sim.doorstep() # where to go
-	var spot := sim.map.nearest_where(c, 5, func(t: Vector3i) -> bool: return t != c and sim.map.can_reach(g.cell, t)) # a free tile there
+	var spot := sim.map.nearest_where(c, 5, func(t: Vector3i) -> bool: return t != c and sim.can_get(g, t)) # a free tile there
 	return g.cell if spot == Vector3i.MAX else spot
 
 
@@ -567,7 +572,7 @@ static func _nearest(sim: Sim, g: God, reach: float, test: Callable) -> Person:
 	var best: Person = null # nearest so far
 	for p in sim.living():
 		var d := WorldMap.distance(p.cell, g.cell) # how far they are
-		if d < reach and (best == null or d < WorldMap.distance(best.cell, g.cell)) and test.call(p) and sim.map.can_reach(g.cell, p.cell):
+		if d < reach and (best == null or d < WorldMap.distance(best.cell, g.cell)) and test.call(p) and sim.can_get(g, p.cell):
 			best = p
 	return best
 
@@ -613,7 +618,7 @@ static func _try_bury(sim: Sim, g: God) -> Dictionary:
 		return {}
 	var food := sim._brain._nearest_item(sim, g, func(kind: String) -> bool: return Data.items[kind].has("cook"), 4) # what to bury
 	var map := sim.map # shorthand
-	var spot := Vector3i.MAX if food == null else map.nearest_where(sim.egg.cell + Vector3i(4, -3, 0), 10, func(c: Vector3i) -> bool: return map.can_reach(g.cell, c) and map.zone[WorldMap.index(c)] == 0 and map.item_at[WorldMap.index(c)] == 0 and map.building_at[WorldMap.index(c)] == 0) # where
+	var spot := Vector3i.MAX if food == null else map.nearest_where(sim.egg.cell + Vector3i(4, -3, 0), 10, func(c: Vector3i) -> bool: return sim.can_get(g, c) and map.zone[WorldMap.index(c)] == 0 and map.item_at[WorldMap.index(c)] == 0 and map.building_at[WorldMap.index(c)] == 0) # where
 	return {} if spot == Vector3i.MAX else {"urge": 0.2, "steps": [["go", food.cell], ["take", food.id, 4], ["go", spot], ["bury"], ["deed"]], "promised": [[food.id, 4]]}
 
 
@@ -626,6 +631,11 @@ static func _try_haul(sim: Sim, g: God) -> Dictionary:
 		return {}
 	var plan := sim._brain._store(sim, g, log) # the way to the store
 	return {} if plan.is_empty() else {"urge": 0.15 + 0.2 * (1.0 - g.play), "steps": plan.steps + [["deed"]], "keys": plan.held, "promised": plan.promised}
+
+
+## Too big to get to something it badly wants, and it has whined for long enough.
+static func _try_barge(sim: Sim, g: God) -> Dictionary:
+	return Giant.barge(sim, g)
 
 
 ## Bored, and somebody near is at work.
@@ -653,7 +663,7 @@ static func _try_comfort(sim: Sim, g: God) -> Dictionary:
 ## Lonely, and its caretaker is awake.
 static func _try_follow(sim: Sim, g: God) -> Dictionary:
 	var p := sim.being(g.caretaker) # who to follow
-	return {} if p == null or not _awake(p) or not sim.map.can_reach(g.cell, p.cell) else {"urge": 0.3 + (1.0 - g.company) * 0.6, "who": p, "steps": [["trot", p.id, 8]]}
+	return {} if p == null or not _awake(p) or not sim.can_get(g, p.cell) else {"urge": 0.3 + (1.0 - g.company) * 0.6, "who": p, "steps": [["trot", p.id, 8]]}
 
 
 ## Cold, and a fire burns.
@@ -679,7 +689,7 @@ static func _try_sleep_near(sim: Sim, g: God) -> Dictionary:
 		return {}
 	for b in sim.buildings.values():
 		if b.kind == "bed" and b.built and b.owner == g.caretaker:
-			var spot := sim.map.nearest_where(b.cell, 2, func(t: Vector3i) -> bool: return t != b.cell and sim.map.can_reach(g.cell, t) and sim.map.building_at[WorldMap.index(t)] == 0) # floor beside it
+			var spot := sim.map.nearest_where(b.cell, 2, func(t: Vector3i) -> bool: return t != b.cell and sim.can_get(g, t) and sim.map.building_at[WorldMap.index(t)] == 0) # floor beside it
 			if spot != Vector3i.MAX:
 				return {"urge": urge + 0.05, "who": sim.being(b.owner), "steps": [["go", spot], ["doze"], ["deed"]]}
 	return {}
@@ -688,10 +698,10 @@ static func _try_sleep_near(sim: Sim, g: God) -> Dictionary:
 ## Sleepy, and somebody's bed is empty.
 static func _try_sleep_bed(sim: Sim, g: God) -> Dictionary:
 	var urge := _sleepy(sim, g) # how much it wants to sleep
-	if urge == 0.0:
+	if urge == 0.0 or Growing.size(sim) > 0:
 		return {}
 	for b in sim.buildings.values():
-		if b.kind == "bed" and b.built and b.owner and not b.removing and Traits.sleeper(sim, g, b) == null and sim.map.can_reach(g.cell, b.cell):
+		if b.kind == "bed" and b.built and b.owner and not b.removing and Traits.sleeper(sim, g, b) == null and sim.can_get(g, b.cell):
 			return {"urge": urge + 0.05, "who": sim.being(b.owner), "steps": [["go", b.cell], ["deed"], ["doze"]]}
 	return {}
 
@@ -699,7 +709,7 @@ static func _try_sleep_bed(sim: Sim, g: God) -> Dictionary:
 ## People are singing or telling a story.
 static func _try_sing(sim: Sim, g: God) -> Dictionary:
 	var p := sim.being(sim.singers[0]) if not sim.singers.is_empty() else null # someone singing
-	return {} if p == null or not p.here() or not sim.map.can_reach(g.cell, p.cell) else {"urge": 0.4, "steps": [["go", _near(sim, p, g)], ["howl", 5], ["deed"]]}
+	return {} if p == null or not p.here() or not sim.can_get(g, p.cell) else {"urge": 0.4, "steps": [["go", _near(sim, p, g)], ["howl", 5], ["deed"]]}
 
 
 ## Lonely at night, with its caretaker asleep.
@@ -713,7 +723,7 @@ static func _try_roam(sim: Sim, g: God) -> Dictionary:
 	if sim.is_night() or sim.is_evening() or sim.storm or g.hunger < 0.5 or g.rest < 0.4 or g.warmth < 0.5:
 		return {}
 	var aim := sim.egg.cell + Vector3i(sim.rng("god").randi_range(-30, 30), sim.rng("god").randi_range(-30, 30), 0) # where it would go
-	return {} if not sim.map.can_reach(g.cell, aim) or WorldMap.distance(aim, g.cell) < 14.0 else {"urge": 0.15 + 0.25 * (1.0 - g.play), "steps": [["go", aim], ["sniff", 6], ["go", sim.doorstep()], ["bring"]]}
+	return {} if not sim.can_get(g, aim) or WorldMap.distance(aim, g.cell) < 14.0 else {"urge": 0.15 + 0.25 * (1.0 - g.play), "steps": [["go", aim], ["sniff", 6], ["go", sim.doorstep()], ["bring"]]}
 
 
 ## Somebody its caretaker can't stand is near.
@@ -731,7 +741,7 @@ static func _try_invite(sim: Sim, g: God) -> Dictionary:
 ## Someone it loved has a grave.
 static func _try_grave(sim: Sim, g: God) -> Dictionary:
 	for b in sim.buildings.values():
-		if b.kind == "grave" and g.mourns.has(b.owner) and sim.map.spot_beside(g.cell, b.cell, true) != Vector3i.MAX:
+		if b.kind == "grave" and g.mourns.has(b.owner) and sim.spot_by(g, b.cell, true) != Vector3i.MAX:
 			return {"urge": 0.6 if sim.tick < g.mourns[b.owner] else 0.3, "who": sim.being(b.owner), "object": "p%d" % b.owner, "steps": [["near", b.cell], ["stay", 12], ["deed"]]}
 	return {}
 
@@ -744,7 +754,7 @@ static func _try_cower(sim: Sim, g: God) -> Dictionary:
 ## An enemy is near, and it is well enough to fight.
 static func _try_fight(sim: Sim, g: God) -> Dictionary:
 	var c := Squads.threat(sim, g.cell, Squads.NOTICE * 1.5) if g.condition > Squads.SHAKEN else null # who
-	return {} if c == null or not sim.map.can_reach(g.cell, c.cell) else {"urge": 0.8, "steps": [["fight", c.id], ["deed", Data.creatures[c.kind].one]]}
+	return {} if c == null or not sim.can_get(g, c.cell) else {"urge": 0.8, "steps": [["fight", c.id], ["deed", Data.creatures[c.kind].one]]}
 
 
 ## An enemy is near someone it is fond of.
@@ -769,12 +779,12 @@ static func _try_slink(sim: Sim, g: God) -> Dictionary:
 	if g.sorry.is_empty() or (g.trust > LOW and g.style() > -0.4):
 		return {}
 	var aim := sim.egg.cell + Vector3i(sim.rng("god").randi_range(-12, 12), sim.rng("god").randi_range(-12, 12), 0) # where to hide
-	return {"urge": 0.7, "steps": [["go", aim if sim.map.can_reach(g.cell, aim) else g.cell], ["confess", "slink"], ["stay", 10]]}
+	return {"urge": 0.7, "steps": [["go", aim if sim.can_get(g, aim) else g.cell], ["confess", "slink"], ["stay", 10]]}
 
 
 ## A stick lies where the player threw it.
 static func _try_fetch(sim: Sim, g: God) -> Dictionary:
-	if not sim.map.can_reach(g.cell, g.stick):
+	if not sim.can_get(g, g.stick):
 		g.stick = Vector3i.MAX
 		return {}
 	return {"act": "fetch", "key": situation("fetch"), "urge": 0.5, "steps": [["go", g.stick], ["grab"], ["go", g.cell], ["deed"]]}
@@ -782,7 +792,7 @@ static func _try_fetch(sim: Sim, g: God) -> Dictionary:
 
 ## True if the hatchling can get to tile `c`, or close to it.
 static func can_go(sim: Sim, c: Vector3i) -> bool:
-	return sim.map.nearest_where(c, 4, func(t: Vector3i) -> bool: return sim.map.can_reach(sim.god.cell, t)) != Vector3i.MAX
+	return sim.map.nearest_where(c, 4, func(t: Vector3i) -> bool: return sim.can_get(sim.god, t)) != Vector3i.MAX
 
 
 ## Situation `key` in words, such as "Gets people to play with it (Tov)".

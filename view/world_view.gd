@@ -15,8 +15,6 @@ signal changed
 const ZOOMS: Array[float] = [1.0, 1.5, 2.0, 3.0, 4.0]
 ## Camera speed at zoom 1. Unit: screen pixels per second.
 const PAN := 700.0
-## Speed of the house-sized stand-in. Unit: tiles per second.
-const BIG_SPEED := 4.0
 
 ## Game being shown. Unit: none. Range: one, or null before the first game. Changed by: show_game().
 var sim: Sim
@@ -34,8 +32,6 @@ var shown: Dictionary = {}
 var facing: Dictionary = {}
 ## Speed of the game, so people glide at the right pace. Unit: multiplier. Range: 0 to 6. Changed by: Main.
 var speed: float = 1.0
-## House-sized stand-in: "at" (pixels, its centre) and "path" (tiles left). Empty when hidden. It is a test of scale and isn't part of the game. Unit: see each field. Range: one or none. Changed by: the stand-in tool.
-var big: Dictionary = {}
 ## Tile where a drag began. Unit: tiles. Range: inside the map, or Vector3i.MAX when not dragging. Changed by: the mouse.
 var drag_from: Vector3i = Vector3i.MAX
 
@@ -92,7 +88,6 @@ func show_game(game: Sim) -> void:
 	sim = game
 	shown = {}
 	facing = {}
-	big = {}
 	_hand = {}
 	selected = 0
 	following = false
@@ -179,7 +174,6 @@ func _process(delta: float) -> void:
 				@warning_ignore("integer_division")
 				_chunks[near.z][near.y / Chunk.WIDTH * 6 + near.x / Chunk.WIDTH].queue_redraw()
 	_glide_people(delta)
-	_move_big(delta)
 	_update_light()
 	_actors.queue_redraw()
 
@@ -224,16 +218,6 @@ func _glide_people(delta: float) -> void:
 		shown[p.id] = now
 
 
-## Walks the house-sized stand-in along its path. `delta` is seconds since the last frame.
-func _move_big(delta: float) -> void:
-	if big.is_empty() or big.path.is_empty():
-		return
-	var goal := tile_middle(Vector3i(big.path[0].x, big.path[0].y, 0)) # next tile
-	big.at = big.at.move_toward(goal, BIG_SPEED * Art.TILE * delta)
-	if big.at == goal:
-		big.path.pop_front()
-
-
 ## Sets the world's colour and places the lights.
 func _update_light() -> void:
 	var sun := clampf(sin((sim.day_time - 0.25) * PI / 0.6) * 2.2, 0.0, 1.0) if sim.day_time > 0.25 and sim.day_time < 0.85 else 0.0 # 0 at night, 1 by day
@@ -274,7 +258,7 @@ func _place_light(light: PointLight2D, at: Vector2, colour: Color, strength: flo
 	light.texture_scale = size
 
 
-## Draws the egg, people and the stand-in, farthest first.
+## Draws the egg and people, farthest first.
 func _draw_actors() -> void:
 	if sim == null:
 		return
@@ -284,8 +268,6 @@ func _draw_actors() -> void:
 			order.append([shown[p.id].y, p])
 	if layer == 0:
 		order.append([tile_middle(sim.egg.cell).y + 12.0, sim.egg])
-		if not big.is_empty():
-			order.append([big.at.y + 30.0, big])
 	order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for pair in order:
 		if pair[1] is God:
@@ -296,8 +278,6 @@ func _draw_actors() -> void:
 			_draw_person(pair[1])
 		elif pair[1] is Egg:
 			_draw_egg()
-		else:
-			_draw_big()
 	_draw_play()
 	for p in sim.beings() + sim.creatures.values(): # arrows in the air
 		if p.strike_at > sim.tick + 12 and Squads.weapon(p).reach > 4.0 and shown.has(p.id) and shown.has(p.foe) and p.cell.z == layer:
@@ -323,7 +303,7 @@ func _draw_creature(c: Creature) -> void:
 ## Draws the hatchling, its pose showing how it feels, with whatever it carries.
 func _draw_god() -> void:
 	var g := sim.god # shorthand
-	var at: Vector2 = shown[g.id] + Vector2(0, 7) # where its feet are
+	var at: Vector2 = shown[g.id] + Vector2(0, 7 + Giant.half(sim) * Art.TILE * 0.7) # where its feet are, at the near side of its body
 	var pose := GodMind.pose(sim) # how it feels
 	var left: bool = facing.get(g.id, 2) == 3 # which way it looks
 	var size := Growing.scale(sim) # how large it is drawn
@@ -411,16 +391,6 @@ func _draw_wounds(p: Person, at: Vector2) -> void:
 		_actors.draw_rect(Rect2(at + spot, Vector2(4, 2)), Color("a8322d") if w.care == 0.0 else Art.BONE)
 
 
-## Draws the house-sized stand-in: a plain resting shape five tiles wide.
-func _draw_big() -> void:
-	var at: Vector2 = big.at # its centre
-	_actors.draw_rect(Rect2(at - Vector2(40, 40), Vector2(80, 80)), Color(Art.GOLD, 0.12))
-	for part in [[Vector2(0, 8), Vector2(34, 28)], [Vector2(0, -20), Vector2(20, 17)], [Vector2(-14, -34), Vector2(6, 9)], [Vector2(14, -34), Vector2(6, 9)]]:
-		_actors.draw_set_transform(at + part[0], 0.0, part[1])
-		_actors.draw_circle(Vector2.ZERO, 1.0, Color(0.72, 0.66, 0.58, 0.8))
-	_actors.draw_set_transform(Vector2.ZERO)
-
-
 ## Handles clicks, drags and zoom from `event` that no menu took.
 func _unhandled_input(event: InputEvent) -> void:
 	if sim == null:
@@ -447,8 +417,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed:
 			if tool.is_empty():
 				_pick()
-			elif tool.do == "big":
-				_send_big()
 			else:
 				drag_from = mouse_tile()
 		elif drag_from != Vector3i.MAX:
@@ -470,9 +438,10 @@ func _pick() -> void:
 	var best := 0 # nearest person's ID
 	var best_distance := 12.0 # pixels away
 	for p in sim.beings() + sim.creatures.values():
-		if p.cell.z == layer and shown.has(p.id) and shown[p.id].distance_to(mouse) < best_distance:
+		var away: float = shown[p.id].distance_to(mouse) / (Growing.scale(sim) if p is God else 1.0) if shown.has(p.id) else INF # how far, for how large it is drawn
+		if p.cell.z == layer and away < best_distance:
 			best = p.id
-			best_distance = shown[p.id].distance_to(mouse)
+			best_distance = away
 	selected = best
 	following = false
 	var c := mouse_tile() # tile clicked
@@ -482,22 +451,6 @@ func _pick() -> void:
 		picked.emit({"egg": true})
 	elif WorldMap.inside(c):
 		picked.emit({"tile": c})
-
-
-## Places the house-sized stand-in at the mouse, or sends it there if it is already out.
-func _send_big() -> void:
-	var c := mouse_tile() # tile clicked
-	var goal := Vector2i(c.x, c.y) # the same without its layer
-	if sim.map.find_big_path(goal, goal).is_empty():
-		told.emit("It doesn't fit there. It needs five clear tiles each way.")
-	elif big.is_empty():
-		big = {"at": tile_middle(c), "path": []}
-	else:
-		var path := sim.map.find_big_path(Vector2i(big.at / Art.TILE), goal) # its way there
-		if path.is_empty():
-			told.emit("There is no way through that is five tiles wide.")
-		else:
-			big.path = path
 
 
 ## Tiles the current drag covers, from where it began to the mouse.

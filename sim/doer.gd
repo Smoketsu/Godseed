@@ -78,7 +78,12 @@ func _work(sim: Sim, p: Person, seconds: float) -> bool:
 ## Walks `p` to the tile in `step`; "near" stops beside it when it can't be stood on.
 func _walk(sim: Sim, p: Person, step: Array) -> int:
 	var goal: Vector3i = step[1] # where to go
-	if step[0] == "near":
+	var big := Giant.big(sim, p) # whether it is a god too wide for doors
+	if big:
+		goal = Giant.spot(sim, goal) if p.path.is_empty() else p.path.back()
+		if goal == Vector3i.MAX:
+			return FAILED
+	elif step[0] == "near":
 		if p.path.is_empty():
 			goal = sim.map.spot_beside(p.cell, goal, true)
 			if goal == Vector3i.MAX:
@@ -90,7 +95,7 @@ func _walk(sim: Sim, p: Person, step: Array) -> int:
 		p.move = 0.0
 		return DONE
 	if p.path.is_empty() or p.path.back() != goal:
-		p.path = sim.map.find_path(p.cell, goal)
+		p.path = sim.map.find_wide_path(p.cell, goal, Giant.WIDTHS[Growing.size(sim)]) if big else sim.map.find_path(p.cell, goal)
 		if p.path.is_empty():
 			return FAILED
 	p.move += sim.tune.walk_speed * Body.walk_pace(p) * _speed(p) * TICK * (LOADED if step.size() > 2 else 1.0)
@@ -99,7 +104,7 @@ func _walk(sim: Sim, p: Person, step: Array) -> int:
 		var length := minf(1.42, WorldMap.distance(p.cell, next)) if next.z == p.cell.z else 1.0 # how far it is
 		if p.move < length:
 			break
-		if not sim.map.can_stand(next) or (p is Creature and sim.map.sealed[WorldMap.index(next)] and (Data.creatures[p.kind].has("beast") or not p.more.has("leaving"))): # beasts don't open doors, and raiders have to break them
+		if not sim.map.can_stand(next) or (big and Giant.area(sim, next) < 0) or (p is Creature and sim.map.sealed[WorldMap.index(next)] and (Data.creatures[p.kind].has("beast") or not p.more.has("leaving"))): # beasts don't open doors, and raiders have to break them
 			p.path = []
 			p.move = 0.0
 			return RUNNING
@@ -121,11 +126,11 @@ func _speed(p: Person) -> float:
 	return Data.creatures[p.kind].speed if p is Creature else 1.0
 
 
-## Step ["take", item ID, pieces]: picks up from a stack underfoot.
+## Step ["take", item ID, pieces]: picks up from a stack underfoot, or within reach of a big god.
 func _do_take(sim: Sim, p: Person, step: Array) -> int:
 	_release_items(sim, p)
 	var item: Item = sim.items.get(step[1]) # the stack
-	if item == null or item.cell != p.cell or item.count - item.reserved <= 0:
+	if item == null or not Giant.at(sim, p, item.cell) or item.count - item.reserved <= 0:
 		return FAILED
 	var amount := mini(step[2], item.count - item.reserved) # pieces taken
 	p.carry_kind = item.kind
@@ -411,7 +416,7 @@ func _do_pray(sim: Sim, p: Person, step: Array) -> int:
 ## Step ["feed_god"]: puts down food for the hatchling.
 func _do_feed_god(sim: Sim, p: Person, _step: Array) -> int:
 	var g := sim.god # shorthand
-	if p.carry_count <= 0 or g.cell.z != p.cell.z or WorldMap.distance(g.cell, p.cell) > 2.5:
+	if p.carry_count <= 0 or g.cell.z != p.cell.z or WorldMap.distance(g.cell, p.cell) > 2.5 + Giant.half(sim):
 		return FAILED
 	g.hunger = minf(1.0, g.hunger + Data.items[p.carry_kind].food * p.carry_count / Growing.appetite(sim))
 	g.opinion[p.id] = mini(100, g.opinion.get(p.id, 0) + 4)
@@ -432,7 +437,7 @@ func _do_meet(sim: Sim, p: Person, step: Array) -> int:
 	p.task.work += TICK
 	if not q.here() or p.task.work > 20.0:
 		return FAILED
-	if q.cell.z == p.cell.z and WorldMap.distance(p.cell, q.cell) < 1.6:
+	if q.cell.z == p.cell.z and WorldMap.distance(p.cell, q.cell) < 1.6 + Giant.girth(sim, p, q):
 		p.path = []
 		p.move = 0.0
 		return DONE

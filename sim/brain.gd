@@ -66,7 +66,7 @@ func think(sim: Sim, p: Person) -> void:
 
 ## Task: take down the nearest wall, for someone shut in by building work with no door. Empty if they can walk to the egg.
 func _break_out(sim: Sim, p: Person) -> Dictionary:
-	if sim.map.can_reach(p.cell, sim.doorstep()):
+	if sim.can_get(p, sim.doorstep()):
 		return {}
 	var wall := _nearest_building(sim, p, func(b: Building) -> bool: return b.kind in ["wall", "stone_wall"] and not sim.held.has("b%d" % b.id)) # way out
 	if wall == null:
@@ -107,7 +107,7 @@ func _nearest_item(sim: Sim, p: Person, wanted: Callable, least: int = 1) -> Ite
 		if item.count - item.reserved < least or item.keeper or not wanted.call(item.kind):
 			continue
 		var d := WorldMap.distance(p.cell, item.cell) # how far it is
-		if d < best_distance and sim.map.can_reach(p.cell, item.cell):
+		if d < best_distance and sim.can_get(p, item.cell):
 			best = item
 			best_distance = d
 	return best
@@ -123,7 +123,7 @@ func _nearest_cell(sim: Sim, p: Person, cells: Dictionary, beside: bool, test: C
 		var d := WorldMap.distance(p.cell, c) # how far it is
 		if d > best_distance or (d == best_distance and i > best) or sim.held.has("c%d" % i) or not test.call(i): # ties go to the lower index, as lists change order when a save is loaded
 			continue
-		if sim.map.can_reach(p.cell, c) if not beside else sim.map.spot_beside(p.cell, c, true) != Vector3i.MAX:
+		if sim.can_get(p, c) if not beside else sim.spot_by(p, c, true) != Vector3i.MAX:
 			best = i
 			best_distance = d
 	return best
@@ -135,7 +135,7 @@ func food_for(sim: Sim, p: Person) -> Item:
 	var found := meal if meal else _nearest_item(sim, p, func(kind: String) -> bool: return Data.items[kind].food > 0) # anything else to eat
 	if found == null:
 		for item in sim.items.values():
-			if item.keeper == p.id and item.count > item.reserved and sim.map.can_reach(p.cell, item.cell):
+			if item.keeper == p.id and item.count > item.reserved and sim.can_get(p, item.cell):
 				return item # what they hid
 	return found
 
@@ -163,7 +163,7 @@ func _nearest_building(sim: Sim, p: Person, test: Callable) -> Building:
 		if not b.built or not test.call(b):
 			continue
 		var d := WorldMap.distance(p.cell, b.cell) # how far it is
-		if d < best_distance and sim.map.spot_beside(p.cell, b.cell, true) != Vector3i.MAX:
+		if d < best_distance and sim.spot_by(p, b.cell, true) != Vector3i.MAX:
 			best = b
 			best_distance = d
 	return best
@@ -180,7 +180,7 @@ func _warm(sim: Sim, p: Person) -> Dictionary:
 	var here := sim.temp_at(p.cell) # how cold it is where they stand
 	var best := -1 # warmest room's first tile
 	for room in sim.map.all_rooms():
-		if sim.map.room_temp.get(room, -99.0) > here + 1.0 and sim.map.can_reach(p.cell, WorldMap.cell_of(room)):
+		if sim.map.room_temp.get(room, -99.0) > here + 1.0 and sim.can_get(p, WorldMap.cell_of(room)):
 			best = room
 			here = sim.map.room_temp[room]
 	return {} if best < 0 else task("warm", "Sheltering", [["go", WorldMap.cell_of(best)], ["warm"]])
@@ -193,7 +193,7 @@ func _sleep(sim: Sim, p: Person) -> Dictionary:
 	for b in sim.buildings.values():
 		if anywhere and b.owner == p.id and b.kind == "bed":
 			b.owner = 0
-		if b.built and b.kind == "bed" and not b.removing and sim.map.can_reach(p.cell, b.cell):
+		if b.built and b.kind == "bed" and not b.removing and sim.can_get(p, b.cell):
 			var other := Traits.sleeper(sim, p, b) # someone already in it
 			if other:
 				if b.owner == p.id:
@@ -234,7 +234,7 @@ func _best_fire(sim: Sim, p: Person) -> Building:
 	var best: Building = null # best fire so far
 	var best_score := -INF # comfort first, then nearness
 	for fire in sim.fires():
-		var spot := sim.map.spot_beside(p.cell, fire.cell, true) # where to stand
+		var spot := sim.spot_by(p, fire.cell, true) # where to stand
 		if spot == Vector3i.MAX:
 			continue
 		var score := minf(sim.temp_at(spot), sim.tune.comfort_temp + 5.0) * 10.0 - WorldMap.distance(p.cell, fire.cell) # ten tiles of walking are worth one degree
@@ -262,7 +262,7 @@ func _by_fire(sim: Sim, p: Person, gap: int) -> Vector3i:
 		if q != p:
 			taken[_headed(q)] = true
 	var foes := sim.living().filter(func(q: Person) -> bool: return q != p and Ties.sour(p, q)) # people they won't sit with
-	var seat := func(c: Vector3i) -> bool: return sim.map.can_reach(p.cell, c) and not taken.has(c) and maxi(absi(c.x - fire.cell.x), absi(c.y - fire.cell.y)) >= gap and sim.map.building_at[WorldMap.index(c)] == 0 and maxi(-1, sim.map.room_of(WorldMap.index(c))) == maxi(-1, room) # whether a tile is a free seat
+	var seat := func(c: Vector3i) -> bool: return sim.can_get(p, c) and not taken.has(c) and maxi(absi(c.x - fire.cell.x), absi(c.y - fire.cell.y)) >= gap and sim.map.building_at[WorldMap.index(c)] == 0 and maxi(-1, sim.map.room_of(WorldMap.index(c))) == maxi(-1, room) # whether a tile is a free seat
 	var spot := sim.map.nearest_where(fire.cell, 5, func(c: Vector3i) -> bool: return seat.call(c) and foes.all(func(q: Person) -> bool: return WorldMap.distance(_headed(q), c) > APART)) # a seat away from them
 	if spot == Vector3i.MAX:
 		spot = sim.map.nearest_where(fire.cell, 5, seat) # better a bad seat than the cold
@@ -281,7 +281,7 @@ func _wander(sim: Sim, p: Person, label: String, seconds: int) -> Dictionary:
 	var stream := sim.rng("people") # random numbers for people
 	var home := sim.egg.cell if sim.tick >= p.break_until else p.cell # centre of the walk
 	var aim := home + Vector3i(stream.randi_range(-7, 7), stream.randi_range(-7, 7), 0) # where they might go
-	if not sim.map.can_reach(p.cell, aim):
+	if not sim.can_get(p, aim):
 		aim = p.cell
 	return task("idle", label, [["go", aim], ["wait", seconds]])
 
@@ -337,12 +337,13 @@ func _tend_god(sim: Sim, p: Person) -> Dictionary:
 ## Task: sit with the egg, or with the hatchling, in place number `place`. Empty if it can't be reached.
 func _sit_with_egg(sim: Sim, p: Person, place: int) -> Dictionary:
 	if sim.god:
-		var beside := sim.map.spot_beside(p.cell, sim.god.cell) # tile next to it
+		var side := Giant.half(sim) # tiles from its middle to its side
+		var beside := sim.spot_by(p, sim.god.cell) if side == 0 else sim.map.nearest_where(sim.god.cell, side + 2, func(c: Vector3i) -> bool: return maxi(absi(c.x - sim.god.cell.x), absi(c.y - sim.god.cell.y)) > side and sim.can_get(p, c)) # tile next to it
 		return {} if beside == Vector3i.MAX else task("tend", "Sitting with %s" % sim.god.name, [["go", beside], ["tend"]], ["egg%d" % place])
 	var spot := Vector3i.MAX # tile beside the egg
 	for corner in [Vector3i(0, 1, 0), Vector3i(1, 1, 0), Vector3i.ZERO, Vector3i(1, 0, 0)]:
 		if spot == Vector3i.MAX:
-			spot = sim.map.spot_beside(p.cell, sim.egg.cell + corner)
+			spot = sim.spot_by(p, sim.egg.cell + corner)
 	return {} if spot == Vector3i.MAX else task("tend", "Sitting with the egg", [["go", spot], ["tend"]], ["egg%d" % place])
 
 
@@ -401,7 +402,7 @@ func _job_build(sim: Sim, p: Person) -> Dictionary:
 		var d := WorldMap.distance(p.cell, b.cell) # how far it is
 		if d >= best_distance or (not b.built and (not _tile_clear(sim, b) or not sim.missing(b).is_empty())):
 			continue
-		if sim.map.spot_beside(p.cell, b.cell, true) != Vector3i.MAX:
+		if sim.spot_by(p, b.cell, true) != Vector3i.MAX:
 			best = b
 			best_distance = d
 	if best:
@@ -436,7 +437,7 @@ func _supply(sim: Sim, p: Person, job: String, only: Building = null) -> Diction
 		for kind in sim.missing(b):
 			if not sources.has(kind):
 				sources[kind] = _nearest_item(sim, p, func(k: String) -> bool: return k == kind)
-			if sources[kind] and sim.map.spot_beside(p.cell, b.cell, true) != Vector3i.MAX:
+			if sources[kind] and sim.spot_by(p, b.cell, true) != Vector3i.MAX:
 				best = b
 				best_kind = kind
 				best_distance = d
@@ -484,7 +485,7 @@ func _nearest_loose(sim: Sim, p: Person) -> Item:
 		if not room.has(item.kind):
 			room[item.kind] = [_store_for(sim, p, item.kind, item.cell, 2) != Vector3i.MAX, _store_for(sim, p, item.kind, item.cell, 1) != Vector3i.MAX]
 		var rank := store_rank(sim, item.kind, item.cell) # how good its place is now
-		if (rank < 2 and room[item.kind][0] or rank < 1 and room[item.kind][1]) and sim.map.can_reach(p.cell, item.cell):
+		if (rank < 2 and room[item.kind][0] or rank < 1 and room[item.kind][1]) and sim.can_get(p, item.cell):
 			best = item
 			best_distance = d
 	return best
@@ -513,7 +514,7 @@ func _store_for(sim: Sim, p: Person, kind: String, near: Vector3i, rank: int) ->
 	for i in tiles:
 		var c := WorldMap.cell_of(i) # the tile
 		var d := WorldMap.distance(near, c) # how far it is
-		if (d < best_distance or (d == best_distance and i < WorldMap.index(best))) and not sim.held.has("c%d" % i) and store_rank(sim, kind, c) >= rank and sim.space_for(kind, c) > 0 and sim.map.can_reach(p.cell, c):
+		if (d < best_distance or (d == best_distance and i < WorldMap.index(best))) and not sim.held.has("c%d" % i) and store_rank(sim, kind, c) >= rank and sim.space_for(kind, c) > 0 and sim.can_get(p, c):
 			best = c
 			best_distance = d
 	return best
@@ -554,7 +555,7 @@ func obey(sim: Sim, p: Person, c: Vector3i) -> void:
 		return
 	var plan := _order_at(sim, p, c) # what was asked for
 	if plan.is_empty():
-		var spot := sim.map.nearest_where(c, 4, func(t: Vector3i) -> bool: return sim.map.can_reach(p.cell, t)) # closest tile they can stand on
+		var spot := sim.map.nearest_where(c, 4, func(t: Vector3i) -> bool: return sim.can_get(p, t)) # closest tile they can stand on
 		if spot == Vector3i.MAX:
 			p.speak("I can't get there.", sim.tick + 40)
 			return
@@ -569,15 +570,15 @@ func _order_at(sim: Sim, p: Person, c: Vector3i) -> Dictionary:
 	var i := WorldMap.index(c) # the tile
 	if c.z == 0 and c.x - sim.egg.cell.x in [0, 1] and c.y - sim.egg.cell.y in [0, 1]:
 		return _sit_with_egg(sim, p, 0) if not sim.held.has("egg0") else _sit_with_egg(sim, p, 1)
-	if sim.held.has("c%d" % i) or (map.is_solid(i) and map.spot_beside(p.cell, c) == Vector3i.MAX):
+	if sim.held.has("c%d" % i) or (map.is_solid(i) and sim.spot_by(p, c) == Vector3i.MAX):
 		return {}
 	if map.feature[i] == WorldMap.Feature.TREE:
 		return _tile_task("chop", "Chopping", "chop", i)
 	if map.feature[i] == WorldMap.Feature.RUIN or map.terrain[i] in [WorldMap.Terrain.ROCK, WorldMap.Terrain.EARTH]:
 		return _tile_task("mine", "Digging", "mine", i)
-	if map.growth[i] >= 1.0 and map.feature[i] == WorldMap.Feature.BUSH and map.can_reach(p.cell, c):
+	if map.growth[i] >= 1.0 and map.feature[i] == WorldMap.Feature.BUSH and sim.can_get(p, c):
 		return _tile_task("farm", "Picking berries", "pick", i)
-	if map.growth[i] >= 1.0 and map.feature[i] == WorldMap.Feature.CROP and map.can_reach(p.cell, c):
+	if map.growth[i] >= 1.0 and map.feature[i] == WorldMap.Feature.CROP and sim.can_get(p, c):
 		return _tile_task("farm", "Harvesting", "harvest", i)
 	var b: Building = sim.buildings.get(map.floor_plan_at[i]) # plan or building there; a planned floor comes first
 	if b == null:
@@ -597,7 +598,7 @@ func _order_at(sim: Sim, p: Person, c: Vector3i) -> Dictionary:
 	if not special.is_empty():
 		return special
 	var item: Item = sim.items.get(map.item_at[i]) # stack there
-	if item and item.count > item.reserved and map.can_reach(p.cell, c):
+	if item and item.count > item.reserved and sim.can_get(p, c):
 		if Data.items[item.kind].food > 0 and p.hunger < 0.7:
 			var amount := mini(3, item.count - item.reserved) # pieces to eat
 			return task("eat", "Eating", [["go", c], ["take", item.id, amount], ["eat", false]], [], [[item.id, amount]])

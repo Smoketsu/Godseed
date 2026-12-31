@@ -441,7 +441,6 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `Mark` | Marks the player puts on tiles to ask for one job. PICK stays on a bush; the others clear when done. |  |  | Fixed |
 | `ROOM_LIMIT` | The largest space that counts as a room. | tiles | tiles | Fixed |
 | `FIRE_REACH` | Distance at which an open fire is no longer felt. | tiles | tiles | Fixed |
-| `BIG_WIDTH` | Width of the space the house-sized god needs. | tiles | tiles | Fixed |
 | `SIDES` | Steps to the four sides. |  |  | Fixed |
 | `RING` | Steps to all eight neighbours, in a ring starting north. |  |  | Fixed |
 | `map_id` | Permanent ID of this map. | none | 0, the only map so far | nothing yet. |
@@ -461,7 +460,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `stairs` | Stairs as pairs of tiles: the ground end and the other end. | tiles | any number of pairs | building stairs. |
 | `room_temp` | Room temperatures, first tile index of the room -> degrees. | degrees C | -60 to 60 | update_rooms(). |
 | `astar` | One path-finder per layer: below, ground, above. | none | three | solid tiles changing. |
-| `big` | Path-finder for the house-sized god; built only when asked for. | none | one or null | solid tiles changing. |
+| `wide` | What wide() has worked out, body width -> its answer. | tiles for the width | 3 and 5 | wide(); emptied when solid tiles or doors change. |
 | `region` | Walkable area each tile belongs to. | label | -1 for solid, else 0 upward | solid tiles changing. |
 | `group` | Group of areas joined by stairs, area label -> group label. | label | 0 upward | solid tiles or stairs changing. |
 | `room` | Room each tile belongs to. | tile index of the room's first tile | -1 for outdoors, or an index | walls, doors, floors, digging. |
@@ -586,6 +585,20 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `ENOUGH` | Food needed before a couple plans a child. | days for everyone | days for everyone | Fixed |
 | `OLD` | Age from which old age may kill. | years | years | Fixed |
 | `OLD_AGE` | Chance of dying in one season at 75, rising with the square of the years past OLD. | share | share | Fixed |
+
+## sim/systems/giant.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `WIDTHS` | Width of its body, for each size. | tiles | tiles | Fixed |
+| `MIGHT` | How much faster than a raider it breaks something, for each size. | multiplier | multiplier | Fixed |
+| `REACH` | How far past its body it can reach. | tiles | tiles | Fixed |
+| `PATIENCE` | How long it whines before it pushes through. | days | days | Fixed |
+| `MILD` | How long after growing it breaks nothing. | days | days | Fixed |
+| `PEN` | An area with fewer tiles than this shuts it in. | tiles its middle can be on | tiles its middle can be on | Fixed |
+| `HUNGRY` | Food in its belly below which it badly wants food. | need points | need points | Fixed |
+| `LONELY` | Company below which it badly wants its caretaker. | need points | need points | Fixed |
+| `TREE` | How hard a tree is to push over, beside a wall's 10. | seconds for a raider | seconds for a raider | Fixed |
 
 ## sim/systems/government.gd
 
@@ -827,7 +840,6 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `changed` | The current layer or tool changed. |  |  | Fixed |
 | `ZOOMS` | Allowed camera zooms. |  |  | Fixed |
 | `PAN` | Camera speed at zoom 1. | screen pixels per second | screen pixels per second | Fixed |
-| `BIG_SPEED` | Speed of the house-sized stand-in. | tiles per second | tiles per second | Fixed |
 | `sim` | Game being shown. | none | one, or null before the first game | show_game(). |
 | `layer` | Layer in view. | layer | -1 below, 0 ground, 1 above | set_layer(). |
 | `tool` | Tool in hand: the fields of the command it gives, plus "drag", "fill" or "outline". Empty to select. | none | see Sim.command | set_tool(). |
@@ -836,7 +848,6 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `shown` | Where each person is drawn, person ID -> position. It glides toward their real tile. | pixels | inside the map | every frame. |
 | `facing` | Which way each person faces, person ID -> 0 front, 1 back, 2 right, 3 left. | none | 0 to 3 | walking. |
 | `speed` | Speed of the game, so people glide at the right pace. | multiplier | 0 to 6 | Main. |
-| `big` | House-sized stand-in: "at" (pixels, its centre) and "path" (tiles left). Empty when hidden. It is a test of scale and isn't part of the game. | see each field | one or none | the stand-in tool. |
 | `drag_from` | Tile where a drag began. | tiles | inside the map, or Vector3i.MAX when not dragging | the mouse. |
 | `_chunks` | Chunks, layer -> list of 36. | none | layers -1 to 1 | show_game(). |
 | `_layers` | Parent of each layer's chunks, layer -> node. | none | layers -1 to 1 | show_game(). |
@@ -861,6 +872,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TABS` | Tabs of a colonist's card, key -> name on the button. Systems add lines to them by key. |  |  | Fixed |
 | `TONES` | Colours for lines from systems, tone -> colour. |  |  | Fixed |
 | `CARD_BODY` | Width and height of the open tab. | pixels | pixels | Fixed |
+| `GOD_PAGES` | Pages of the hatchling's panel, key -> [button, hint]. |  |  | Fixed |
 | `CARD` | Width of one colonist in that row. | pixels | pixels | Fixed |
 | `TOOLS_WIDTH` | Width of the open group of tools. | pixels | pixels | Fixed |
 | `ZONES` | Zone tools: name, zone number and explanation. |  |  | Fixed |
@@ -873,7 +885,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_date` | Date, time and temperature. | none | any text | refresh(). |
 | `_stores` | Store counts, item kind or "food" -> label. | pieces | one for each kind, and all food together | refresh(). |
 | `_more` | Panel listing the stores that the bar leaves out. | none | one, hidden until asked for | the More button. |
-| `_counts` | Counts that the systems add to the bar, such as faith. | none | one row, often empty | refresh(). |
+| `_more_button` | The last button in the bar, which opens _more. | none | one | set once by _build_top(). |
+| `_counts` | Counts that the systems add above the stores under More, such as faith. | none | one row, often empty | refresh(). |
 | `_speeds` | Speed buttons, speed -> button. | none | 0, 1, 3 and 6 | show_speed(). |
 | `_layers` | Layer buttons, layer -> button. | none | -1 to 1 | _show_tool(). |
 | `_people` | Cards in the row of colonists, person ID -> its "button", "state" label and coloured "light". | none | the living | show_people(). |
@@ -899,7 +912,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_news` | Panel for deaths and for news of pinned people. | none | one, hidden when there is nothing to read | _show_news(). |
 | `_obituaries` | Dead people whose obituary is still to be dismissed, oldest first. | person ID | any number | _announce(), dismissing. |
 | `_pinned_news` | News of pinned people still to be dismissed, oldest first. | none | any lines | _announce(), dismissing. |
-| `_story_open` | True while the hatchling's panel shows what it has learned instead of the hand. | none | true or false | its button. |
+| `_god_page` | Page of the hatchling's panel that is open. | none | a key of GOD_PAGES | clicking its buttons. |
 | `_tab` | Tab open on a colonist's card. | none | a key of TABS | clicking a tab. |
 | `_card_key` | What the frame of the card now shown was built for; see _frame_key(). | none | "" when no card is up | _inspect(). |
 | `_dead_shown` | The dead person's card whose History tab was last opened by itself. | none | a value of picked | _inspect(). |
