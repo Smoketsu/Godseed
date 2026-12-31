@@ -3,6 +3,14 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Idol"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "The god"
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	var lead: String = sim.state.belief.lead # what most believe
+	return [Data.more.belief.own.beliefs[lead].name if lead and Missions.truth(sim) else "", false]
 
 
 ## Fills `box` with the page about `sim`. Orders would go through `_send`, but there are none here.

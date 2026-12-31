@@ -3,6 +3,14 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Year ahead"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "Village"
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	var trouble := not Happenings.alerts(sim).is_empty() # whether it is here or next season
+	return [("Trouble now" if Happenings.troubled(sim, sim.state.happenings.trouble) else "Trouble coming") if trouble else "", trouble]
 
 
 ## Fills `box` with the page about `sim`. There is nothing to order here, so `_send` isn't used.

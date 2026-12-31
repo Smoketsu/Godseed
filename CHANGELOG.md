@@ -4,6 +4,15 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### A new layout for the Village window
+
+| Change | Why | Variables affected |
+|---|---|---|
+| The pages are in a list down the left side, in four groups: People, Village, Beyond and The god. The open page is on the right, and taller on a large screen | Nate: "So many different sub systems, it may need to be laid out differently" | `AREAS` (new, in `ui/windows.gd`), `AREA` (new, on every page) |
+| Beside each page's name is how it stands, such as "Approval 84" or "2 asking". It is orange with a ! when the page needs the player | The same: one look shows where to go, without opening every page | `status()` (new, on every page), `notes` in `_fill_village()` |
+| Clicking a warning at the left of the screen opens the page it is about. Warnings without a page are still plain text | The warnings said (V), but not which of the pages to look at | `page_asked` (new signal), `open_page()` (new) |
+| The window no longer covers the speed buttons | Seen while drawing this | `high` in `_fill_village()`, screen height less 158 pixels, 420 to 760 |
+
 ### Fixes from Nate's play
 
 | Change | Why | Variables affected |

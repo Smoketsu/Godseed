@@ -6,7 +6,9 @@ extends RefCounted
 ##   3. Write data/more/name.json. Its sections "events", "tuning", "items", "buildings", "creatures", "jobs", "ties", "lessons", "traits" and "prayers"
 ##      join the shared files of the same name. "own" is for the system alone: Data.more.name.own.
 ##      An item or building may have "pixels" instead of an icon: see Art.PAINT.
-##   4. For a page in the Village window, write ui/pages/name.gd: a TITLE constant and  static func fill(box, sim, send).
+##   4. For a page in the Village window, write ui/pages/name.gd: a TITLE constant, an AREA constant (one of Windows.AREAS),
+##      static func status(sim) -> Array  [a few words for the list of pages, true if it needs the player]  and  static func fill(box, sim, send).
+##      A warning from the system's alerts() opens its page when clicked.
 ##   5. Write tests/systems/name.gd: functions whose names start with "test_" and take the test runner. A function play(sim, bot) there gives
 ##      the scripted player's orders for this system each morning, and react(sim, bot) those it gives when something happens.
 ##

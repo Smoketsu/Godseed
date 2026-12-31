@@ -3,6 +3,13 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Miracles"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "The god"
+
+
+## Nothing to say beside this page in the list.
+static func status(_sim: Sim) -> Array:
+	return ["", false]
 
 
 ## Fills `box` with the page about `sim`. Orders would go through `_send`, but miracles are given on a person's card and in the Orders menu.

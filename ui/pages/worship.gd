@@ -3,6 +3,13 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Shrine"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "The god"
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	return ["Faith %d" % floori(sim.state.worship.faith) if sim.state.worship.opened else "No shrine", false]
 
 
 ## Fills `box` with the page about `sim`. Orders would go through `_send`, but there are none here.

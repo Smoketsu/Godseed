@@ -3,11 +3,19 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Expeditions"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "Beyond"
 
 ## Place chosen for the next party. Unit: none. Range: a key of "places" in data/more/expeditions.json. Changed by: the player.
 static var _place: String = "town"
 ## IDs of the people chosen for it. Unit: person ID. Range: any number; two to four can go. Changed by: the player.
 static var _people: Array = []
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	var asks := not Expeditions.alerts(sim).is_empty() # whether the party waits for an answer
+	return ["Decide" if asks else ("" if sim.state.expeditions.trip.is_empty() else "Party away"), asks]
 
 
 ## Fills `box` with the page about `sim`. Orders go through `send`.
