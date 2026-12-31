@@ -52,13 +52,14 @@ static func weapon(p: Person) -> Dictionary:
 static func strike(sim: Sim, p: Person, q: Person) -> bool:
 	var stream := sim.rng("squads") # random numbers for fights
 	var arm := weapon(p) # what they strike with
+	var might: float = Strength.BITE[Growing.size(sim)] if p is God else 1.0 # a big god hits harder
 	p.strike_at = sim.tick + int(arm.pause * Sim.TICKS_PER_SECOND / Body.work_pace(p))
 	if p.gear.has("weapon"):
 		Craft.wear(sim, p, "weapon", arm.get("wears", 0.0))
 	Skills.practise(sim, p, "fighting", PRACTICE)
 	if stream.randf() > arm.hit * (0.8 + Skills.level(p, "fighting") * 0.03):
 		return false
-	var down := hit(sim, q, arm.harm * stream.randf_range(0.6, 1.4), arm.wound, "") # whether that killed a creature
+	var down := hit(sim, q, arm.harm * might * stream.randf_range(0.6, 1.4), arm.wound, "") # whether that killed a creature
 	if p is Creature and not q is Creature and not q.wounds.is_empty():
 		q.wounds[-1].by = Data.creatures[p.kind].kills # for the chronicle, should they die of it
 	return down
@@ -78,6 +79,8 @@ static func hit(sim: Sim, q: Person, size: float, wound: String, cause: String) 
 			fell(sim, q)
 			return true
 		return false
+	if q is God:
+		size /= 1.0 + Growing.size(sim) # the same blow is less to a bigger body
 	q.condition -= size * SHOCK
 	if q is God: # it is hurt and frightened, but it can't die yet
 		q.condition = maxf(0.05, q.condition)

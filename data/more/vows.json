@@ -1,0 +1,13 @@
+{
+ "own": {},
+ "events": {
+  "god_vows": {
+   "text": "{egg} has made itself a promise. {what}.",
+   "notable": true
+  },
+  "god_unvows": {
+   "text": "{egg} no longer keeps its promise. {what}.",
+   "notable": true
+  }
+ }
+}

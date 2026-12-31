@@ -48,7 +48,7 @@ func _draw_ground(c: Vector3i, at: Vector2) -> void:
 	if dirty:
 		Art.draw(self, Art.DIRT + dirty - 1, at)
 	if show_zones and map.zone[i]:
-		var tint: Color = [Art.SLATE, Art.GOLD, Art.EMBER, Art.LEAF, Art.FROST][map.zone[i]] # colour of this zone
+		var tint: Color = [Art.SLATE, Art.GOLD, Art.EMBER, Art.LEAF, Art.FROST, Color("c07adf"), Color("e08a4a"), Color("7fd6e8")][map.zone[i]] # colour of this zone
 		draw_rect(Rect2(at, Vector2(16, 16)), Color(tint, 0.16))
 		for side in WorldMap.SIDES:
 			if not WorldMap.inside(c + side) or map.zone[WorldMap.index(c + side)] != map.zone[i]:

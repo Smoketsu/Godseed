@@ -787,6 +787,249 @@
    ],
    "naughty": true,
    "stop": "to stop breaking what we build"
+  },
+  "eat_ground": {
+   "name": "Eats at its feeding ground",
+   "tags": [
+    "eat",
+    "food",
+    "self",
+    "ground"
+   ],
+   "thought": "This is mine",
+   "label": "Eating at its feeding ground",
+   "deed": "ate at its feeding ground",
+   "fit": {},
+   "rest": 0.02,
+   "pose": "calm"
+  },
+  "play_ground": {
+   "name": "Plays by itself in its play space",
+   "tags": [
+    "play",
+    "ground",
+    "self",
+    "none"
+   ],
+   "thought": "Mine to run in",
+   "label": "Playing in its own space",
+   "deed": "played in its own space, and bothered nobody",
+   "fit": {
+    "curious": 0.2,
+    "bold": 0.1
+   },
+   "rest": 0.15,
+   "pose": "playful"
+  },
+  "sleep_den": {
+   "name": "Sleeps in its den",
+   "tags": [
+    "sleep",
+    "den",
+    "self",
+    "none"
+   ],
+   "thought": "Quiet here",
+   "label": "Sleeping in its den",
+   "deed": "slept in its den",
+   "fit": {},
+   "rest": 0.1,
+   "pose": "calm"
+  },
+  "sleep_crops": {
+   "name": "Sleeps on the crops",
+   "tags": [
+    "sleep",
+    "crop",
+    "self",
+    "field"
+   ],
+   "thought": "Soft",
+   "label": "Lying down in the field",
+   "deed": "lay down in the field, and flattened {what} plants",
+   "fit": {
+    "gentle": -0.2
+   },
+   "rest": 0.3,
+   "pose": "calm",
+   "feel": -8,
+   "react": [
+    "That was our winter.",
+    "It's lying on the turnips. All of them.",
+    "It needs somewhere of its own to sleep."
+   ],
+   "mood": [
+    "{god} flattened the crops",
+    -4
+   ],
+   "naughty": true,
+   "stop": "to stop sleeping on the crops"
+  },
+  "haul_tree": {
+   "name": "Carries whole trees",
+   "tags": [
+    "carry",
+    "tree",
+    "village",
+    "wild"
+   ],
+   "thought": "This one is mine",
+   "label": "Fetching a whole tree",
+   "deed": "carried a whole tree to the store",
+   "fit": {
+    "bold": 0.2,
+    "gentle": 0.2
+   },
+   "rest": 0.08,
+   "pose": "proud",
+   "jobs": [
+    "chop"
+   ],
+   "feel": 4,
+   "react": [
+    "That's a day's chopping, in its mouth.",
+    "Mind the roof. Mind the roof!",
+    "Good. Good beast."
+   ]
+  },
+  "plough": {
+   "name": "Ploughs the fields",
+   "tags": [
+    "dig",
+    "field",
+    "village",
+    "ground"
+   ],
+   "thought": "The ground smells good",
+   "label": "Ploughing the field",
+   "deed": "ploughed the field",
+   "fit": {
+    "gentle": 0.3,
+    "curious": 0.1
+   },
+   "rest": 0.1,
+   "pose": "proud",
+   "jobs": [
+    "farm"
+   ],
+   "feel": 6,
+   "react": [
+    "Look at those furrows.",
+    "My back thanks you.",
+    "We'll eat well for that."
+   ]
+  },
+  "block": {
+   "name": "Lies across the gap you showed it",
+   "tags": [
+    "guard",
+    "gap",
+    "village",
+    "none"
+   ],
+   "thought": "Nobody gets past",
+   "label": "Lying across the way",
+   "deed": "lay across the way until it was safe",
+   "fit": {
+    "bold": 0.5,
+    "gentle": 0.2
+   },
+   "rest": 0.0,
+   "pose": "angry",
+   "feel": 10,
+   "react": [
+    "Nobody was getting past that.",
+    "I slept. I actually slept."
+   ]
+  },
+  "fume": {
+   "name": "Growls before it loses its temper",
+   "tags": [
+    "growl",
+    "anger",
+    "self",
+    "none"
+   ],
+   "thought": "I can't hold it",
+   "label": "About to lose its temper",
+   "deed": "",
+   "fit": {},
+   "rest": 0.0,
+   "pose": "angry"
+  },
+  "tantrum": {
+   "name": "Smashes things when it is angry",
+   "tags": [
+    "break",
+    "anger",
+    "self",
+    "none"
+   ],
+   "thought": "ENOUGH",
+   "label": "In a rage",
+   "deed": "lost its temper, and broke whatever was near",
+   "fit": {
+    "bold": 0.2,
+    "gentle": -0.4
+   },
+   "rest": 0.0,
+   "pose": "angry",
+   "feel": -15,
+   "react": [
+    "It looked right at me. And then it did it anyway.",
+    "Who was meant to be watching it?",
+    "It's sorry. Look at it. It's sorry."
+   ],
+   "mood": [
+    "{god} lost its temper",
+    -8
+   ],
+   "naughty": true,
+   "stop": "to stop breaking things in anger"
+  },
+  "stand": {
+   "name": "Stands still to be groomed",
+   "tags": [
+    "stand",
+    "brush",
+    "self",
+    "person"
+   ],
+   "thought": "There. No, there",
+   "label": "Being groomed",
+   "deed": "",
+   "fit": {
+    "gentle": 0.2
+   },
+   "rest": 0.0,
+   "pose": "proud"
+  },
+  "shelter": {
+   "name": "Lies still for people who shelter against it",
+   "tags": [
+    "shelter",
+    "person",
+    "them",
+    "storm"
+   ],
+   "thought": "Stay close",
+   "label": "Keeping people warm",
+   "deed": "kept {who} warm through the storm",
+   "fit": {
+    "gentle": 0.4
+   },
+   "rest": 0.0,
+   "pose": "proud",
+   "feel": 12,
+   "react": [
+    "I could hear its heart. Slow as anything.",
+    "It put its tail over me.",
+    "I'd be dead."
+   ],
+   "mood": [
+    "{god} kept me warm",
+    10
+   ]
   }
  }
 }

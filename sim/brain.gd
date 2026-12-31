@@ -68,7 +68,7 @@ func think(sim: Sim, p: Person) -> void:
 func _break_out(sim: Sim, p: Person) -> Dictionary:
 	if sim.can_get(p, sim.doorstep()):
 		return {}
-	var wall := _nearest_building(sim, p, func(b: Building) -> bool: return b.kind in ["wall", "stone_wall"] and not sim.held.has("b%d" % b.id)) # way out
+	var wall := _nearest_building(sim, p, func(b: Building) -> bool: return b.kind in ["wall", "stone_wall", "fence"] and not sim.held.has("b%d" % b.id)) # way out
 	if wall == null:
 		return {}
 	wall.removing = true
@@ -104,7 +104,7 @@ func _nearest_item(sim: Sim, p: Person, wanted: Callable, least: int = 1) -> Ite
 	var best: Item = null # best stack so far
 	var best_distance := INF # its distance
 	for item in sim.items.values():
-		if item.count - item.reserved < least or item.keeper or not wanted.call(item.kind):
+		if item.count - item.reserved < least or item.keeper or not wanted.call(item.kind) or Den.keeps(sim, p, item):
 			continue
 		var d := WorldMap.distance(p.cell, item.cell) # how far it is
 		if d < best_distance and sim.can_get(p, item.cell):
@@ -323,6 +323,9 @@ func _job_tend(sim: Sim, p: Person) -> Dictionary:
 func _tend_god(sim: Sim, p: Person) -> Dictionary:
 	var g := sim.god # shorthand
 	var slack := 0.0 if p.id == g.caretaker else 0.2 # how much longer others wait
+	var crew := Groom.join(sim, p) # it takes several to groom a big one
+	if not crew.is_empty():
+		return crew
 	if sim.held.has("egg0") or g.task.get("job", "").begins_with("sleep_"):
 		return {}
 	if g.hunger < 0.4 - slack:
@@ -331,14 +334,19 @@ func _tend_god(sim: Sim, p: Person) -> Dictionary:
 			var each: float = Data.items[food.kind].food / Growing.appetite(sim) # hunger restored by one piece
 			var amount := mini(clampi(roundi((1.0 - g.hunger) / each), 1, int(5 * Growing.appetite(sim))), food.count - food.reserved) # pieces to bring
 			return task("tend", "Feeding %s" % g.name, [["go", food.cell], ["take", food.id, amount], ["meet", g.id], ["feed_god"]], ["egg0"], [[food.id, amount]])
-	return _sit_with_egg(sim, p, 0) if g.company < 0.45 - slack else {}
+	return _sit_with_egg(sim, p, 0) if g.company < 0.45 - slack else Den.stock(sim, p, self)
+
+
+## A tile beside the hatchling, or at the side of a big god, that `p` can get to, or Vector3i.MAX.
+func side_of_god(sim: Sim, p: Person) -> Vector3i:
+	var side := Giant.half(sim) # tiles from its middle to its side
+	return sim.spot_by(p, sim.god.cell) if side == 0 else sim.map.nearest_where(sim.god.cell, side + 2, func(c: Vector3i) -> bool: return maxi(absi(c.x - sim.god.cell.x), absi(c.y - sim.god.cell.y)) > side and sim.can_get(p, c))
 
 
 ## Task: sit with the egg, or with the hatchling, in place number `place`. Empty if it can't be reached.
 func _sit_with_egg(sim: Sim, p: Person, place: int) -> Dictionary:
 	if sim.god:
-		var side := Giant.half(sim) # tiles from its middle to its side
-		var beside := sim.spot_by(p, sim.god.cell) if side == 0 else sim.map.nearest_where(sim.god.cell, side + 2, func(c: Vector3i) -> bool: return maxi(absi(c.x - sim.god.cell.x), absi(c.y - sim.god.cell.y)) > side and sim.can_get(p, c)) # tile next to it
+		var beside := side_of_god(sim, p) # tile next to it
 		return {} if beside == Vector3i.MAX else task("tend", "Sitting with %s" % sim.god.name, [["go", beside], ["tend"]], ["egg%d" % place])
 	var spot := Vector3i.MAX # tile beside the egg
 	for corner in [Vector3i(0, 1, 0), Vector3i(1, 1, 0), Vector3i.ZERO, Vector3i(1, 0, 0)]:
@@ -495,7 +503,7 @@ func _nearest_loose(sim: Sim, p: Person) -> Item:
 static func store_rank(sim: Sim, kind: String, c: Vector3i) -> int:
 	var zone := sim.map.zone[WorldMap.index(c)] # zone painted there
 	var food: bool = Data.items[kind].food > 0 # whether it is eaten
-	if zone == WorldMap.Zone.LARDER:
+	if zone in [WorldMap.Zone.LARDER, WorldMap.Zone.FEEDING]:
 		return 2 if food else 0
 	if zone == WorldMap.Zone.STORE or sim.on_shelf(c):
 		return 1 if food else 2

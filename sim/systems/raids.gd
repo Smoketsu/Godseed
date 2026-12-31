@@ -130,7 +130,7 @@ static func plan(sim: Sim, c: Creature) -> Dictionary:
 		return Squads.leaving(sim, c)
 	var near: Person = null # someone close enough to fight
 	for p in sim.beings():
-		if not p.fallen and p.awake() and (p is not God or group.want == "god") and p.cell.z == c.cell.z and WorldMap.distance(p.cell, c.cell) < (maxf(TURNS, Squads.weapon(c).reach) if near == null else WorldMap.distance(near.cell, c.cell)) and Squads.clear_line(sim, c.cell, p.cell):
+		if not p.fallen and p.awake() and (p is not God or group.want == "god" or Growing.size(sim) == 2 or Strength.lying(sim)) and p.cell.z == c.cell.z and WorldMap.distance(p.cell, c.cell) < (maxf(TURNS, Squads.weapon(c).reach) + Giant.girth(sim, p, p) if near == null else WorldMap.distance(near.cell, c.cell)) and Squads.clear_line(sim, c.cell, p.cell):
 			near = p
 	if near and group.thief:
 		return Squads.leaving(sim, c)
@@ -174,7 +174,7 @@ static func _in_the_way(sim: Sim, c: Creature, goal: Vector3i) -> Building:
 	var best: Building = null # best wall so far
 	var cost := INF # how long it would take, in seconds of work and walking
 	for b in sim.buildings.values():
-		if b.built and b.cell.z == 0 and Data.buildings[b.kind].has("seals"):
+		if b.built and b.cell.z == 0 and (Data.buildings[b.kind].has("seals") or b.kind == "fence"):
 			var trouble := WorldMap.distance(b.cell, goal) * 2.0 + WorldMap.distance(b.cell, c.cell) + holds(b.kind) # walking, and breaking it
 			if trouble < cost and sim.map.spot_beside(c.cell, b.cell) != Vector3i.MAX:
 				best = b

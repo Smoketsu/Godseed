@@ -123,6 +123,8 @@ static func newcomer(sim: Sim, taken: Array = []) -> Person:
 	var past: Dictionary = words.pasts[stream.randi() % words.pasts.size()] # what they did before
 	var used := sim.people.values().map(func(q: Person) -> String: return q.name) + taken # names already used
 	var names := pick_names(stream, words.names.size()).filter(func(name: String) -> bool: return name not in used) # names left
+	if names.is_empty(): # a village that has had fifty people
+		names = shuffled(stream, words.more_names).filter(func(name: String) -> bool: return name not in used)
 	var p := Person.new() # the new person
 	p.id = sim.new_id()
 	p.name = names[0] if not names.is_empty() else "%s %d" % [words.names[stream.randi() % words.names.size()], p.id]

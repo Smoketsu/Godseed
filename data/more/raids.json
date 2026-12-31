@@ -17,7 +17,8 @@
    "wall": 10,
    "stone_wall": 25,
    "brick_wall": 25,
-   "spikes": 8
+   "spikes": 8,
+   "fence": 4
   },
   "spikes": 0.3
  },
