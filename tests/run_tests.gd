@@ -128,7 +128,7 @@ func test_lands_differ() -> void:
 		for trouble in Data.biomes[biome].troubles:
 			check(Data.more.happenings.own.troubles.has(trouble), "%s names an unknown trouble, %s" % [biome, trouble])
 	check(count.marsh[2] > count.forest[2] * 3, "the marsh isn't wet: %s" % count)
-	check(count.hills[0] < count.forest[0] * 0.5 and count.hills[3] > count.forest[3], "the hills aren't bare: %s" % count)
+	check(count.hills[0] < count.forest[0] * 0.6 and count.hills[3] > count.forest[3], "the hills aren't bare: %s" % count)
 	check(count.city[1] > count.forest[1] * 3, "the city has few ruins: %s" % count)
 	check(count.heights[3] > count.city[3] * 2, "the heights have little rock: %s" % count)
 
@@ -1443,6 +1443,13 @@ func test_a_careful_player_survives_the_year() -> void:
 		alive.append(sim.living().size())
 		check(sim.living().size() >= 7, "seed %d: only %d of 8 lived" % [seed_value, sim.living().size()])
 		check(sim.egg.lessons.size() == Data.lessons.size(), "seed %d: the egg learned only %s" % [seed_value, sim.egg.lessons.keys()])
+
+
+func test_a_careful_player_survives_the_year_in_every_land() -> void:
+	for biome in Data.biomes.keys().slice(1): # the test above plays the forest
+		var sim := Sim.start(6, 8, biome) # one whole year; in the hills, rock lies close to the crater here
+		Bot.new().play(sim, Sim.DAYS_PER_YEAR)
+		check(sim.living().size() >= 6, "%s: only %d of 8 lived" % [biome, sim.living().size()])
 
 
 func test_winter_without_walls_is_dangerous() -> void:

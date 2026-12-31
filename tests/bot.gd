@@ -78,7 +78,7 @@ func annex(sim: Sim) -> void:
 ## First orders of the game in `sim`: fire, stores, wood, berries, a field and a cabin.
 func open(sim: Sim) -> void:
 	sim.command({"do": "build", "kind": "campfire", "cells": [sim.egg.cell + Vector3i(0, 3, 0)]})
-	cabin = clear_space(sim, size.x, size.y, open_tile.bind(sim))
+	cabin = sim.map.nearest_where(sim.egg.cell, 30, func(at: Vector3i) -> bool: return area(at, size.x, size.y).all(open_tile.bind(sim)) and area(at - Vector3i(1, 0, 0), size.x + 2, size.y + 1).all(sim.map.can_stand)) # with a way round to its door
 	var door := cabin + Vector3i(4, size.y - 1, 0) # gap in the south wall
 	if shelter:
 		sim.command({"do": "build", "kind": "wall", "cells": outline(cabin, size.x, size.y).filter(func(c: Vector3i) -> bool: return c != door)})
