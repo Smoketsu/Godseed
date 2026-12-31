@@ -93,6 +93,8 @@ The Work page (P) has **Crews**: say how many people do each job, and the villag
 
 ## The world map
 
+The Decisions page of the Village window holds what the player has to answer: a feud, a tired leader, a runaway, and from the sixth year somebody or something from earlier years. `data/more/matters.json` holds them, with who each needs, what its answers cost and what they do; the rules and every effect are at the top of `sim/systems/matters.gd`.. Plain events and the hard year of each land are in `data/more/happenings.json`.
+
 The World map page of the Village window (V) shows the country around the village: four settlements, five places to send a party, and the lands between them. Each game makes its own from its seed. Click a place to see what is there and how long the way is, and to trade, send food or send a party. People and raiders on the road are drawn on it. Traders, newcomers and people coming home sometimes tell of a new place. It is a rumour until a party has been there, and is gone once it has been searched one to three times. The parts new places are made from are in `data/more/country.json` too. How slow each land is, how it is drawn and which lands a place prefers are in `data/more/country.json`; the lands themselves are in `data/biomes.json`. The rules are in `sim/systems/country.gd`.
 
 ## Comfort
