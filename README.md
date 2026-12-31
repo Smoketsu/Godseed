@@ -85,7 +85,7 @@ The mystery is found in five steps. The first three show themselves as the egg, 
 
 ## Growing up
 
-The god gets a year older every year. Its body only grows when enough people live here: horse-sized at 6 with 20 people, and house-sized at 10 with 35. A bigger god eats for up to 15 people and makes more ichor. From age 6 it sometimes heals someone by itself.
+The god gets three years older every year. Its body only grows when enough people live here: horse-sized at 6 with 12 people, and house-sized at 10 with 35. A bigger god eats for up to 15 people and makes more ichor. From age 6 it sometimes heals someone by itself.
 
 The Growth page of the Village window shows what is needed for **Hearth to become Village**: 20 people, a shrine and a god aged 6. You choose when. After it, people put the work they love first and take direct orders only in an emergency. The rules are in `sim/systems/growing.gd`. To see it sooner, raise `god_age_rate` in the tuning panel.
 

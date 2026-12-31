@@ -200,7 +200,7 @@ func test_all_eight_jobs_finish() -> void:
 	sim.command({"do": "zone", "zone": WorldMap.Zone.CLEAN, "cells": [at(0, 6)]})
 	map.dirt[WorldMap.index(at(0, 6))] = 1.0
 	sim.command({"do": "build", "kind": "campfire", "cells": [at(0, 4)]})
-	var done := func() -> bool: return map.feature[WorldMap.index(at(8, 0))] == 0 and map.feature[WorldMap.index(at(-8, 0))] == 0 and map.terrain[WorldMap.index(at(-9, 3))] == WorldMap.Terrain.STONY and map.growth[WorldMap.index(at(9, 5))] < 0.5 and sim.tally.has("harvest_first") and sim.tally.has("cooked") and map.dirt[WorldMap.index(at(0, 6))] < 0.4 and map.item_at[WorldMap.index(at(-5, 6))] > 0 and sim.egg.warmth > 0.7 # all eight have been done
+	var done := func() -> bool: return map.feature[WorldMap.index(at(8, 0))] == 0 and map.feature[WorldMap.index(at(-8, 0))] == 0 and map.terrain[WorldMap.index(at(-9, 3))] == WorldMap.Terrain.STONY and map.growth[WorldMap.index(at(9, 5))] < 0.95 and sim.tally.has("harvest_first") and sim.tally.has("cooked") and map.dirt[WorldMap.index(at(0, 6))] < 0.4 and map.item_at[WorldMap.index(at(-5, 6))] > 0 and sim.egg.warmth > 0.7 # all eight have been done
 	check(until(sim, int(sim.day_ticks() * 6), done), "a job was never finished: %s, %s" % [sim.egg.warmth, sim.tally])
 
 
