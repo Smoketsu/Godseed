@@ -81,6 +81,37 @@
    }
   },
   "meets": {
+   "guarded": {
+    "text": "What you came for hangs in their hall, and two of them sleep under it.",
+    "options": [
+     {
+      "text": "Go home without it",
+      "chance": 1.0,
+      "good": {"loses": 1.0, "said": "They looked at it through the door for a while, and went home."}
+     },
+     {
+      "text": "Send {who} in at night",
+      "skill": "gathering",
+      "chance": 0.6,
+      "good": {"said": "{who} was in and out before the dog turned over."},
+      "bad": {"loses": 1.0, "hurt": 0.35, "part": "arms", "said": "The dog turned over. {who} got out, but not with what they came for."}
+     },
+     {
+      "text": "Let {who} walk in and take it",
+      "skill": "fighting",
+      "chance": 0.55,
+      "good": {"said": "{who} walked in and took it off the wall. Nobody was sure enough of themselves to object."},
+      "bad": {"loses": 1.0, "hurt": 0.5, "part": "torso", "deadly": 0.15, "said": "They objected. {who} was carried most of the way back."}
+     },
+     {
+      "text": "Have {who} explain whose it was",
+      "skill": "speech",
+      "chance": 0.45,
+      "good": {"said": "{who} told them whose it was, for most of a night. In the morning it was on top of the packs."},
+      "bad": {"loses": 1.0, "said": "{who} explained whose it was. They said it was theirs now, and gave everyone soup."}
+     }
+    ]
+   },
    "roof": {
     "text": "A roof has held above the water, and there are crates on it. The way across is one beam.",
     "options": [

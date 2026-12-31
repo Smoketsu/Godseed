@@ -148,7 +148,7 @@ func _eat(sim: Sim, p: Person) -> Dictionary:
 	var each: float = Data.items[food.kind].food # hunger restored by one piece
 	var amount := mini(clampi(roundi((1.0 - p.hunger) / each), 1, 6), food.count - food.reserved) # pieces to eat
 	var steps := [["go", food.cell], ["take", food.id, amount]] # what to do
-	var table := _nearest_building(sim, p, func(b: Building) -> bool: return b.kind == "table" and b.cell.z == food.cell.z and WorldMap.distance(b.cell, food.cell) < 20.0) # where to sit
+	var table := _nearest_building(sim, p, func(b: Building) -> bool: return b.is_a("table") and b.cell.z == food.cell.z and WorldMap.distance(b.cell, food.cell) < 20.0) # where to sit
 	if table:
 		steps.append(["near", table.cell])
 	steps.append(["eat", table.id if table else 0])
@@ -191,9 +191,9 @@ func _sleep(sim: Sim, p: Person) -> Dictionary:
 	var bed: Building = null # where to sleep
 	var anywhere := Traits.has(p, "sleeps_anywhere") and not sim.storm # whether any empty bed will do
 	for b in sim.buildings.values():
-		if anywhere and b.owner == p.id and b.kind == "bed":
+		if anywhere and b.owner == p.id and b.is_a("bed"):
 			b.owner = 0
-		if b.built and b.kind == "bed" and not b.removing and sim.can_get(p, b.cell):
+		if b.built and b.is_a("bed") and not b.removing and sim.can_get(p, b.cell):
 			var other := Traits.sleeper(sim, p, b) # someone already in it
 			if other:
 				if b.owner == p.id:
@@ -205,7 +205,7 @@ func _sleep(sim: Sim, p: Person) -> Dictionary:
 			if (b.owner == 0 or (anywhere and b.owner > 0)) and (bed == null or WorldMap.distance(p.cell, b.cell) < WorldMap.distance(p.cell, bed.cell)):
 				bed = b
 	if bed and sim.temp_at(bed.cell) > -4.0:
-		if not anywhere and not sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "bed" and b.owner == p.id):
+		if not anywhere and not sim.buildings.values().any(func(b: Building) -> bool: return b.is_a("bed") and b.owner == p.id):
 			bed.owner = p.id
 		return task("sleep", "Sleeping", [["go", bed.cell], ["sleep", bed.id]])
 	var spot := _by_fire(sim, p, 1) # a tile beside a fire
@@ -359,12 +359,12 @@ func _sit_with_egg(sim: Sim, p: Person, place: int) -> Dictionary:
 func _job_cook(sim: Sim, p: Person) -> Dictionary:
 	if sim.stock("meal") >= sim.meal_target:
 		return {}
-	return _cook_at(sim, p, _nearest_building(sim, p, func(b: Building) -> bool: return Data.buildings[b.kind].has("cook") and b.fuel > 0.5 and not b.removing and not sim.held.has("b%d" % b.id) and (b.kind == "stove" or not _stove_ready(sim))))
+	return _cook_at(sim, p, _nearest_building(sim, p, func(b: Building) -> bool: return Data.buildings[b.kind].has("cook") and b.fuel > 0.5 and not b.removing and not sim.held.has("b%d" % b.id) and (b.is_a("stove") or not _stove_ready(sim))))
 
 
 ## True if some stove is finished, has fuel and is free, so nobody cooks on a campfire.
 func _stove_ready(sim: Sim) -> bool:
-	return sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "stove" and b.built and b.fuel > 0.5 and not sim.held.has("b%d" % b.id))
+	return sim.buildings.values().any(func(b: Building) -> bool: return b.is_a("stove") and b.built and b.fuel > 0.5 and not sim.held.has("b%d" % b.id))
 
 
 ## Task: bring raw food to `station` and cook it. Empty if there is no station or too little food.
@@ -481,7 +481,7 @@ func _job_haul(sim: Sim, p: Person) -> Dictionary:
 
 ## Nearest stack for `p` that lies outside its proper store and has somewhere better to go, or null.
 func _nearest_loose(sim: Sim, p: Person) -> Item:
-	var room := {} # item kind -> whether [the best kind of store, any store] has space
+	var room := {} # item with its mark -> whether [the best kind of store, any store] has space
 	var tiles := _stores(sim) # every place to store things
 	var best: Item = null # best stack so far
 	var best_distance := INF # its distance
@@ -492,10 +492,11 @@ func _nearest_loose(sim: Sim, p: Person) -> Item:
 		var rank := store_rank(sim, item.kind, item.cell) # how good its place is now
 		if d >= best_distance or rank == 2:
 			continue
-		if not room.has(item.kind):
-			var free := tiles.filter(func(i: int) -> bool: return sim.space_for(item.kind, WorldMap.cell_of(i)) > 0 and _stores_at(sim, p, item.kind, i, 1)) # places with space for it
-			room[item.kind] = [free.any(func(i: int) -> bool: return store_rank(sim, item.kind, WorldMap.cell_of(i)) == 2), not free.is_empty()]
-		if (room[item.kind][0] or rank < 1 and room[item.kind][1]) and sim.can_get(p, item.cell):
+		var key := Quality.key(item.kind, item.mark) # what it is
+		if not room.has(key):
+			var free := tiles.filter(func(i: int) -> bool: return sim.space_for(item.kind, WorldMap.cell_of(i), 0, item.mark) > 0 and _stores_at(sim, p, item.kind, i, 1)) # places with space for it
+			room[key] = [free.any(func(i: int) -> bool: return store_rank(sim, item.kind, WorldMap.cell_of(i)) == 2), not free.is_empty()]
+		if (room[key][0] or rank < 1 and room[key][1]) and sim.can_get(p, item.cell):
 			best = item
 			best_distance = d
 	return best
@@ -526,15 +527,15 @@ func _stores_at(sim: Sim, p: Person, kind: String, i: int, rank: int) -> bool:
 	return not sim.held.has("c%d" % i) and store_rank(sim, kind, WorldMap.cell_of(i)) >= rank and sim.can_get(p, WorldMap.cell_of(i))
 
 
-## Nearest storage tile to `near` that `p` can reach, with space for `kind` and a rank of at least `rank`.
+## Nearest storage tile to `near` that `p` can reach, with space for `kind` with `mark` (see Quality) and a rank of at least `rank`.
 ## Returns Vector3i.MAX when there is none.
-func _store_for(sim: Sim, p: Person, kind: String, near: Vector3i, rank: int) -> Vector3i:
+func _store_for(sim: Sim, p: Person, kind: String, near: Vector3i, rank: int, mark: Dictionary = {}) -> Vector3i:
 	var best := Vector3i.MAX # best tile so far
 	var best_distance := INF # its distance
 	for i in _stores(sim):
 		var c := WorldMap.cell_of(i) # the tile
 		var d := WorldMap.distance(near, c) # how far it is
-		if (d < best_distance or (d == best_distance and i < WorldMap.index(best))) and sim.space_for(kind, c) > 0 and _stores_at(sim, p, kind, i, rank):
+		if (d < best_distance or (d == best_distance and i < WorldMap.index(best))) and sim.space_for(kind, c, 0, mark) > 0 and _stores_at(sim, p, kind, i, rank):
 			best = c
 			best_distance = d
 	return best
@@ -544,12 +545,12 @@ func _store_for(sim: Sim, p: Person, kind: String, near: Vector3i, rank: int) ->
 func _store(sim: Sim, p: Person, item: Item) -> Dictionary:
 	if item == null:
 		return {}
-	var spot := _store_for(sim, p, item.kind, item.cell, 2) # best kind of store
+	var spot := _store_for(sim, p, item.kind, item.cell, 2, item.mark) # best kind of store
 	if spot == Vector3i.MAX:
-		spot = _store_for(sim, p, item.kind, item.cell, 1)
+		spot = _store_for(sim, p, item.kind, item.cell, 1, item.mark)
 	if spot == Vector3i.MAX:
 		return {}
-	var amount := mini(mini(CARRY, item.count - item.reserved), sim.space_for(item.kind, spot)) # pieces to move
+	var amount := mini(mini(CARRY, item.count - item.reserved), sim.space_for(item.kind, spot, 0, item.mark)) # pieces to move
 	return task("haul", "Storing " + Data.items[item.kind].name, [["go", item.cell], ["take", item.id, amount], ["go", spot], ["put"]], ["c%d" % WorldMap.index(spot)], [[item.id, amount]])
 
 
@@ -608,7 +609,7 @@ func _order_at(sim: Sim, p: Person, c: Vector3i) -> Dictionary:
 			return _build_task(sim, b) if sim.missing(b).is_empty() else _supply(sim, p, "build", b)
 		if b.removing:
 			return _build_task(sim, b)
-		if b.kind == "bed" and b.owner in [0, p.id]:
+		if b.is_a("bed") and b.owner in [0, p.id]:
 			b.owner = p.id
 			return task("sleep", "Sleeping", [["go", b.cell], ["sleep", b.id]])
 		if b.built and Data.buildings[b.kind].has("fuel"):

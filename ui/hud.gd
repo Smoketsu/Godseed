@@ -299,7 +299,7 @@ func _fill_tools() -> void:
 		"Build":
 			for kind in Data.buildings:
 				var info: Dictionary = Data.buildings[kind] # what it is
-				if info.has("hidden"):
+				if info.has("hidden") or not Research.knows(world.sim, info.get("idea", "")):
 					continue
 				_tool_button(info.name, {"do": "build", "kind": kind, "drag": info.get("drag", "")}, "%s. %s" % [_cost(kind), info.desc], Art.building_place(kind))
 		"Zones":
@@ -438,7 +438,10 @@ func _announce() -> void:
 	_announced = sim.events[-1].id if not sim.events.is_empty() else 0
 	if fresh.is_empty():
 		return
-	tell(fresh[0].text)
+	for event in fresh:
+		if Cast.tells(sim, event):
+			tell(event.text)
+			break
 	var quiet := _obituaries.is_empty() # whether no death was on screen
 	var before := _obituaries.size() + _pinned_news.size() # news waiting until now
 	fresh.reverse()
@@ -503,9 +506,11 @@ func skip_news() -> void:
 	_announced = world.sim.events[-1].id if not world.sim.events.is_empty() else 0
 
 
-## The living in the order the list shows them: pinned people first.
+## The living in the order the list shows them: pinned people first, then those the game follows closely.
 func _listed() -> Array:
-	return world.sim.pinned() + world.sim.living().filter(func(p: Person) -> bool: return not p.pinned)
+	var cast: Dictionary = world.sim.state.cast["in"] # those it follows
+	var rest := world.sim.living().filter(func(p: Person) -> bool: return not p.pinned) # everyone who isn't pinned
+	return world.sim.pinned() + rest.filter(func(p: Person) -> bool: return cast.has(p.id)) + rest.filter(func(p: Person) -> bool: return not cast.has(p.id))
 
 
 ## What the people list depends on, as text.
@@ -777,13 +782,13 @@ func _tab_gear(p: Person) -> void:
 			Look.label(_card_body, "None" + why, Art.SLATE, 13, CARD_BODY.x)
 			continue
 		var left: float = 1.0 - has.wear # share of its life left
-		var line := _item_line(has.kind, Data.items[has.kind].one.capitalize()) # its picture, name and life left
+		var line := _item_line(has.kind, Heirlooms.called(world.sim, has) if has.has("heirloom") else Quality.title(has.kind, has).capitalize()) # its picture, name and life left
 		Look.bar(line, left, Look.health_colour(left), 90)
 		Look.label(line, "%d%% left" % roundi(left * 100), Look.health_colour(left), 13)
 		Look.label(_card_body, Data.items[has.kind].meaning + ".", Art.SLATE, 12, CARD_BODY.x)
 	Look.label(_card_body, "In their hands", Art.GOLD, 13)
 	if p.carry_count > 0:
-		_item_line(p.carry_kind, "%d %s" % [p.carry_count, Data.items[p.carry_kind].get("one", Data.items[p.carry_kind].name) if p.carry_count == 1 else Data.items[p.carry_kind].name])
+		_item_line(p.carry_kind, Factions.goods([Quality.key(p.carry_kind, p.carry_mark), p.carry_count]))
 	else:
 		Look.label(_card_body, "Nothing", Art.SLATE, 13)
 
@@ -965,7 +970,9 @@ func _tell_tile(inside: Control, c: Vector3i) -> void:
 		_tell_building(inside, b)
 	var item: Item = sim.items.get(map.item_at[i]) # stack there
 	if item:
-		Look.label(inside, "%d %s" % [item.count, Data.items[item.kind].name] + ("" if not Data.items[item.kind].has("spoils") else ", %d%% fresh" % roundi(item.fresh * 100)))
+		Look.label(inside, Factions.goods([Quality.key(item.kind, item.mark), item.count]) + ("" if not Data.items[item.kind].has("spoils") else ", %d%% fresh" % roundi(item.fresh * 100)))
+		if item.mark.has("heirloom"):
+			Look.label(inside, Heirlooms.called(sim, item.mark) + (". Worn out" if item.fresh <= 0.0 else ""), Art.GOLD, 13)
 		if item.keeper:
 			Look.label(inside, "Hidden by %s" % sim.being(item.keeper).name, Art.EMBER, 13)
 	match map.feature[i]:

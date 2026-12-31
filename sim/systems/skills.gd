@@ -56,7 +56,7 @@ static func practise(sim: Sim, p: Person, key: String, seconds: float) -> void:
 	var skill: Dictionary = p.skills[key] # what they know
 	var before: float = skill.level # level until now
 	skill.used = sim.day
-	skill.level = minf(TOP, before + seconds / 60.0 * sim.tune.skill_rate * Miracles.learns(p) * Trials.share(p, "learn") * (2.0 if key in p.passions else 1.0) * (1.0 - before / (TOP + 1.0)))
+	skill.level = minf(TOP, before + seconds / 60.0 * sim.tune.skill_rate * Miracles.learns(p) * Trials.share(p, "learn") * Teaching.beside(sim, p, key) * (2.0 if key in p.passions else 1.0) * (1.0 - before / (TOP + 1.0)))
 	for mark in MASTERIES:
 		if before < mark and skill.level >= mark:
 			sim.note("skilled", p, null, "%s at %s" % [MASTERIES[mark], Data.more.skills.own.skills[key].name.to_lower()])

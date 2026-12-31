@@ -22,7 +22,7 @@ const FERTILE := 45
 ## Days from expecting a child to its birth. Unit: days.
 const CARRIED := 15
 ## Village size above which nobody plans a child. Unit: people.
-const CROWDED := 24
+const CROWDED := 80
 ## Food needed before a couple plans a child. Unit: days for everyone.
 const ENOUGH := 3.0
 ## Age from which old age may kill. Unit: years.

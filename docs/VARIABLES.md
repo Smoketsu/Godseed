@@ -48,6 +48,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `flu_rate` | How often flu arrives and how easily it spreads. 0 turns it off. | multiplier | 0.0 to 5.0 | 1.0 |
 | `illness_rate` | How often wound fever, lung rot and husk sickness come. 0 turns them off. | multiplier | 0.0 to 5.0 | 1.0 |
 | `tree_reseed` | Chance each day that a tree seeds a new one on open ground beside it. | chance per day | 0.0 to 1.0 | 0.01 |
+| `masterworks` | How often a skilled maker makes a masterwork. 0 is never. | multiplier | 0.0 to 20.0 | 1.0 |
+| `deeds_named` | Chance that the weapon that ended a raid becomes an heirloom. | share | 0.0 to 1.0 | 0.25 |
 | `deer` | How many deer the woods hold. Those lost come back a few at a time, each season. | animals | 0.0 to 30.0 | 6.0 |
 | `wear_rate` | How fast spears and coats wear out. | multiplier | 0.0 to 5.0 | 1.0 |
 | `skill_rate` | How fast a beginner's skill rises with use. It slows as they get better. | levels per minute | 0.0 to 5.0 | 0.5 |
@@ -244,6 +246,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `map_id` | Map this lies on. | map ID | 0, the only map so far | nothing yet. |
 | `cell` | Tile and layer (z is -1 below, 0 ground, 1 above). | tiles | inside the map | hauling, buildings pushing it aside. |
 | `fresh` | How fresh food is; the stack is lost at 0. | share | 0 to 1 | time and temperature; averaged when stacks merge. |
+| `mark` | What sets it apart from others of its kind; see Quality. | none | quality 0 to 4 and heirloom ID, or empty for a plain thing | set once. |
 
 ## sim/map_maker.gd
 
@@ -297,7 +300,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `more` | What the systems in Data.SYSTEMS keep about this person, system -> plain data. | see each system | any | those systems. |
 | `skills` | What they are good at, key -> "level" and the day it was last "used". | levels, days | level 0 to 20; empty for creatures | Skills.give(), work, time. |
 | `passions` | Skills they learn twice as fast. | skill keys | 1 or 2 of them | Skills.give(). |
-| `gear` | What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear. | wear is a share | wear 0 (new) to 1 (worn out) | picking things up, blows, cold days. |
+| `gear` | What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear, and its mark if it isn't plain. | wear is a share | wear 0 (new) to 1 (worn out) | picking things up, blows, cold days. |
 | `squad` | Squad they fight in. | squad number | 0 for none, 1 to Squads.COUNT | the player. |
 | `drafted` | Whether they are called up: they do no work, and go and fight where they are told. | none | true or false | the player, their death. |
 | `sent` | Whether they were called up only by being sent somewhere, so that cancelling the order puts them back to work. | none | true or false | the player. |
@@ -320,6 +323,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `carry_kind` | Kind of item in their hands. | none | "" or a key of data/items.json | picking up, putting down. |
 | `carry_count` | Pieces in their hands. | pieces | 0 to 20 | picking up, putting down. |
 | `carry_fresh` | Freshness of carried food. | share | 0 to 1 | the stack it came from. |
+| `carry_mark` | What sets the item in their hands apart; see Quality. | none | a mark; it means nothing while their hands are empty | the stack it came from. |
 | `think_at` | Tick at which they next look for something to do. | ticks | 0 upward | finishing or failing a task. |
 | `break_until` | Tick until which they refuse work after a breakdown. | ticks | 0 upward | very low mood. |
 | `say` | Words they said last. They go in the Chronicle, and are never shown over their head. | none | any text | talking, singing, urgent needs. |
@@ -458,6 +462,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `Feature` | Things that grow or stand on a tile without being built. |  |  | Fixed |
 | `Zone` | Zones the player paints. STORE takes anything, LARDER takes food, FIELD grows turnips and HERBS herbs, CLEAN is swept. |  |  | Fixed |
 | `Mark` | Marks the player puts on tiles to ask for one job. PICK stays on a bush; the others clear when done. |  |  | Fixed |
+| `PAVED` | What floor_at holds where the ground is paved. A wooden floor is 1. |  |  | Fixed |
+| `PAVED_PACE` | How fast everyone walks on paving. | multiplier | multiplier | Fixed |
 | `ROOM_LIMIT` | The largest space that counts as a room. | tiles | tiles | Fixed |
 | `FIRE_REACH` | Distance at which an open fire is no longer felt. | tiles | tiles | Fixed |
 | `SIDES` | Steps to the four sides. |  |  | Fixed |
@@ -515,6 +521,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `GET_UP` | Health at which they get up again. | share | share | Fixed |
 | `BED_WOUNDS` | Total size of wounds above which someone goes to bed. | share of one part | share of one part | Fixed |
 | `BED_HEALTH` | Health below which someone with wounds goes to bed. | share | share | Fixed |
+| `DOWN` | How fast someone who has fallen and lies still bleeds, so there is time to carry them in once the fight is over. | share of a standing person's bleeding | share of a standing person's bleeding | Fixed |
 | `CLOTS` | How much of the bleeding stops by itself in a day. | share of a fully open wound | share of a fully open wound | Fixed |
 | `BAD_HARM` | Health lost in a day to a wound as large as its part that has gone bad. | share | share | Fixed |
 | `PLAIN_CARE` | How well a wound can be treated with bare hands and clean water. | share | share | Fixed |
@@ -532,6 +539,14 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `HERB_CARE` | How much better herbs make the care of an illness. | share | share | Fixed |
 | `APART` | How much farther someone ill goes for a bed apart from the others. | tiles | tiles | Fixed |
 | `TREAT_TIME` | Seconds it takes to treat someone. | seconds | seconds | Fixed |
+
+## sim/systems/cast.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `MOST` | How many people are followed. With no more than this in the village, everybody is. |  |  | Fixed |
+| `STAYS` | Shortest time in the cast, so that it doesn't flicker. | days | days | Fixed |
+| `FAMILY` | Relatives in the village it takes to be the head of a family. | people | people | Fixed |
 
 ## sim/systems/comfort.gd
 
@@ -584,9 +599,17 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `COAT_KEEPS` | How much of the cold a coat keeps out. | share | share | Fixed |
 | `SHABBY` | Wear at which gear is swapped for new if there is any in store. | share | share | Fixed |
 | `HUNT_REACH` | How far hunters look for deer. | tiles | tiles | Fixed |
-| `PLAIN_WORK` | How much of its life new gear has when a beginner made it; for gear, a stack's `fresh` is the life left. | share | share | Fixed |
-| `SKILL_WORK` | How much each level of crafting adds. | share | share | Fixed |
 | `STARTLED` | Distance at which deer notice someone and run. | tiles | tiles | Fixed |
+
+## sim/systems/crews.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TELLS` | Village size from which the game tells the player about crews. | people | people | Fixed |
+| `LIKES` | What a passion for the work counts for when choosing, in skill levels. |  |  | Fixed |
+| `KEEPS` | What having done it until now counts for, so that crews don't change all the time. | skill levels | skill levels | Fixed |
+| `BUSY` | What each other crew someone is in already counts against them. | skill levels | skill levels | Fixed |
+| `FIRST` | Priority of the job for its crew. | priority level | priority level | Fixed |
 
 ## sim/systems/deeds.gd
 
@@ -756,6 +779,20 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `RATS_EAT` | Share of the food above RAT_DAYS that rats eat each day, half as much on a shelf or below ground. | share | share | Fixed |
 | `LONG_WINTER` | How much colder a long winter is. | degrees C | degrees C | Fixed |
 
+## sim/systems/heirlooms.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `MENDS` | Skill in crafting needed to mend one. | levels | levels | Fixed |
+| `PROUD` | What carrying one does for a mood. | mood points | mood points | Fixed |
+| `SOLD` | What selling one does to its owner's mood, and to those who are fond of them. | mood points | mood points | Fixed |
+| `HURTS` | How long that lasts. | days | days | Fixed |
+| `QUARREL` | Chance that two people with an equal claim fall out over it, if they aren't friends. | share | share | Fixed |
+| `FRIENDS` | Opinion from which people don't. | opinion points | opinion points | Fixed |
+| `WAITS` | Days after a death without a wake until it passes on anyway. | days | days | Fixed |
+| `LINES` | Most lines a story keeps, besides its first. | lines | lines | Fixed |
+| `DEAR` | How much dearer an heirloom is than another thing as good. | multiplier | multiplier | Fixed |
+
 ## sim/systems/losses.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -858,10 +895,27 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `KIND` | Traits of those who mind seeing someone made to work, or go hungry. |  |  | Fixed |
 | `JOBS` | Work they can be put to. |  |  | Fixed |
 
+## sim/systems/quality.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `NAMES` | Names of the grades. "" is plain, which goes without saying. |  |  | Fixed |
+| `EFFECT` | How much each grade does, beside plain. | multiplier | multiplier | Fixed |
+| `LIFE` | How long each lasts and what it is worth, beside plain. | multiplier | multiplier | Fixed |
+| `STEPS` | Points from which work is plain, good and fine. A point is a level of the maker's skill, or as much help as one. | points | points | Fixed |
+| `LUCK` | How far luck moves a piece of work up or down, as a standard deviation. | points | points | Fixed |
+| `ROOM` | What the right room for the work gives. | points | points | Fixed |
+| `DARK` | What working in the dark, with no fire near, takes. | points | points | Fixed |
+| `MOOD` | What the best or worst mood gives or takes. | points | points | Fixed |
+| `MASTER` | Skill from which someone may make a masterwork. | levels | levels | Fixed |
+| `CHANCE` | Chance of one for each level from there on. | share | share | Fixed |
+| `SWAP` | How much better something must be before people swap what they have for it. | multiplier | multiplier | Fixed |
+
 ## sim/systems/raids.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
+| `CROWD` | How many people beyond the first eight bring one more raider. | people | people | Fixed |
 | `LOSSES` | Share of a group that has to fall before the rest give up. | share | share | Fixed |
 | `STAY` | How long a group stays at most. | days | days | Fixed |
 | `SEEN` | How long before they arrive someone sees them coming, and with a watchtower. | days | days | Fixed |
@@ -962,6 +1016,25 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `BITE` | Time between bites while it blocks the way. The wounds are those of bare hands, larger with its size. | multiplier | multiplier | Fixed |
 | `GAP` | A gap is a tile with something solid this near on two opposite sides. | tiles | tiles | Fixed |
 
+## sim/systems/teaching.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `APPRENTICE` | Youngest apprentice. | years | years | Fixed |
+| `PUPIL` | Youngest pupil at the school bench. | years | years | Fixed |
+| `BETTER` | How much better a master must be to teach someone. | skill levels | skill levels | Fixed |
+| `OFFERS` | How many masters the card offers. |  |  | Fixed |
+| `NEAR` | How near their master an apprentice learns faster from their own work. | tiles | tiles | Fixed |
+| `BESIDE` | How much faster that is. | multiplier | multiplier | Fixed |
+| `WATCHING` | What watching a master at work teaches, beside doing it oneself. | multiplier | multiplier | Fixed |
+| `SITTING` | Longest that an apprentice watches at a time. | seconds | seconds | Fixed |
+| `SHORT` | Shortest sitting that brings them closer. | seconds | seconds | Fixed |
+| `APART` | Time between sittings. | days | days | Fixed |
+| `CLOSER` | How much closer one sitting brings the two. | opinion points | opinion points | Fixed |
+| `LESSON` | How long a lesson at the bench lasts. | seconds | seconds | Fixed |
+| `TAUGHT` | What a lesson teaches each pupil, beside doing the thing oneself. | multiplier | multiplier | Fixed |
+| `HOURS` | Hours in which there are lessons. | share of a day, from and to | share of a day, from and to | Fixed |
+
 ## sim/systems/temper.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -1051,6 +1124,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
+| `CHOIR` | Village size above which more people make no more faith in all, as each visit is worth less. | people | people | Fixed |
 | `FREE` | Mark at which someone stops making faith. | Mark points | Mark points | Fixed |
 | `VISIT` | Seconds one visit to the shrine takes. | seconds | seconds | Fixed |
 | `FED` | Food in the god's belly above which it makes ichor. | need points | need points | Fixed |

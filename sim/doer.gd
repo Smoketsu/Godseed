@@ -62,7 +62,7 @@ func _release_items(sim: Sim, p: Person) -> void:
 func _put_down(sim: Sim, p: Person) -> void:
 	var count := p.carry_count # pieces to leave
 	p.carry_count = 0
-	sim.drop(p.carry_kind, count, p.cell, p.carry_fresh)
+	sim.drop(p.carry_kind, count, p.cell, p.carry_fresh, 0, p.carry_mark)
 	p.carry_kind = ""
 
 
@@ -98,7 +98,7 @@ func _walk(sim: Sim, p: Person, step: Array) -> int:
 		p.path = sim.map.find_wide_path(p.cell, goal, Giant.WIDTHS[Growing.size(sim)]) if big else sim.map.find_path(p.cell, goal)
 		if p.path.is_empty():
 			return FAILED
-	p.move += sim.tune.walk_speed * Body.walk_pace(p) * _speed(p) * TICK * (LOADED if step.size() > 2 else 1.0)
+	p.move += sim.tune.walk_speed * Body.walk_pace(p) * _speed(p) * (WorldMap.PAVED_PACE if sim.map.floor_at[WorldMap.index(p.cell)] == WorldMap.PAVED else 1.0) * TICK * (LOADED if step.size() > 2 else 1.0)
 	while not p.path.is_empty():
 		var next: Vector3i = p.path[0] # next tile
 		if p is Creature and Strength.blocks(sim, next): # the god lies across the way
@@ -140,6 +140,7 @@ func _do_take(sim: Sim, p: Person, step: Array) -> int:
 	p.carry_kind = item.kind
 	p.carry_count = amount
 	p.carry_fresh = item.fresh
+	p.carry_mark = item.mark
 	sim.remove_item(item, amount)
 	if p.task.job == "eat" and sim.food_stock() == 0:
 		Traits.took_last(sim, p)
@@ -494,7 +495,7 @@ func _do_fetch(sim: Sim, p: Person, step: Array) -> int:
 func _do_hide(sim: Sim, p: Person, _step: Array) -> int:
 	var count := p.carry_count # pieces hidden
 	p.carry_count = 0
-	sim.drop(p.carry_kind, count, p.cell, p.carry_fresh, p.id)
+	sim.drop(p.carry_kind, count, p.cell, p.carry_fresh, p.id, p.carry_mark)
 	p.carry_kind = ""
 	p.trait_at.hoarder = sim.tick + sim.ticks(5.0)
 	Traits.say(sim, p, "hoarder")
@@ -511,6 +512,7 @@ func _do_roam(sim: Sim, p: Person, _step: Array) -> int:
 	p.carry_kind = find.item
 	p.carry_count = int(find.count)
 	p.carry_fresh = 1.0
+	p.carry_mark = {}
 	p.task.label = "Bringing something home"
 	p.task.steps[p.task.at + 2].append(find.text)
 	return DONE

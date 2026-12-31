@@ -62,30 +62,51 @@ static func new_season(sim: Sim) -> void:
 		please(sim, key, float(list()[key].drift_god if sim.god else list()[key].drift) + (float(list()[key].start) - relation(sim, key)) * FORGETS)
 
 
-## What one piece of item `kind` is worth. Unit: value points; one piece of wood is worth 1.
+## What one piece of `kind` is worth, an item or its key with a grade (see Quality). Unit: value points; one piece of wood is worth 1.
 static func worth(kind: String) -> float:
-	return float(Data.more.factions.own.worth.get(kind, 5))
+	return float(Data.more.factions.own.worth.get(Quality.kind(kind), 5)) * Quality.life(Quality.mark(kind)) * (Heirlooms.DEAR if kind.count(":") == 2 else 1.0)
 
 
-## Pieces of item `kind` that nobody hides and no task has been promised.
+## Pieces of `kind`, an item with its grade as Quality.key(), that nobody hides and no task has been promised.
 static func spare(sim: Sim, kind: String) -> int:
+	var name := Quality.kind(kind) # the item
+	var mark := Quality.mark(kind) # its grade
 	var out := 0 # pieces counted so far
 	for item in sim.items.values():
-		if item.kind == kind and item.keeper == 0:
+		if item.keeper == 0 and item.kind == name and item.mark == mark:
 			out += item.count - item.reserved
 	return out
 
 
-## Takes `count` spare pieces of item `kind` out of the stores. Returns false, and takes nothing, if there are too few.
+## Everything in store that is spare, as keys, in the order of the data and then by grade.
+static func kinds(sim: Sim) -> Array:
+	var found := {} # key -> its place in the order
+	for item in sim.items.values():
+		if item.keeper == 0 and item.count > item.reserved:
+			found[Quality.key(item.kind, item.mark)] = Data.items.keys().find(item.kind) * 10 + Quality.grade(item.mark)
+	var out := found.keys() # the keys
+	out.sort_custom(func(a: String, b: String) -> bool: return found[a] < found[b] if found[a] != found[b] else a < b)
+	return out
+
+
+## Takes `count` spare pieces of `kind` out of the stores. Returns false, and takes nothing, if there are too few.
 static func take(sim: Sim, kind: String, count: int) -> bool:
 	if spare(sim, kind) < count:
 		return false
 	for item in sim.items.values():
-		if item.kind == kind and item.keeper == 0 and count > 0:
+		if count > 0 and item.keeper == 0 and Quality.key(item.kind, item.mark) == kind:
 			var some := mini(count, item.count - item.reserved) # pieces from this stack
 			sim.remove_item(item, some)
 			count -= some
 	return true
+
+
+## `count` pieces of `kind`, an item with its mark as Quality.key(), arrive in the village at tile `c`.
+static func bring(sim: Sim, kind: String, count: int, c: Vector3i) -> void:
+	var mark := Quality.mark(kind) # what sets it apart
+	sim.drop(Quality.kind(kind), count, c, 1.0, 0, mark)
+	if mark.has("heirloom") and count > 0:
+		Heirlooms.home(sim, mark.heirloom)
 
 
 ## Food to give away, dearest last, worth at least `value` points, as [[item, pieces], ...], or empty if there is too little.
@@ -127,9 +148,9 @@ static func may_give(sim: Sim, key: String) -> bool:
 	return sim.state.factions.gifts.get(key, -1) != _season(sim)
 
 
-## `pair`, an [item, pieces] pair, in words, such as "12 scrap".
+## `pair`, a [key, pieces] pair, in words, such as "12 scrap".
 static func goods(pair: Array) -> String:
-	return "%d %s" % [pair[1], Data.items[pair[0]].name]
+	return "%d %s" % [pair[1], Quality.title(Quality.kind(pair[0]), Quality.mark(pair[0]), pair[1])]
 
 
 ## The factions remember some of what happens. `event` is what was recorded.

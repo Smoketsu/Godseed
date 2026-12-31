@@ -51,6 +51,95 @@
   }
  },
  "buildings": {
+   "joined_bed": {
+   "name": "Joined bed",
+   "as": "bed",
+   "cost": {
+    "wood": 14
+   },
+   "work": 10,
+   "cosy": 8,
+   "bed": true,
+   "idea": "joinery",
+   "desc": "A bed in every way, and it makes its room more comfortable.",
+   "pixels": [
+    "................",
+    "..wwwwwwwwwwww..",
+    "..weeeeeeeeeew..",
+    "..wdbbbbbbbbdw..",
+    "..wbbbbbbbbbbw..",
+    "..wbbbbbbbbbbw..",
+    "..wffffffffffw..",
+    "..wttttttttttw..",
+    "..wttfttttfttw..",
+    "..wttttttttttw..",
+    "..wttfttttfttw..",
+    "..wttttttttttw..",
+    "..wttttttttttw..",
+    "..weeeeeeeeeew..",
+    "..wwwwwwwwwwww..",
+    "..d..........d.."
+   ]
+  },
+  "joined_table": {
+   "name": "Joined table",
+   "as": "table",
+   "cost": {
+    "wood": 16
+   },
+   "work": 10,
+   "cosy": 8,
+   "solid": true,
+   "table": true,
+   "idea": "joinery",
+   "desc": "A table in every way, and it makes its room more comfortable.",
+   "pixels": [
+    "................",
+    "................",
+    "................",
+    "..eeeeeeeeeeee..",
+    ".eewwwwwwwwwwee.",
+    ".ewwewwwwwwewwe.",
+    ".ewwwwyyyywwwwe.",
+    ".ewwewwwwwwewwe.",
+    ".eewwwwwwwwwwee.",
+    "..wwwwwwwwwwww..",
+    "..dddddddddddd..",
+    "...wd......dw...",
+    "...wd......dw...",
+    "..wwd......dww..",
+    "................",
+    "................"
+   ]
+  },
+  "chair": {
+   "name": "Chair",
+   "cost": {
+    "wood": 5
+   },
+   "work": 4,
+   "cosy": 5,
+   "idea": "joinery",
+   "desc": "Makes any room a little more comfortable, for wood alone.",
+   "pixels": [
+    "................",
+    "....w......w....",
+    "....wwwwwwww....",
+    "....w.e..e.w....",
+    "....wwwwwwww....",
+    "....w.e..e.w....",
+    "....wwwwwwww....",
+    "....wttttttw....",
+    "....wttttttw....",
+    "....wwwwwwww....",
+    "....dddddddd....",
+    "....d......d....",
+    "....d......d....",
+    "....d......d....",
+    "................",
+    "................"
+   ]
+  },
   "rug": {
    "name": "Rug",
    "cost": {"hide": 3},

@@ -1,0 +1,42 @@
+{
+ "events": {
+  "apprenticed": {
+   "text": "{who} became {whom}'s apprentice, to learn {what}.",
+   "notable": true
+  },
+  "learned": {
+   "text": "{who} had learned nearly all that {whom} knew of {what}, and stopped being an apprentice.",
+   "notable": true
+  }
+ },
+ "buildings": {
+  "school_bench": {
+   "name": "School bench",
+   "cost": {
+    "wood": 14
+   },
+   "work": 7,
+   "solid": true,
+   "idea": "teaching",
+   "desc": "Once a day whoever knows most gives all the children from five years a lesson here.",
+   "pixels": [
+    "................",
+    "................",
+    "................",
+    ".kkkkkkkkkkkkkk.",
+    ".knneneennennnk.",
+    ".knnnnennnennnk.",
+    ".kkkkkkkkkkkkkk.",
+    "................",
+    "wwwwwwwwwwwwwwww",
+    "uuuuuuuuuuuuuuuu",
+    "dddddddddddddddd",
+    ".wd..........wd.",
+    "..wwwww..wwwww..",
+    "..ddddd..ddddd..",
+    "..w...w..w...w..",
+    "................"
+   ]
+  }
+ }
+}

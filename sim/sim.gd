@@ -386,6 +386,10 @@ func _update_rooms() -> void:
 		if b.lit:
 			var room := map.room_of(WorldMap.index(b.cell)) # room this fire heats
 			heat[room] = heat.get(room, 0.0) + Data.buildings[b.kind].heat
+			if Data.buildings[b.kind].has("shares"):
+				var beside := _room_beside(b.cell, room) # the room behind it
+				if beside >= 0:
+					heat[beside] = heat.get(beside, 0.0) + Data.buildings[b.kind].heat * Data.buildings[b.kind].shares
 	for room in map.all_rooms():
 		var layer := WorldMap.cell_of(room).z # layer it is on
 		var target: float = tune.cellar_temp if layer == -1 else outdoor + tune.insulation # where it settles unheated
@@ -399,6 +403,17 @@ func _update_rooms() -> void:
 		map.room_temp[room] = lerpf(old, target, 0.06)
 
 
+
+
+## Another room than `room` within two tiles of `c`, straight through a wall, or -1. The largest if there are several.
+func _room_beside(c: Vector3i, room: int) -> int:
+	var best := -1 # largest so far
+	for side in WorldMap.SIDES:
+		var t: Vector3i = c + side * 2 # the tile behind the wall
+		var other := map.room_of(WorldMap.index(t)) if WorldMap.inside(t) else -1 # its room
+		if other >= 0 and other != room and (best < 0 or map.all_rooms()[other].size() > map.all_rooms()[best].size()):
+			best = other
+	return best
 
 
 ## Air temperature at tile `c`: its room, or outdoors with nearby open fires.
@@ -831,23 +846,23 @@ func stack_limit(kind: String, c: Vector3i) -> int:
 	return int(Data.items[kind].stack) * (2 if on_shelf(c) else 1)
 
 
-## How many more pieces of `kind` fit on tile `c`; 0 if something else lies there, or the same thing kept by anyone but `keeper`.
-func space_for(kind: String, c: Vector3i, keeper: int = 0) -> int:
+## How many more pieces of `kind` fit on tile `c`; 0 if something else lies there, or the same thing kept by anyone but `keeper` or with another `mark`.
+func space_for(kind: String, c: Vector3i, keeper: int = 0, mark: Dictionary = {}) -> int:
 	var id := map.item_at[WorldMap.index(c)] # stack there, 0 for none
 	if id == 0:
 		return stack_limit(kind, c)
 	var item: Item = items[id] # that stack
-	return maxi(0, stack_limit(kind, c) - item.count) if item.kind == kind and item.keeper == keeper else 0
+	return maxi(0, stack_limit(kind, c) - item.count) if item.kind == kind and item.keeper == keeper and item.mark == mark else 0
 
 
-## Puts `count` pieces of `kind` on or near tile `c`. `fresh` is their freshness from 0 to 1, and `keeper` who is hiding them, if anyone.
-func drop(kind: String, count: int, c: Vector3i, fresh: float = 1.0, keeper: int = 0) -> void:
+## Puts `count` pieces of `kind` on or near tile `c`. `fresh` is their freshness from 0 to 1, `keeper` who is hiding them, if anyone, and `mark` what sets them apart; see Quality.
+func drop(kind: String, count: int, c: Vector3i, fresh: float = 1.0, keeper: int = 0, mark: Dictionary = {}) -> void:
 	while count > 0:
-		var spot := map.nearest_where(c, 25, func(t: Vector3i) -> bool: return map.can_stand(t) and space_for(kind, t, keeper) > 0) # where some of it fits
+		var spot := map.nearest_where(c, 25, func(t: Vector3i) -> bool: return map.can_stand(t) and space_for(kind, t, keeper, mark) > 0) # where some of it fits
 		if spot == Vector3i.MAX:
 			return
 		var i := WorldMap.index(spot) # that tile
-		var amount := mini(count, space_for(kind, spot, keeper)) # pieces that fit
+		var amount := mini(count, space_for(kind, spot, keeper, mark)) # pieces that fit
 		if map.item_at[i]:
 			var item: Item = items[map.item_at[i]] # stack already there
 			item.fresh = (item.fresh * item.count + fresh * amount) / (item.count + amount)
@@ -860,6 +875,7 @@ func drop(kind: String, count: int, c: Vector3i, fresh: float = 1.0, keeper: int
 			item.cell = spot
 			item.fresh = fresh
 			item.keeper = keeper
+			item.mark = mark
 			items[item.id] = item
 			map.item_at[i] = item.id
 		map.live.redraw[i] = true
@@ -934,9 +950,14 @@ func finish_building(b: Building, p: Person) -> void:
 	var i := WorldMap.index(b.cell) # its tile
 	b.built = true
 	note_first("built", p, kind.name.to_lower())
+	if Quality.furniture(b.kind):
+		b.more.mark = Quality.judge(self, p, "building", b.cell, false, true)
+		if Quality.grade(b.more.mark) == 4:
+			note("masterwork", p, null, "a " + kind.name.to_lower())
 	if kind.has("floor"):
-		map.floor_at[i] = 1
+		map.floor_at[i] = WorldMap.PAVED if kind.has("paved") else 1
 		map.floor_plan_at[i] = 0
+		map.pave(i)
 		buildings.erase(b.id)
 		map.rooms_changed()
 	if kind.has("seals"):
@@ -1100,6 +1121,7 @@ func command(order: Dictionary) -> void:
 				map.set_zone(WorldMap.index(c), 0)
 		"priority":
 			people[order.person].priorities[order.job] = clampi(order.level, 0, 4)
+			Crews.by_hand(self, people[order.person], order.job)
 		"order":
 			var p: Person = people[order.person] # who is being told
 			if p.alive and not p.fallen and Growing.no_orders(self) == "":
@@ -1195,7 +1217,7 @@ func alerts() -> Array[String]:
 	var trapped := alive.filter(func(p: Person) -> bool: return not map.can_reach(p.cell, doorstep())) # cut off from the egg
 	if not trapped.is_empty():
 		out.append("%s can't get back to the egg" % _names(trapped))
-	var cut_off := buildings.values().filter(func(b: Building) -> bool: return b.built and not b.removing and (b.kind == "bed" or Data.buildings[b.kind].has("fuel")) and map.spot_beside(doorstep(), b.cell, true) == Vector3i.MAX) # fires and beds nobody can use
+	var cut_off := buildings.values().filter(func(b: Building) -> bool: return b.built and not b.removing and (b.is_a("bed") or Data.buildings[b.kind].has("fuel")) and map.spot_beside(doorstep(), b.cell, true) == Vector3i.MAX) # fires and beds nobody can use
 	if trapped.is_empty() and not alive.is_empty() and not cut_off.is_empty():
 		out.append("Nobody can get to the %s. Something blocks the way in" % Data.buildings[cut_off[0].kind].name.to_lower())
 	var starving := alive.filter(func(p: Person) -> bool: return p.hunger < 0.05) # nothing in their belly
@@ -1214,8 +1236,12 @@ func alerts() -> Array[String]:
 		out.append("Less than a day of food left")
 	if outdoor < 10.0 and fires().is_empty():
 		out.append("No fire is burning")
+	var marked := map.mark_cells(WorldMap.Mark.CHOP).size() # trees to chop
+	var in_reach := reachable(WorldMap.Mark.CHOP) # those someone can get to
+	if in_reach.size() < marked:
+		out.append("Nobody can get to %d of the marked trees. Mark others" % (marked - in_reach.size()))
 	var burning := fires().size() * tune.fuel_per_day * Workplaces.burns(self) as float # wood the fires eat in a day
-	var wood_days := (stock("wood") + map.mark_cells(WorldMap.Mark.CHOP).size() * Doer.TREE_WOOD) / maxf(burning, 1.0) # how long the wood lasts, with the trees marked
+	var wood_days := (stock("wood") + in_reach.size() * Doer.TREE_WOOD) / maxf(burning, 1.0) # how long the wood lasts, with the marked trees in reach
 	if burning > 0.0 and wood_days < (WINTER_WOOD if season() == 2 else 2.0):
 		out.append("Winter is coming and there is wood for %d days. Mark trees to chop" % int(wood_days) if season() == 2 else "Less than two days of wood left. Mark trees to chop")
 	var fields := map.zone_cells(WorldMap.Zone.FIELD) # field tiles
@@ -1224,6 +1250,12 @@ func alerts() -> Array[String]:
 	if season() == 2 and map.all_rooms().keys().all(func(r: int) -> bool: return WorldMap.cell_of(r).z != 0):
 		out.append("Winter is coming and there is no closed room")
 	return out
+
+
+## Tiles marked `mark` that people can get to from the egg.
+func reachable(mark: int) -> Array:
+	var from := doorstep() # where they come from
+	return map.mark_cells(mark).keys().map(WorldMap.cell_of).filter(func(c: Vector3i) -> bool: return map.spot_beside(from, c) != Vector3i.MAX)
 
 
 ## Tile just below the egg, used as the heart of the settlement.

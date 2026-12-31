@@ -901,6 +901,13 @@ func test_the_screen_is_laid_out_without_overlaps() -> void:
 		check(Rect2(0, 0, 1280, 720).encloses(box) and box.size.x >= least.x and box.size.y >= least.y, "the %s is at %s and needs %s" % [names[a], box, least])
 		for b in range(a + 1, names.size()):
 			check(not box.intersects(parts[names[b]].get_global_rect()), "the %s covers the %s" % [names[a], names[b]])
+	sim.state.research.known = Data.more.research.own.ideas.keys() # every building there is; the lessons are over by then
+	hud._open_tools("")
+	hud._open_tools("Build")
+	for k in 4:
+		await process_frame
+	for name in ["bar", "colonists", "pop-out"]:
+		check(not parts.commands.get_global_rect().intersects(parts[name].get_global_rect()), "with every idea known the commands cover the %s" % name)
 	for k in 9: # a long story, and the longest farewell, must fit too
 		sim.note("argument", p, sim.living()[1])
 		sim.events[-1].text = "Somebody with a long name and another with a longer one argued about what really happened that night."

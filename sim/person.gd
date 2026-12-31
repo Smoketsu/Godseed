@@ -70,7 +70,7 @@ var more: Dictionary = {}
 var skills: Dictionary = {}
 ## Skills they learn twice as fast. Unit: skill keys. Range: 1 or 2 of them. Changed by: Skills.give().
 var passions: Array = []
-## What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear. Unit: wear is a share. Range: wear 0 (new) to 1 (worn out). Changed by: picking things up, blows, cold days.
+## What they wear and carry for fighting, slot ("weapon" or "coat") -> kind and wear, and its mark if it isn't plain. Unit: wear is a share. Range: wear 0 (new) to 1 (worn out). Changed by: picking things up, blows, cold days.
 var gear: Dictionary = {}
 ## Squad they fight in. Unit: squad number. Range: 0 for none, 1 to Squads.COUNT. Changed by: the player.
 var squad: int = 0
@@ -116,6 +116,8 @@ var carry_kind: String = ""
 var carry_count: int = 0
 ## Freshness of carried food. Unit: share. Range: 0 to 1. Changed by: the stack it came from.
 var carry_fresh: float = 1.0
+## What sets the item in their hands apart; see Quality. Unit: none. Range: a mark; it means nothing while their hands are empty. Changed by: the stack it came from.
+var carry_mark: Dictionary = {}
 ## Tick at which they next look for something to do. Unit: ticks. Range: 0 upward. Changed by: finishing or failing a task.
 var think_at: int = 0
 ## Tick until which they refuse work after a breakdown. Unit: ticks. Range: 0 upward. Changed by: very low mood.

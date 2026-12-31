@@ -2,7 +2,7 @@ class_name Trade
 extends RefCounted
 ## Buying and selling with the settlement of each faction, through a trader who visits or a caravan of the village's own.
 ## data/more/trade.json holds the settlements, by faction: name, days (how far away Country puts it), sells (item -> pieces each season) and wants (items they pay full worth for).
-## A bargain is two dictionaries, item -> pieces: `buy` is what the village gets and `sell` what it gives.
+## A bargain is two dictionaries, item with its grade (Quality.key) -> pieces: `buy` is what the village gets and `sell` what it gives.
 ##
 ## sim.state.trade holds
 ##   stock      faction -> item -> pieces its settlement can sell now
@@ -130,7 +130,7 @@ static func asks(sim: Sim, key: String, kind: String, ids: Array, visit: bool) -
 
 ## What faction `key` pays for one piece of `kind`. Unit: value points.
 static func pays(sim: Sim, key: String, kind: String) -> float:
-	return Factions.worth(kind) * PAYS["short" if sim.state.trade.short[key] == kind else ("wants" if kind in list()[key].wants else "other")]
+	return Factions.worth(kind) * PAYS["short" if sim.state.trade.short[key] == Quality.kind(kind) else ("wants" if Quality.kind(kind) in list()[key].wants else "other")]
 
 
 ## What `buy` costs from faction `key`, bargained for by the people with IDs `ids`. Unit: value points.
@@ -148,11 +148,14 @@ static func pieces(load: Dictionary) -> int:
 	return load.values().reduce(func(sum: int, count: int) -> int: return sum + count, 0)
 
 
-## Goods worth at least `need` to faction `key`, best paid first, from at most `share` of what is spare. As much as there is, if that isn't enough.
+## Goods worth at least `need` to faction `key`, best paid first and never fine ones, masterworks or heirlooms, from at most `share` of what is spare. As much as there is, if that isn't enough.
 static func payment(sim: Sim, key: String, need: float, share: float = 1.0) -> Dictionary:
 	var out := {} # item -> pieces
-	var kinds := Data.items.keys().filter(func(kind: String) -> bool: return kind != "tools" and not goods(sim, key, false).has(kind)) # what to pay with; not what they sell themselves
-	kinds.sort_custom(func(a: String, b: String) -> bool: return pays(sim, key, a) / Factions.worth(a) > pays(sim, key, b) / Factions.worth(b) if pays(sim, key, a) / Factions.worth(a) != pays(sim, key, b) / Factions.worth(b) else Data.items.keys().find(a) < Data.items.keys().find(b))
+	var kinds := Factions.kinds(sim).filter(func(kind: String) -> bool: return kind != "tools" and Quality.grade(Quality.mark(kind)) < 3 and not Quality.mark(kind).has("heirloom") and not goods(sim, key, false).has(kind)) # what to pay with; not what they sell themselves
+	var kinds_at := {} # each one's place in that list
+	for k in kinds.size():
+		kinds_at[kinds[k]] = k
+	kinds.sort_custom(func(a: String, b: String) -> bool: return pays(sim, key, a) / Factions.worth(a) > pays(sim, key, b) / Factions.worth(b) if pays(sim, key, a) / Factions.worth(a) != pays(sim, key, b) / Factions.worth(b) else kinds_at[a] < kinds_at[b])
 	for kind in kinds:
 		var count := mini(floori(Factions.spare(sim, kind) * share), ceili(need / pays(sim, key, kind))) # pieces of it
 		if count > 0:
@@ -179,7 +182,7 @@ static func refusal(sim: Sim, key: String, buy: Dictionary, sell: Dictionary, id
 		if int(buy[kind]) <= 0 or int(buy[kind]) > int(there.get(kind, 0)):
 			return "They don't have that much"
 	for kind in sell:
-		if not Data.items.has(kind) or int(sell[kind]) <= 0 or int(sell[kind]) > Factions.spare(sim, kind):
+		if int(sell[kind]) <= 0 or int(sell[kind]) > Factions.spare(sim, kind):
 			return "We don't have that much"
 	if value(sim, key, sell) < cost(sim, key, buy, ids, visit) - 0.01:
 		return "They want more for that"
@@ -224,14 +227,18 @@ static func command(sim: Sim, order: Dictionary) -> bool:
 	var speaker := _speaker(_speakers(sim, ids, visit)) # who bargains
 	for kind in sell:
 		Factions.take(sim, kind, int(sell[kind]))
+		if Quality.mark(kind).has("heirloom"):
+			Heirlooms.sold(sim, Quality.mark(kind).heirloom, key)
 	for kind in buy:
 		there[kind] = int(there[kind]) - int(buy[kind])
+		if Quality.mark(kind).has("heirloom"):
+			Heirlooms.fetched(sim, Quality.mark(kind).heirloom)
 	Factions.please(sim, key, price * THANKS)
 	if speaker:
 		Skills.practise(sim, speaker, "speech", PRACTICE)
 	if visit:
 		for kind in buy:
-			sim.drop(kind, int(buy[kind]), sim.doorstep())
+			Factions.bring(sim, kind, int(buy[kind]), sim.doorstep())
 		sim.note("traded", null, null, "%s for %s" % [words(sell), words(buy)])
 		return true
 	for pair in Factions.parcel(sim, food_for(sim, key, ids.size())):
@@ -264,7 +271,9 @@ static func _return(sim: Sim) -> void:
 			brought[kind] = floori(int(brought[kind]) * (1.0 - ROBBED))
 		sim.note("caravan_robbed")
 	for kind in brought:
-		sim.drop(kind, int(brought[kind]), from)
+		Factions.bring(sim, kind, int(brought[kind]), from)
+		if int(brought[kind]) == 0 and Quality.mark(kind).has("heirloom"):
+			Heirlooms.strayed(sim, Quality.mark(kind).heirloom)
 	sim.note("caravan_back", null, null, "%s came back from %s with %s" % [Expeditions._names(sim, trip.people), list()[trip.to].name, words(brought)])
 
 

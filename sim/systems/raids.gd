@@ -5,6 +5,8 @@ extends RefCounted
 ## Sometimes one thief comes at night instead. Fighting itself is in Squads, which asks plan() here what each raider does next.
 ## In every function here `sim` is the game and `c` is a raider.
 
+## How many people beyond the first eight bring one more raider. Unit: people.
+const CROWD := 5.0
 ## Share of a group that has to fall before the rest give up. Unit: share.
 const LOSSES := 0.33
 ## How long a group stays at most. Unit: days.
@@ -95,8 +97,8 @@ static func arrive(sim: Sim, want: String, from: String) -> Array:
 static func strength(sim: Sim, from: String) -> int:
 	var people := sim.living().size() # how many live here
 	var wealth: float = Data.items.keys().reduce(func(sum: float, kind: String) -> float: return sum + (sim.stock(kind) if Data.items[kind].has("slot") or Data.items[kind].food > 0 else 0), 0.0) # what is worth taking, in pieces
-	var count := 3.0 + maxf(0.0, floorf(float(sim.day) / Sim.DAYS_PER_YEAR) - 1.0) + maxf(0.0, people - 8.0) / 3.0 + minf(2.0, wealth / 800.0) * (1.0 if sim.state.raids.party > 1 else 0.0) # raiders
-	return clampi(roundi(count * (1.25 if from else 1.0) * sim.tune.raid_strength * sim.map.land().raiders), 1, 16)
+	var count := 3.0 + maxf(0.0, floorf(float(sim.day) / Sim.DAYS_PER_YEAR) - 1.0) + maxf(0.0, people - 8.0) / CROWD + minf(2.0, wealth / 800.0) * (1.0 if sim.state.raids.party > 1 else 0.0) # raiders
+	return clampi(roundi(count * (1.25 if from else 1.0) * sim.tune.raid_strength * sim.map.land().raiders), 1, 16 + maxi(0, ceili((people - 40) / CROWD)))
 
 
 ## True if a finished watchtower stands.
@@ -121,6 +123,7 @@ static func _over(sim: Sim, group: Dictionary) -> void:
 		sim.note("raid_lost", null, null, loot)
 	else:
 		sim.note("raid_won")
+		Heirlooms.raid_beaten(sim, group)
 
 
 ## Task for raider `c`: leave when it is time, fight whoever is close, else go for what the group wants.
@@ -146,9 +149,9 @@ static func plan(sim: Sim, c: Creature) -> Dictionary:
 		for wanted in ([group.want] if group.want == "food" else [group.want, "food"]):
 			var best := -INF # how good the best stack is
 			for item in sim.items.values():
-				var right: bool = Data.items[item.kind].food > 0 if wanted == "food" else Data.items[item.kind].has("slot") or item.kind in ["scrap", "bandage", "cloth"] # whether it is what they want
+				var right: bool = Data.items[item.kind].food > 0 if wanted == "food" else item.mark.has("heirloom") or Data.items[item.kind].has("slot") or item.kind in ["scrap", "bandage", "cloth"] # whether it is what they want
 				if right and item.count > item.reserved and item.cell.z == 0:
-					var worth := minf(item.count - item.reserved, LOAD) - WorldMap.distance(item.cell, c.cell) # a full load close by is best
+					var worth := minf(item.count - item.reserved, LOAD) - WorldMap.distance(item.cell, c.cell) + (LOAD if item.mark.has("heirloom") else 0) # a full load close by is best
 					if worth > best:
 						best = worth
 						goal = item.cell
@@ -227,7 +230,7 @@ static func do_loot(sim: Sim, p: Person, step: Array) -> int:
 	if p.task.work < 2.0:
 		return Doer.RUNNING
 	var some := mini(LOAD, item.count - item.reserved) # pieces taken
-	p.more.loot = {"kind": item.kind, "count": some, "fresh": item.fresh}
+	p.more.loot = {"kind": item.kind, "count": some, "fresh": item.fresh, "mark": item.mark}
 	p.more.full = true
 	sim.remove_item(item, some)
 	return Doer.DONE
@@ -238,12 +241,14 @@ static func away(sim: Sim, c: Creature) -> void:
 	var group: Dictionary = sim.state.raids.groups.get(c.party, {}) # its group
 	if c.more.has("loot") and not group.is_empty():
 		group.took[c.more.loot.kind] = group.took.get(c.more.loot.kind, 0) + c.more.loot.count
+		if c.more.loot.get("mark", {}).has("heirloom"):
+			Heirlooms.taken(sim, c.more.loot.mark.heirloom, group.from)
 
 
 ## `c` is beaten or killed: it lets go of its loot. `dead` counts against the group.
 static func beaten(sim: Sim, c: Creature, dead: bool) -> void:
 	if c.more.has("loot"):
-		sim.drop(c.more.loot.kind, c.more.loot.count, c.cell, c.more.loot.fresh)
+		sim.drop(c.more.loot.kind, c.more.loot.count, c.cell, c.more.loot.fresh, 0, c.more.loot.get("mark", {}))
 		c.more.erase("loot")
 	var group: Dictionary = sim.state.raids.groups.get(c.party, {}) # its group
 	if dead and not group.is_empty():

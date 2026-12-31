@@ -1,0 +1,44 @@
+{
+ "own": {
+  "minds": {
+   "grief": ["Mourning", "mourning {lost}"],
+   "song": ["Evensong", "still humming what everyone had sung"],
+   "tale": ["Long Tale", "thinking of a story told by the fire"],
+   "cold": ["Winter", "too cold to sleep"],
+   "dark": ["Shame", "unable to stop thinking of what was done here"],
+   "feud": ["Grudge", "not on speaking terms with {foe}"],
+   "love": ["Promise", "in love with {love}"],
+   "child": ["Cradle", "waiting for a child"],
+   "god": ["Vigil", "watching {god} from the bench"],
+   "happy": ["Good Year", "happier than they could say"],
+   "low": ["Patience", "having a bad season, and saying so to nobody"],
+   "calm": ["Quiet Day", "thinking of nothing but the work"]
+  },
+  "names": {
+   "mind": ["{maker}'s {mind}", "the {mind} {thing}"],
+   "raid": ["{owner}'s Answer", "the {season} {thing}", "{owner}'s Last Word"],
+   "winter": ["{owner}'s First Winter", "the First Winter {thing}"]
+  },
+  "things": {"spear": "Spear", "forged_spear": "Spear", "bow": "Bow", "coat": "Coat", "plated_coat": "Coat"}
+ },
+ "events": {
+  "heirloom": {"text": "{what}", "notable": true, "recall": "There is a thing in this village with a name, because of {dead}."},
+  "heirloom_passed": {"text": "{who} has {what} now.", "notable": true},
+  "heirloom_worn": {"text": "{what} is worn out. It hangs in the store until someone skilled mends it.", "notable": true},
+  "heirloom_mended": {"text": "{who} mended {what}.", "notable": true, "recall": "{dead} mended what the rest of us only looked at."},
+  "heirloom_lost": {"text": "{what}", "notable": true},
+  "heirloom_back": {"text": "{what} is home again.", "notable": true}
+ },
+ "tuning": {
+  "deeds_named": {
+   "group": "Crafting",
+   "value": 0.25,
+   "min": 0,
+   "max": 1,
+   "step": 0.05,
+   "unit": "share",
+   "meaning": "Chance that the weapon that ended a raid becomes an heirloom.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}

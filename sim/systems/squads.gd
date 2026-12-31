@@ -59,9 +59,11 @@ static func strike(sim: Sim, p: Person, q: Person) -> bool:
 	Skills.practise(sim, p, "fighting", PRACTICE)
 	if stream.randf() > arm.hit * (0.8 + Skills.level(p, "fighting") * 0.03) * Losses.left(p, "aim") * Nerve.aim(sim, p, q) * Rooms.hits(sim, p):
 		return false
-	var down := hit(sim, q, arm.harm * might * stream.randf_range(0.6, 1.4), arm.wound, "") # whether that killed a creature
+	var down := hit(sim, q, arm.harm * might * Quality.effect(p.gear.get("weapon", {})) * stream.randf_range(0.6, 1.4), arm.wound, "") # whether that killed a creature
 	if p is Creature and not q is Creature and not q.wounds.is_empty():
 		q.wounds[-1].by = Data.creatures[p.kind].kills # for the chronicle, should they die of it
+	if down and not p is Creature and sim.state.raids.groups.has(q.party):
+		sim.state.raids.groups[q.party].by = p.id # who struck the last blow
 	return down
 
 
@@ -71,7 +73,7 @@ static func hit(sim: Sim, q: Person, size: float, wound: String, cause: String) 
 	if Miracles.shielded(sim, q.cell):
 		return false
 	if q.gear.has("coat"):
-		size *= 1.0 - Data.items[q.gear.coat.kind].get("soften", 0.0)
+		size *= 1.0 - Data.items[q.gear.coat.kind].get("soften", 0.0) * Quality.effect(q.gear.coat)
 		Craft.wear(sim, q, "coat", 0.05)
 	if q is Creature:
 		q.condition -= size / Data.creatures[q.kind].get("tough", 1.0)

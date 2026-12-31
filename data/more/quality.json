@@ -1,0 +1,17 @@
+{
+ "tuning": {
+  "masterworks": {
+   "group": "Crafting",
+   "value": 1,
+   "min": 0,
+   "max": 20,
+   "step": 0.5,
+   "unit": "multiplier",
+   "meaning": "How often a skilled maker makes a masterwork. 0 is never.",
+   "changed_by": "Tuning panel only"
+  }
+ },
+ "events": {
+  "masterwork": {"text": "{who} made a masterwork: {what}.", "notable": true, "recall": "{dead} made a masterwork once. Nobody here has made a better one."}
+ }
+}

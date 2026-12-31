@@ -6,6 +6,8 @@ extends RefCounted
 ## Person.more.worship holds devotion (0 to 1) and day (the last day they worshipped).
 ## In every function here `sim` is the game and `p` is a person.
 
+## Village size above which more people make no more faith in all, as each visit is worth less. Unit: people.
+const CHOIR := 20.0
 ## Mark at which someone stops making faith. Unit: Mark points.
 const FREE := 25.0
 ## Seconds one visit to the shrine takes. Unit: seconds.
@@ -61,7 +63,7 @@ static func free_share(sim: Sim) -> float:
 
 ## Faith that one visit by `p` makes. If everyone worships every day this adds up to the formula in the design document.
 static func worth(sim: Sim, p: Person) -> float:
-	return sim.tune.faith_rate * devotion(p) * free_share(sim) if is_free(p) else 0.0
+	return sim.tune.faith_rate * devotion(p) * free_share(sim) * minf(1.0, CHOIR / maxf(1.0, sim.living().size())) if is_free(p) else 0.0
 
 
 ## Adds `faith` and `ichor`, which may be below 0, within what the shrine can hold.

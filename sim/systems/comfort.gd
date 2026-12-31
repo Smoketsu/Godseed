@@ -76,16 +76,16 @@ static func mine(p: Person) -> Dictionary:
 static func wealth(sim: Sim) -> float:
 	var out := 0.0 # value so far
 	for item in sim.items.values():
-		out += item.count * Factions.worth(item.kind)
+		out += item.count * Factions.worth(Quality.key(item.kind, item.mark))
 	for p in sim.residents():
 		for slot in p.gear:
-			out += Factions.worth(p.gear[slot].kind)
+			out += Factions.worth(p.gear[slot].kind) * Quality.life(p.gear[slot])
 	for b in sim.buildings.values():
 		if b.built:
 			var cost: Dictionary = Data.buildings[b.kind].cost # what went into it
 			for kind in cost:
-				out += cost[kind] * Factions.worth(kind)
-	return out + sim.map.floor_at.count(1) * Factions.worth("wood")
+				out += cost[kind] * Factions.worth(kind) * Quality.life(b.more.get("mark", {}))
+	return out + sim.map.floor_at.count(1) * Factions.worth("wood") + sim.map.floor_at.count(2) * Factions.worth("brick")
 
 
 ## The step people have reached: its name, wealth, expects and hopes.
@@ -138,7 +138,7 @@ static func parts(sim: Sim, room: int) -> Dictionary:
 		if b and b.built:
 			var gives: float = Data.buildings[b.kind].get("cosy", 0.0) # 0 for ordinary furniture
 			cosy += gives
-			pieces += int(gives == 0.0)
+			pieces += int(gives == 0.0 or Data.buildings[b.kind].has("as"))
 	var key := Rooms.kind(sim, room) # its type
 	return {
 		"proper": Data.more.comfort.own.proper.get(key, 0.0),
@@ -150,16 +150,28 @@ static func parts(sim: Sim, room: int) -> Dictionary:
 	}
 
 
-## The comfort of `room`, from 0 to 100.
+## How well the furniture in `room` is made, as a multiplier: the average of what its grades do.
+static func made(sim: Sim, room: int) -> float:
+	var total := 0.0 # what they add up to
+	var pieces := 0 # furniture counted
+	for i in sim.map.all_rooms()[room]:
+		var b: Building = sim.buildings.get(sim.map.building_at[i]) # what stands there
+		if b and b.built and Quality.furniture(b.kind):
+			total += Quality.effect(b.more.get("mark", {}))
+			pieces += 1
+	return total / pieces if pieces else 1.0
+
+
+## The comfort of `room`, from 0 to 100: its parts, and how well its furniture is made.
 static func of_room(sim: Sim, room: int) -> float:
 	var found := parts(sim, room) # shares
-	return found.keys().reduce(func(sum: float, part: String) -> float: return sum + found[part] * Data.more.comfort.own.parts[part].most, 0.0)
+	return minf(100.0, made(sim, room) * found.keys().reduce(func(sum: float, part: String) -> float: return sum + found[part] * Data.more.comfort.own.parts[part].most, 0.0))
 
 
 ## The bed of `p`, or null.
 static func bed(sim: Sim, p: Person) -> Building:
 	for b in sim.buildings.values():
-		if b.kind == "bed" and b.built and b.owner == p.id:
+		if b.is_a("bed") and b.built and b.owner == p.id:
 			return b
 	return null
 
@@ -168,7 +180,7 @@ static func bed(sim: Sim, p: Person) -> Building:
 static func table(sim: Sim) -> Building:
 	var best: Building = null # best so far
 	for b in sim.buildings.values():
-		if b.kind == "table" and b.built and (best == null or near(sim, b) > near(sim, best)):
+		if b.is_a("table") and b.built and (best == null or near(sim, b) > near(sim, best)):
 			best = b
 	return best
 

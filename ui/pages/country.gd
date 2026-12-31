@@ -78,6 +78,9 @@ static func _about(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	Look.label(box, "The way leads through %s." % ", ".join(lands.map(land_name)), Art.SLATE, 13, 620)
 	if settled:
 		Look.label(box, Factions.list()[_at].text, Art.BONE, 14, 620)
+		for one in Heirlooms.list(sim).values():
+			if one.place == _at:
+				Look.label(box, "They have %s. They would sell it, and a party could go after it." % one.name, Art.EMBER, 14, 620)
 		load("res://ui/pages/trade.gd")._who(box, sim, send, _at)
 		return
 	var place: Dictionary = Expeditions.places(sim)[_at] # what is there

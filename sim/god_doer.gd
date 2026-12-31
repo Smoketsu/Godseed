@@ -25,6 +25,7 @@ func _do_snatch(sim: Sim, p: Person, step: Array) -> int:
 	p.carry_kind = q.carry_kind
 	p.carry_count = q.carry_count
 	p.carry_fresh = q.carry_fresh
+	p.carry_mark = q.carry_mark
 	q.carry_kind = ""
 	q.carry_count = 0
 	sim._doer.stop(sim, q)
@@ -49,7 +50,7 @@ func _do_bury(sim: Sim, p: Person, _step: Array) -> int:
 		return RUNNING
 	var count := p.carry_count # pieces buried
 	p.carry_count = 0
-	sim.drop(p.carry_kind, count, p.cell, p.carry_fresh, p.id)
+	sim.drop(p.carry_kind, count, p.cell, p.carry_fresh, p.id, p.carry_mark)
 	p.carry_kind = ""
 	return DONE
 
@@ -61,7 +62,7 @@ func _do_put(sim: Sim, p: Person, step: Array) -> int:
 		return super(sim, p, step)
 	var count := p.carry_count # pieces put down
 	p.carry_count = 0
-	sim.drop(p.carry_kind, count, to[1], p.carry_fresh)
+	sim.drop(p.carry_kind, count, to[1], p.carry_fresh, 0, p.carry_mark)
 	p.carry_kind = ""
 	return DONE
 

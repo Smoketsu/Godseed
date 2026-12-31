@@ -37,9 +37,14 @@ static func aim(sim: Sim, p: Person, q: Person) -> float:
 		out *= COVER
 	if _any(sim, "watchtower", p.cell, 1.6):
 		out *= HEIGHT
-	if sim.is_night() and q.cell.z >= 0 and not sim.buildings.values().any(func(b: Building) -> bool: return b.lit and b.cell.z == q.cell.z and WorldMap.distance(b.cell, q.cell) < LIGHT):
+	if dark(sim, q.cell):
 		out *= DARK
 	return out
+
+
+## True if it is night at tile `c` of `sim` and no fire burns near.
+static func dark(sim: Sim, c: Vector3i) -> bool:
+	return sim.is_night() and c.z >= 0 and not sim.buildings.values().any(func(b: Building) -> bool: return b.lit and b.cell.z == c.z and WorldMap.distance(b.cell, c) < LIGHT)
 
 
 ## True if something stands beside tile `to` on the side that faces tile `from`: a wall, a tree or furniture.

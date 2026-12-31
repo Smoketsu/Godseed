@@ -2,7 +2,7 @@ class_name Craft
 extends RefCounted
 ## Making things at a workbench, kiln, forge or herb bench: standing orders, gear that people pick up by themselves and wear out, and hunting for hides.
 ## An item in the data files can be made if it has "make": the materials for one batch; "or" is another set of materials that will do,
-## "makes" how many come of a batch, "at" the bench if it isn't a workbench and "idea" what the village must have studied first. "slot" makes it gear.
+## "makes" how many come of a batch, "at" the bench if it isn't a workbench and "idea" what the village must have studied first. "slot" makes it gear: a stack's `fresh` is then the life left. How well things are made is in Quality.
 ## One with "wild" is gathered by the same people, see Workplaces; "wild" is the idea that makes it useful.
 ## In every function here `sim` is the game, `p` is a person, `brain` plans tasks and `kind` is an item.
 
@@ -12,10 +12,6 @@ const COAT_KEEPS := 0.5
 const SHABBY := 0.8
 ## How far hunters look for deer. Unit: tiles.
 const HUNT_REACH := 60.0
-## How much of its life new gear has when a beginner made it; for gear, a stack's `fresh` is the life left. Unit: share.
-const PLAIN_WORK := 0.6
-## How much each level of crafting adds. Unit: share.
-const SKILL_WORK := 0.02
 ## Distance at which deer notice someone and run. Unit: tiles.
 const STARTLED := 4.0
 
@@ -82,6 +78,9 @@ static func job(sim: Sim, p: Person, brain: Brain, key: String) -> Dictionary:
 		return _hunt(sim, p)
 	if key != "craft":
 		return {}
+	var old := Heirlooms.mend(sim, p, brain) # an heirloom to mend
+	if not old.is_empty():
+		return old
 	var benches := {} # kind of bench -> the nearest that is free, or null
 	for kind in short(sim):
 		if Data.items[kind].has("wild"):
@@ -154,49 +153,65 @@ static func do_make(sim: Sim, p: Person, step: Array) -> int:
 	for material in needs:
 		bench.more.craft[material] = _loaded(bench, material) - int(needs[material])
 	var made := int(Data.items[kind].get("makes", 1)) # pieces made
-	sim.drop(kind, made, p.cell, clampf(PLAIN_WORK + Skills.level(p, "crafting") * SKILL_WORK, 0.0, 1.0) if Data.items[kind].has("slot") else 1.0)
+	var mark := {} if Data.items[kind].has("bulk") else Quality.judge(sim, p, "crafting", p.cell, Rooms.pace(sim, p) > 1.0, Data.items[kind].has("slot")) # how well it is made
+	if Quality.grade(mark) == 4:
+		sim.note("masterwork", p, null, "a " + Data.items[kind].one)
+		mark.heirloom = Heirlooms.crafted(sim, p, kind)
+	sim.drop(kind, made, p.cell, 1.0, 0, mark)
 	sim.note_first("made", p, "a " + Data.items[kind].one if made == 1 else Data.items[kind].name)
 	return Doer.DONE
 
 
-## Task: pick up a weapon or coat from the store when `p` has none, or a worn one and there is better. Empty if they are well equipped.
-static func urgent(sim: Sim, p: Person, brain: Brain) -> Dictionary:
+## Task: pick up a weapon or coat from the store when `p` has none, or a worn one, or there is a better one. Empty if they are well equipped.
+static func urgent(sim: Sim, p: Person, _brain: Brain) -> Dictionary:
 	if p.fallen or p.age_years < Squads.ADULT or sim.tick % 3:
 		return {}
 	for slot in Data.more.craft.own.slots:
-		var has: Dictionary = p.gear.get(slot, {}) # what they have
-		if not has.is_empty() and has.wear < SHABBY:
-			continue
-		var found := brain._nearest_item(sim, p, func(kind: String) -> bool: return Data.items[kind].get("slot", "") == slot) # what they could have
-		if found and not (sim.is_night() and WorldMap.distance(p.cell, found.cell) > 15.0):
+		var found := Quality.choose(sim, p, slot) # what they could have
+		if found:
 			return Brain.task("gear", "Fetching a " + Data.items[found.kind].one, [["go", found.cell], ["take", found.id, 1], ["wear", slot]], [], [[found.id, 1]])
 	return {}
 
 
-## Step ["wear", slot]: puts on or takes up what they carry. `step` is the step.
-static func do_wear(_sim: Sim, p: Person, step: Array) -> int:
+## Step ["wear", slot]: puts on or takes up what they carry, and leaves what they had if it is still good. `step` is the step.
+static func do_wear(sim: Sim, p: Person, step: Array) -> int:
 	if p.carry_count <= 0:
 		return Doer.FAILED
-	p.gear[step[1]] = {"kind": p.carry_kind, "wear": 1.0 - p.carry_fresh}
+	var old: Dictionary = p.gear.get(step[1], {}) # what they had
+	p.gear[step[1]] = {"kind": p.carry_kind, "wear": 1.0 - p.carry_fresh}.merged(p.carry_mark)
+	if not old.is_empty() and old.wear < SHABBY:
+		leave(sim, p, old)
 	p.carry_kind = ""
 	p.carry_count = 0
 	return Doer.DONE
+
+
+## `p` puts down `one`, an entry of their gear that they no longer have.
+static func leave(sim: Sim, p: Person, one: Dictionary) -> void:
+	var mark := one.duplicate() # what sets it apart
+	mark.erase("kind")
+	mark.erase("wear")
+	sim.drop(one.kind, 1, p.cell, 1.0 - one.wear, 0, mark)
 
 
 ## Wears `p`'s gear in `slot` by `by`, and throws it away once it is worn out.
 static func wear(sim: Sim, p: Person, slot: String, by: float) -> void:
 	if not p.gear.has(slot):
 		return
-	p.gear[slot].wear += by * sim.tune.wear_rate
+	p.gear[slot].wear += by * sim.tune.wear_rate / Quality.life(p.gear[slot])
 	if p.gear[slot].wear >= 1.0:
-		if not p is Creature:
+		if p.gear[slot].has("heirloom"):
+			p.gear[slot].wear = 1.0
+			leave(sim, p, p.gear[slot])
+			sim.note("heirloom_worn", null, null, Heirlooms.called(sim, p.gear[slot]))
+		elif not p is Creature:
 			sim.note("worn_out", p, null, Data.items[p.gear[slot].kind].one)
 		p.gear.erase(slot)
 
 
 ## How fast the cold gets to `p`, as a multiplier.
 static func cold_share(p: Person) -> float:
-	return 1.0 - COAT_KEEPS if p.gear.has("coat") else 1.0
+	return 1.0 - COAT_KEEPS * Quality.effect(p.gear.coat) if p.gear.has("coat") else 1.0
 
 
 ## The dead leave their gear for others. `event` is what was recorded.
@@ -205,7 +220,7 @@ static func event(sim: Sim, event: Dictionary) -> void:
 		return
 	var p: Person = sim.people[event.who] # who died
 	for slot in p.gear:
-		sim.drop(p.gear[slot].kind, 1, p.cell, 1.0 - p.gear[slot].wear)
+		leave(sim, p, p.gear[slot])
 	p.gear = {}
 
 

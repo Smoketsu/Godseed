@@ -18,3 +18,5 @@ var map_id: int = 0
 var cell: Vector3i = Vector3i.ZERO
 ## How fresh food is; the stack is lost at 0. Unit: share. Range: 0 to 1. Changed by: time and temperature; averaged when stacks merge.
 var fresh: float = 1.0
+## What sets it apart from others of its kind; see Quality. Unit: none. Range: quality 0 to 4 and heirloom ID, or empty for a plain thing. Changed by: set once.
+var mark: Dictionary = {}

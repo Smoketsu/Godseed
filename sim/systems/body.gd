@@ -22,6 +22,8 @@ const GET_UP := 0.4
 const BED_WOUNDS := 0.35
 ## Health below which someone with wounds goes to bed. Unit: share.
 const BED_HEALTH := 0.5
+## How fast someone who has fallen and lies still bleeds, so there is time to carry them in once the fight is over. Unit: share of a standing person's bleeding.
+const DOWN := 0.1
 ## How much of the bleeding stops by itself in a day. Unit: share of a fully open wound.
 const CLOTS := 0.5
 ## Health lost in a day to a wound as large as its part that has gone bad. Unit: share.
@@ -138,7 +140,7 @@ static func risk(sim: Sim, p: Person, kind: String) -> void:
 static func harm(sim: Sim, p: Person, days: float) -> float:
 	var harm := _sicken(sim, p, days) # health lost per day
 	for w in p.wounds:
-		harm += w.size * w.bleeding * Data.more.body.own.kinds[w.kind].bleeds * sim.tune.bleed_harm
+		harm += w.size * w.bleeding * Data.more.body.own.kinds[w.kind].bleeds * sim.tune.bleed_harm * (DOWN if p.fallen else 1.0)
 		w.bleeding = maxf(0.0, w.bleeding - CLOTS * days)
 		Losses.risk(sim, p, w, days)
 		if w.bad:
@@ -365,7 +367,7 @@ static func _help(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 
 ## True if somebody else sleeps close enough to bed `b` to catch what `p` has.
 static func shared(sim: Sim, p: Person, b: Building) -> bool:
-	return sim.buildings.values().any(func(other: Building) -> bool: return other != b and other.kind == "bed" and other.owner != 0 and other.owner != p.id and other.cell.z == b.cell.z and WorldMap.distance(other.cell, b.cell) < CATCHES)
+	return sim.buildings.values().any(func(other: Building) -> bool: return other != b and other.is_a("bed") and other.owner != 0 and other.owner != p.id and other.cell.z == b.cell.z and WorldMap.distance(other.cell, b.cell) < CATCHES)
 
 
 ## The bed `p` should lie in: their own, or the nearest nobody else owns or lies in. Someone with a catching illness looks for one apart from the others. Null if there is none.
@@ -373,7 +375,7 @@ static func free_bed(sim: Sim, p: Person) -> Building:
 	var best: Building = null # best so far
 	var catching: bool = not p.illness.is_empty() and p.illness.kind != "fever" and Data.more.body.own.illness[p.illness.kind].catch > 0.0 # whether others should sleep apart from them
 	for b in sim.buildings.values():
-		if b.kind != "bed" or not b.built or b.removing or Traits.sleeper(sim, p, b) or not sim.map.can_reach(p.cell, b.cell):
+		if not b.is_a("bed") or not b.built or b.removing or Traits.sleeper(sim, p, b) or not sim.map.can_reach(p.cell, b.cell):
 			continue
 		if b.owner == p.id and not (catching and shared(sim, p, b)):
 			return b
@@ -394,10 +396,11 @@ static func lie_down(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 static func treat(sim: Sim, medic: Person, p: Person) -> void:
 	var cures: Array = Data.items[medic.carry_kind].get("cures", []) if medic.carry_kind else [] # illnesses that what they brought is good for
 	var bound := (medic.carry_kind == "bandage" or "fever" in cures) and not p.wounds.is_empty() # whether they brought a bandage or a salve
+	var well := Quality.effect(medic.carry_mark) if bound or not cures.is_empty() else 1.0 # how well that was made
 	if bound or not cures.is_empty():
 		medic.carry_kind = ""
 		medic.carry_count = 0
-	var care := (BANDAGE_CARE if bound else PLAIN_CARE) * (ALONE if medic == p else 1.0) + (Skills.level(medic, "medicine") - Skills.PLAIN) * SKILL_CARE + (STEADY if Traits.has(medic, "butcher") else 0.0) + (HERBS if Research.knows(sim, "herbs") else 0.0) # how well it is done
+	var care := (BANDAGE_CARE * well if bound else PLAIN_CARE) * (ALONE if medic == p else 1.0) + (Skills.level(medic, "medicine") - Skills.PLAIN) * SKILL_CARE + (STEADY if Traits.has(medic, "butcher") else 0.0) + (HERBS if Research.knows(sim, "herbs") else 0.0) # how well it is done
 	care = clampf(care, 0.1, 1.0)
 	for w in p.wounds:
 		if w.care == 0.0 or (w.bad and "fever" in cures):
@@ -409,7 +412,7 @@ static func treat(sim: Sim, medic: Person, p: Person) -> void:
 		p.illness.dosed = right or p.illness.care > 0.0 # nobody comes back more than once
 		p.illness.care = 1.0 if right else clampf(care + (HERB_CARE if Research.knows(sim, "herbs") else 0.0), 0.1, 1.0)
 		if right:
-			p.illness.fight += Workplaces.CURES
+			p.illness.fight += Workplaces.CURES * well
 	var wounded := not p.wounds.is_empty() # whether it was more than an illness
 	sim.note_first("treated", medic, "", p)
 	if wounded and sim.god == null:

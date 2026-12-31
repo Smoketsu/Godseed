@@ -58,13 +58,13 @@ static func _side(sim: Sim, p: Person) -> Array:
 	return [p.id] + p.kin.keys().filter(func(id: int) -> bool: return p.kin[id] in CLOSE and sim.people.has(id) and sim.people[id].alive and not sim.people[id].gone)
 
 
-## `p` and `q` are at feud from now on, because of `why`. Kin of both stay out of it.
-static func begin(sim: Sim, p: Person, q: Person, why: String) -> void:
+## `p` and `q` are at feud from now on, because of `why`. Kin of both stay out of it. With `kin` true they may be kin themselves, and are alone in it.
+static func begin(sim: Sim, p: Person, q: Person, why: String, kin: bool = false) -> void:
 	var list: Array = sim.state.feuds.list # shorthand
-	if list.size() >= MOST or p.kin.has(q.id) or not between(sim, p, q).is_empty() or not q.alive or q.gone:
+	if list.size() >= MOST or (p.kin.has(q.id) and not kin) or not between(sim, p, q).is_empty() or not q.alive or q.gone:
 		return
-	var a := _side(sim, p) # one side
-	var b := _side(sim, q) # the other
+	var a := [p.id] if kin else _side(sim, p) # one side
+	var b := [q.id] if kin else _side(sim, q) # the other
 	var both := a.filter(func(id: int) -> bool: return id in b) # those who belong to both
 	a = a.filter(func(id: int) -> bool: return id not in both)
 	b = b.filter(func(id: int) -> bool: return id not in both)

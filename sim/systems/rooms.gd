@@ -41,7 +41,8 @@ static func kind(sim: Sim, room: int) -> String:
 	for i in sim.map.all_rooms().get(room, []):
 		var b: Building = sim.buildings.get(sim.map.building_at[i]) # what stands there
 		if b and b.built:
-			pieces[b.kind] = pieces.get(b.kind, 0) + 1
+			var what: String = Data.buildings[b.kind].get("as", b.kind) # a joined bed counts as a bed
+			pieces[what] = pieces.get(what, 0) + 1
 	var main := "" # type its main furniture makes
 	var side := "" # type its other furniture would make
 	var types: Dictionary = Data.more.rooms.own.types # shorthand
@@ -87,7 +88,7 @@ static func spoils(sim: Sim, item: Item) -> float:
 ## How much more often `p` lands a blow because of where their bed is, as a multiplier.
 static func hits(sim: Sim, p: Person) -> float:
 	for b in sim.buildings.values():
-		if b.kind == "bed" and b.built and b.owner == p.id:
+		if b.is_a("bed") and b.built and b.owner == p.id:
 			return around(sim, b, "hit", 1.0)
 	return 1.0
 

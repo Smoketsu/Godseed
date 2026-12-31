@@ -545,7 +545,7 @@ static func _order_at(sim: Sim, g: God, c: Vector3i) -> Dictionary:
 		if not plan.is_empty():
 			return {"act": "haul", "steps": plan.steps + [["deed"]], "keys": plan.held, "promised": plan.promised}
 	var b: Building = sim.buildings.get(sim.map.building_at[i]) # building there
-	if b and b.built and b.kind == "bed" and b.owner >= 0 and Growing.size(sim) == 0 and sim.can_get(g, c):
+	if b and b.built and b.is_a("bed") and b.owner >= 0 and Growing.size(sim) == 0 and sim.can_get(g, c):
 		return {"act": "sleep_bed", "who": sim.being(b.owner), "steps": [["go", c], ["deed"], ["doze"]]}
 	if b and b.lit:
 		return {"act": "warm", "steps": [["near", c], ["stay", 8]]}
@@ -771,7 +771,7 @@ static func _try_sleep_near(sim: Sim, g: God) -> Dictionary:
 	if urge == 0.0:
 		return {}
 	for b in sim.buildings.values():
-		if b.kind == "bed" and b.built and b.owner == g.caretaker:
+		if b.is_a("bed") and b.built and b.owner == g.caretaker:
 			var spot := sim.map.nearest_where(b.cell, 2, func(t: Vector3i) -> bool: return t != b.cell and sim.can_get(g, t) and sim.map.building_at[WorldMap.index(t)] == 0) # floor beside it
 			if spot != Vector3i.MAX:
 				return {"urge": urge + 0.05, "who": sim.being(b.owner), "steps": [["go", spot], ["doze"], ["deed"]]}
@@ -784,7 +784,7 @@ static func _try_sleep_bed(sim: Sim, g: God) -> Dictionary:
 	if urge == 0.0 or Growing.size(sim) > 0:
 		return {}
 	for b in sim.buildings.values():
-		if b.kind == "bed" and b.built and b.owner > 0 and not b.removing and Traits.sleeper(sim, g, b) == null and sim.can_get(g, b.cell):
+		if b.is_a("bed") and b.built and b.owner > 0 and not b.removing and Traits.sleeper(sim, g, b) == null and sim.can_get(g, b.cell):
 			return {"urge": urge + 0.05, "who": sim.being(b.owner), "steps": [["go", b.cell], ["deed"], ["doze"]]}
 	return {}
 
