@@ -13,6 +13,7 @@ func play(sim: Sim, _bot: Bot) -> void:
 
 func test_it_ages_and_grows_with_its_people(t: SceneTree) -> void:
 	var sim := Holy.holy(t, 20) # enough for a horse
+	sim.tune.god_age_rate = 1.0
 	sim.state.belief.turning = "healer"
 	sim.state.belief.change = 0.7
 	for _k in Sim.DAYS_PER_YEAR * 6 + 1:

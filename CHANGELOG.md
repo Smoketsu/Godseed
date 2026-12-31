@@ -15,6 +15,14 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | No words over people's heads. Two people talking share a wordless bubble that goes back and forth, and singers have a note. What anyone says is in the Chronicle, which can show or hide talk | Nate: "Just put a indistinct speech bubble when two people are speaking and only record what they say in the chronicle" | `Sim.talk`, `TALK` 400 lines, `say_to`, `say_new`, `_chronicle` (new) |
 | What you read about the ground follows the mouse, so there is no need to click, and it sits 24 pixels clear of the row of colonists, however tall that is. It hides while a card is open in the same corner. Buildings are told about the same way, and clicking one still opens its panel with buttons | Nate: "The info thing is too close to the bottom bar … needs to update on mouse over, not on click" | `GROUND_GAP` 24 pixels, `_ground`, `_ground_tile` (new) |
 
+### Food and the god's first growth
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A field tires. Each harvest makes crops there grow a tenth slower, up to 60%, and the soil gets that back at 4% a day while nothing is planted on it. Pointing at it says how tired it is, and spring brings a warning when the fields are tired on average by 30% | Food piled up from the fourth year, as the same fields fed everyone for ever | `soil_tires` 0.1 (new, tuning), `tired`, `TIRED_MOST` 0.6, `RESTS` 0.04 a day (new) |
+| Bushes take 6 days to fruit again, not 4, and can be tuned | The same | `bush_days` 6 days (new, tuning) |
+| The god ages three years in each year of the colony, not one, and its body becomes horse-sized with 12 people, not 20. House-sized still takes age 10 and 35 people, and becoming a village still takes 20 | It first grew after about six hours of play. It now does so around the third or fourth year | `god_age_rate` 3 (was 1), `people` 12 (was 20) in `sizes` |
+
 ### The basic structure: shared by all systems
 
 | Change | Why | Variables affected |

@@ -10,7 +10,7 @@
    {
     "name": "Horse-sized",
     "age": 6,
-    "people": 20,
+    "people": 12,
     "ichor": 2.0
    },
    {
@@ -51,7 +51,7 @@
  "tuning": {
   "god_age_rate": {
    "group": "The god",
-   "value": 1.0,
+   "value": 3.0,
    "min": 0.1,
    "max": 20.0,
    "step": 0.1,

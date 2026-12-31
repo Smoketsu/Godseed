@@ -21,6 +21,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `starve_harm` | How fast condition falls while hunger is empty. | condition points per day | 0.1 to 3.0 | 0.6 |
 | `cold_harm` | How fast condition falls while warmth is empty. | condition points per day | 0.1 to 6.0 | 2.0 |
 | `crop_days` | Time for a crop on good soil to ripen. | days | 0.5 to 6.0 | 3.0 |
+| `bush_days` | Time for a picked bush to bear berries again. | days | 0.5 to 40.0 | 6.0 |
+| `soil_tires` | How much slower a field grows after each harvest. It recovers by 0.04 each day without a crop. | share of growing speed | 0.0 to 0.6 | 0.1 |
 | `crop_yield` | Food harvested from one ripe tile. | turnips per tile | 1.0 to 20.0 | 3.0 |
 | `spoil_days` | How long raw food keeps at 15 degrees C on bare ground. Meals keep half as long. Cold and shelves slow it. | days | 1.0 to 20.0 | 5.0 |
 | `spring_temp` | Average outdoor temperature in mid spring. | degrees C | -20.0 to 30.0 | 12.0 |
@@ -76,7 +78,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `allow_tithe` | Whether the game offers this act at all: blood tithe. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `allow_eat` | Whether the game offers this act at all: eat the dead. 0 takes it out of the game. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `mission_gap` | Days between one new mission and the next. Prayers over life and death come whenever they are needed. | days | 1.0 to 40.0 | 4.0 |
-| `god_age_rate` | How fast the god grows older. 1 is one year older every year. | god years in a year | 0.1 to 20.0 | 1.0 |
+| `god_age_rate` | How fast the god grows older. 1 is one year older every year. | god years in a year | 0.1 to 20.0 | 3.0 |
 | `village_people` | How many people must live here before Hearth can become Village. | people | 1.0 to 100.0 | 20.0 |
 
 ## sim/brain.gd
@@ -431,6 +433,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `SIZE` | Map size along x and y. | tiles | tiles | Fixed |
 | `AREA` | Tiles in one layer. | tiles | tiles | Fixed |
+| `TIRED_MOST` | The most that soil can tire. | share | share | Fixed |
+| `RESTS` | How fast soil without a crop recovers. | share a day | share a day | Fixed |
 | `Terrain` | Kinds of ground. EARTH and ROCK are solid until dug; AIR is open space with nothing to stand on. |  |  | Fixed |
 | `Feature` | Things that grow or stand on a tile without being built. |  |  | Fixed |
 | `Zone` | Zones the player paints. STORE takes anything, LARDER takes food, FIELD is farmed, CLEAN is swept. |  |  | Fixed |
@@ -448,6 +452,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `zone` | Zone painted on each tile. | Zone value | 0 to 4 | the zone tools. |
 | `mark` | Job marked on each tile. | Mark value | 0 to 3 | the mark tools, finished work. |
 | `dirt` | Dirt on each tile. | share | 0 to 1 | feet, cleaning. |
+| `tired` | How tired the soil of a tile is, grid position -> share by which crops grow slower. Tiles that aren't tired are left out. | share | 0 to TIRED_MOST | tire(), grow(). |
 | `building_at` | Building or plan on each tile. | building ID | 0 for none, or an ID | planning, removal. |
 | `floor_plan_at` | Plan for a floor on each tile, apart from building_at so a bed can stand on a planned floor. | building ID | 0 for none, or an ID | planning, building. |
 | `item_at` | Item stack on each tile. | item ID | 0 for none, or an ID | hauling. |

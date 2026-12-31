@@ -261,6 +261,7 @@ func _do_harvest(sim: Sim, p: Person, step: Array) -> int:
 	if not _work(sim, p, SECONDS.harvest):
 		return RUNNING
 	sim.map.set_feature(i, WorldMap.Feature.NONE)
+	sim.map.tire(i, sim.tune.soil_tires)
 	sim.drop("turnip", int(sim.tune.crop_yield), step[1])
 	sim.note_first("harvest", p)
 	return DONE

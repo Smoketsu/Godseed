@@ -7,6 +7,10 @@ extends SimRecord
 const SIZE := 96
 ## Tiles in one layer. Unit: tiles.
 const AREA := SIZE * SIZE
+## The most that soil can tire. Unit: share.
+const TIRED_MOST := 0.6
+## How fast soil without a crop recovers. Unit: share a day.
+const RESTS := 0.04
 ## Kinds of ground. EARTH and ROCK are solid until dug; AIR is open space with nothing to stand on.
 enum Terrain { GRASS, SOIL, ROCK, WATER, EARTH, CAVE, AIR, ASH, STONY }
 ## Things that grow or stand on a tile without being built.
@@ -42,6 +46,8 @@ var zone: PackedByteArray
 var mark: PackedByteArray
 ## Dirt on each tile. Unit: share. Range: 0 to 1. Changed by: feet, cleaning.
 var dirt: PackedFloat32Array
+## How tired the soil of a tile is, grid position -> share by which crops grow slower. Tiles that aren't tired are left out. Unit: share. Range: 0 to TIRED_MOST. Changed by: tire(), grow().
+var tired: Dictionary = {}
 ## Building or plan on each tile. Unit: building ID. Range: 0 for none, or an ID. Changed by: planning, removal.
 var building_at: PackedInt32Array
 ## Plan for a floor on each tile, apart from building_at so a bed can stand on a planned floor. Unit: building ID. Range: 0 for none, or an ID. Changed by: planning, building.
@@ -532,9 +538,14 @@ func nearest_where(c: Vector3i, reach: int, test: Callable) -> Vector3i:
 	return Vector3i.MAX
 
 
-## Grows bushes and crops for `days` of a day. `temp` is the outdoor temperature, `crop_days` the time to ripen,
+## Grows bushes and crops for `days` of a day. `temp` is the outdoor temperature, `crop_days` and `bush_days` the times to ripen,
 ## and `help` (tile index -> multiplier) what speeds each plant up or slows it down.
-func grow(days: float, temp: float, crop_days: float, help: Callable) -> void:
+func grow(days: float, temp: float, crop_days: float, bush_days: float, help: Callable) -> void:
+	for i in tired.keys():
+		if feature[i] != Feature.CROP:
+			tired[i] -= days * RESTS
+			if tired[i] <= 0.0:
+				tired.erase(i)
 	if temp < 4.0:
 		return
 	for i in live.plants:
@@ -542,11 +553,16 @@ func grow(days: float, temp: float, crop_days: float, help: Callable) -> void:
 			continue
 		var before := int(growth[i] * 3.99) # picture shown before
 		if feature[i] == Feature.BUSH:
-			growth[i] = minf(1.0, growth[i] + days / 4.0 * help.call(i))
+			growth[i] = minf(1.0, growth[i] + days / bush_days * help.call(i))
 		elif live.room[i] < 0:
-			growth[i] = minf(1.0, growth[i] + days / crop_days * (1.0 if terrain[i] == Terrain.SOIL else 0.6) * help.call(i))
+			growth[i] = minf(1.0, growth[i] + days / crop_days * (1.0 if terrain[i] == Terrain.SOIL else 0.6) * (1.0 - tired.get(i, 0.0)) * help.call(i))
 		if int(growth[i] * 3.99) != before:
 			live.redraw[i] = true
+
+
+## A harvest at grid position `i` tires the soil by `amount`, a share.
+func tire(i: int, amount: float) -> void:
+	tired[i] = minf(TIRED_MOST, tired.get(i, 0.0) + amount)
 
 
 ## Kills every crop on the map. Returns how many were lost.

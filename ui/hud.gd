@@ -905,6 +905,8 @@ func _tell_tile(inside: Control, c: Vector3i) -> void:
 		WorldMap.Feature.BUSH: Look.label(inside, "Berry bush, %d%% ripe" % roundi(map.growth[i] * 100))
 		WorldMap.Feature.RUIN: Look.label(inside, "A ruin, worth 2 stone, 3 scrap and 1 cloth")
 		WorldMap.Feature.CROP: Look.label(inside, "Turnips, %d%% ripe" % roundi(map.growth[i] * 100))
+	if map.tired.get(i, 0.0) > 0.05:
+		Look.label(inside, "Tired soil: crops grow %d%% slower until it rests" % roundi(map.tired[i] * 100), Art.EMBER, 13)
 	if map.is_solid(i) and map.building_at[i] == 0:
 		return
 	var room := map.room_of(i) # room there, -1 outdoors

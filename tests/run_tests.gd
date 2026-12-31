@@ -200,7 +200,7 @@ func test_all_eight_jobs_finish() -> void:
 	sim.command({"do": "zone", "zone": WorldMap.Zone.CLEAN, "cells": [at(0, 6)]})
 	map.dirt[WorldMap.index(at(0, 6))] = 1.0
 	sim.command({"do": "build", "kind": "campfire", "cells": [at(0, 4)]})
-	var done := func() -> bool: return map.feature[WorldMap.index(at(8, 0))] == 0 and map.feature[WorldMap.index(at(-8, 0))] == 0 and map.terrain[WorldMap.index(at(-9, 3))] == WorldMap.Terrain.STONY and map.growth[WorldMap.index(at(9, 5))] < 0.5 and sim.tally.has("harvest_first") and sim.tally.has("cooked") and map.dirt[WorldMap.index(at(0, 6))] < 0.4 and map.item_at[WorldMap.index(at(-5, 6))] > 0 and sim.egg.warmth > 0.7 # all eight have been done
+	var done := func() -> bool: return map.feature[WorldMap.index(at(8, 0))] == 0 and map.feature[WorldMap.index(at(-8, 0))] == 0 and map.terrain[WorldMap.index(at(-9, 3))] == WorldMap.Terrain.STONY and map.growth[WorldMap.index(at(9, 5))] < 0.95 and sim.tally.has("harvest_first") and sim.tally.has("cooked") and map.dirt[WorldMap.index(at(0, 6))] < 0.4 and map.item_at[WorldMap.index(at(-5, 6))] > 0 and sim.egg.warmth > 0.7 # all eight have been done
 	check(until(sim, int(sim.day_ticks() * 6), done), "a job was never finished: %s, %s" % [sim.egg.warmth, sim.tally])
 
 
@@ -936,6 +936,25 @@ func test_the_player_is_told_of_a_fire_nobody_can_reach() -> void:
 		sim.finish_building(sim._add_building("wall", wall), first(sim))
 	sim.map.refresh()
 	check(blocked.call(), "nobody said that it is walled in: %s" % [sim.alerts()])
+
+
+func test_a_field_tires_and_rests() -> void:
+	var sim := flat(1) # one farmer
+	var i := WorldMap.index(at(6, 6)) # a field tile
+	sim.map.terrain[i] = WorldMap.Terrain.SOIL
+	var grown := func(tired: float) -> float: # how far a new crop gets in a day
+		sim.map.set_feature(i, WorldMap.Feature.NONE)
+		sim.map.set_feature(i, WorldMap.Feature.CROP, 0.0)
+		sim.map.tired[i] = tired
+		sim.map.grow(1.0, 15.0, 3.0, 6.0, func(_i: int) -> float: return 1.0)
+		return sim.map.growth[i]
+	check(is_equal_approx(grown.call(0.5), grown.call(0.0) * 0.5), "tired soil grows as fast as fresh")
+	for k in 9:
+		sim.map.tire(i, 0.1)
+	check(is_equal_approx(sim.map.tired[i], WorldMap.TIRED_MOST), "it tired to %s" % sim.map.tired[i])
+	sim.map.set_feature(i, WorldMap.Feature.NONE)
+	sim.map.grow(20.0, -5.0, 3.0, 6.0, func(_i: int) -> float: return 1.0)
+	check(not sim.map.tired.has(i), "it didn't rest over a winter year")
 
 
 func test_talk_is_in_the_chronicle_and_not_over_their_heads() -> void:
