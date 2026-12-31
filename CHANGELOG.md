@@ -4,6 +4,12 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### The scripted player keeps house
+
+| Change | Why | Variables affected |
+|---|---|---|
+| From the second year the scripted player in the tests floors rooms, lays rugs and builds a dining room, kitchen, workshop, study and storeroom. Nothing in the game changed | To see whether a well-run village can keep up with what people expect. It can, so the steps stay as they were | `SPARE`, `HUTS` (new, tests only) |
+
 ### A world map
 
 | Change | Why | Variables affected |
