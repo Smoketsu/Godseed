@@ -215,6 +215,18 @@ func test_nobody_starves_beside_food() -> void:
 	check(sim.living().size() == 8, "someone died")
 
 
+func test_fields_are_sown_before_berries_are_picked() -> void:
+	var sim := flat(1) # one farmer
+	var field := WorldMap.index(at(9, 9)) # a bare field tile
+	sim.map.set_zone(field, WorldMap.Zone.FIELD)
+	sim.map.set_feature(WorldMap.index(at(3, 5)), WorldMap.Feature.BUSH, 1.0)
+	sim.command({"do": "mark", "mark": WorldMap.Mark.PICK, "cells": [at(3, 5)]})
+	var plan := sim._brain._job_farm(sim, first(sim)) # what they would do
+	check(plan.get("label", "") == "Sowing", "with berries nearer they start %s" % plan.get("label", "nothing"))
+	sim.map.set_feature(field, WorldMap.Feature.CROP)
+	check(sim._brain._job_farm(sim, first(sim)).get("label", "") == "Picking berries", "with the field sown they pick nothing")
+
+
 func test_no_food_kills_and_leaves_a_grave() -> void:
 	var sim := flat(2) # two people with nothing
 	for p in sim.living():

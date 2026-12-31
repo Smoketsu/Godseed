@@ -4,6 +4,14 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### Food and shelter in hard lands
+
+| Change | Why | Variables affected |
+|---|---|---|
+| Farmers sow empty fields before they pick marked berries | Marked bushes grow back, so with many marked there were always more berries to pick, and the fields stayed bare all year. Villages in the cold heights starved in the winter after | `_job_farm()` |
+| When a wall or door breaks in the cold and no room is warm, even the freezing mend it, and don't stop halfway to warm themselves | Two walls fell in a first winter with a storm. All eight people huddled at a fire that could not warm the open room, and froze with 195 wood in store | `Raids.first()`, job `mend` (new) |
+| In autumn a warning says for how many days the food will last, if that is under seven | So the player hears of it while there is still time to do something | `WINTER_FOOD` 7 days (new) |
+
 ### Quality, heirlooms, four ideas, the cast and crews (Milestone 5, the rest)
 
 | Change | Why | Variables affected |

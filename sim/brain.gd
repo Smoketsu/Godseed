@@ -385,13 +385,12 @@ func _job_farm(sim: Sim, p: Person) -> Dictionary:
 	var ripe := _nearest_cell(sim, p, fields, false, func(i: int) -> bool: return map.feature[i] == WorldMap.Feature.CROP and map.growth[i] >= 1.0) # ready to pull up
 	if ripe >= 0:
 		return _tile_task("farm", "Harvesting", "harvest", ripe)
+	if sim.season() != 3 and sim.outdoor >= 3.0: # before berries, as there are always more of those and the fields would stay bare
+		var empty := _nearest_cell(sim, p, fields, false, func(i: int) -> bool: return map.feature[i] == WorldMap.Feature.NONE and map.building_at[i] == 0) # ready to sow
+		if empty >= 0:
+			return _tile_task("farm", "Sowing", "sow", empty)
 	var bush := _nearest_cell(sim, p, map.mark_cells(WorldMap.Mark.PICK), false, func(i: int) -> bool: return map.growth[i] >= 1.0) # berries to pick
-	if bush >= 0:
-		return _tile_task("farm", "Picking berries", "pick", bush)
-	if sim.season() == 3 or sim.outdoor < 3.0:
-		return {}
-	var empty := _nearest_cell(sim, p, fields, false, func(i: int) -> bool: return map.feature[i] == WorldMap.Feature.NONE and map.building_at[i] == 0) # ready to sow
-	return {} if empty < 0 else _tile_task("farm", "Sowing", "sow", empty)
+	return {} if bush < 0 else _tile_task("farm", "Picking berries", "pick", bush)
 
 
 ## Task for job `job` shown as `label`: walk to tile index `i` and do step `action` there.

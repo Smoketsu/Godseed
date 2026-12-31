@@ -21,6 +21,8 @@ const STREAMS: Array[String] = ["map", "weather", "people", "social", "egg", "tr
 const ROUTINE_EVENTS := 1500
 ## Fewest of the newest spoken lines kept for the Chronicle. Unit: lines.
 const TALK := 400
+## Food for each mouth that a village should have by winter: the season itself, and two days of spring before anything ripens. Unit: days.
+const WINTER_FOOD := 7.0
 ## Most living people the player can pin. Unit: people.
 const MAX_PINS := 3
 ## How much founders like each other after walking here together. Unit: opinion points.
@@ -728,7 +730,7 @@ func _update_body(p: Person, asleep: bool) -> void:
 	p.mood = clampf(lerpf(p.mood, clampf(aim, 0.0, 100.0), minf(1.0, tune.mood_speed * days)), 0.0, 100.0)
 	Strain.watch(self, p)
 	var job: String = p.task.get("job", "") # what they are doing now
-	if job != "" and not p.task.get("ordered", false) and job not in ["eat", "sleep", "warm", "down", "heal", "gear"]:
+	if job != "" and not p.task.get("ordered", false) and job not in ["eat", "sleep", "warm", "down", "heal", "gear", "mend"]:
 		if (p.hunger < 0.15 and _brain.food_for(self, p) != null) or (p.warmth < 0.2 and felt < tune.comfort_temp) or p.rest < 0.05:
 			_doer.stop(self, p)
 		elif Body.patient(self, p):
@@ -1234,6 +1236,8 @@ func alerts() -> Array[String]:
 	var food := Data.items.keys().reduce(func(sum: float, kind: String) -> float: return sum + stock(kind) * Data.items[kind].food, 0.0) as float # days of food for one person
 	if food < alive.size() and not alive.is_empty():
 		out.append("Less than a day of food left")
+	elif season() == 2 and food < (alive.size() + (Growing.appetite(self) if god else 0.0)) * WINTER_FOOD:
+		out.append("Food for %d days, and winter lasts %d" % [floori(food / (alive.size() + (Growing.appetite(self) if god else 0.0))), DAYS_PER_SEASON])
 	if outdoor < 10.0 and fires().is_empty():
 		out.append("No fire is burning")
 	var marked := map.mark_cells(WorldMap.Mark.CHOP).size() # trees to chop

@@ -120,9 +120,10 @@ func morning(sim: Sim) -> void:
 	if sim.season() == 0 and sim.day % Sim.DAYS_PER_SEASON == 0: # let the worst of them rest
 		sim.command({"do": "zone", "zone": 0, "cells": fields.keys().filter(func(i: int) -> bool: return sim.map.tired.get(i, 0.0) > 0.4).map(WorldMap.cell_of)})
 	if sim.season() == 0 and sim.map.zone_cells(WorldMap.Zone.FIELD).size() < mouths * 7: # a village that grew needs more land
-		var field := clear_space(sim, 4, 5, soil.bind(sim)) # one more field
-		if field != Vector3i.MAX:
-			sim.command({"do": "zone", "zone": WorldMap.Zone.FIELD, "cells": area(field, 4, 5)})
+		for k in 2: # one or two more a day
+			var field := clear_space(sim, 4, 5, soil.bind(sim)) # one more field
+			if field != Vector3i.MAX and sim.map.zone_cells(WorldMap.Zone.FIELD).size() < mouths * 7:
+				sim.command({"do": "zone", "zone": WorldMap.Zone.FIELD, "cells": area(field, 4, 5)})
 	var standing := sim.reachable(WorldMap.Mark.CHOP).size() * Doer.TREE_WOOD # wood already asked for
 	var want := (150 if sim.season() < 2 else 260) + 80 * annexes # wood to have in store
 	if sim.stock("wood") + standing < want:

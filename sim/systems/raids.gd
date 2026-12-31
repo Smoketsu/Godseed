@@ -192,16 +192,17 @@ static func holds(kind: String) -> float:
 
 ## In the cold, `p` mends a wall or door that broke before anything else, planned with `brain`, or everyone would freeze beside the hole.
 static func first(sim: Sim, p: Person, brain: Brain) -> Dictionary:
-	if sim.outdoor > MEND_BELOW or p.fallen or p.drafted or p.age_years < Squads.ADULT or p.warmth < 0.25 or p.hunger < 0.15 or Body.needs_bed(p) or Squads.threat(sim, p.cell, INF):
+	if sim.outdoor > MEND_BELOW or p.fallen or p.drafted or p.age_years < Squads.ADULT or p.hunger < 0.15 or Body.needs_bed(p) or Squads.threat(sim, p.cell, INF):
+		return {}
+	if p.warmth < 0.25 and sim.map.room_temp.values().any(func(degrees: float) -> bool: return degrees > MEND_BELOW): # warm up first, unless no room is warm and waiting would not help
 		return {}
 	for b in sim.buildings.values():
 		if b.built or not b.more.has("mend") or not Data.buildings[b.kind].has("seals") or not brain._tile_clear(sim, b) or sim.map.spot_beside(p.cell, b.cell, true) == Vector3i.MAX:
 			continue
-		if sim.missing(b).is_empty() and not sim.held.has("b%d" % b.id):
-			return brain._build_task(sim, b)
-		var bring := brain._supply(sim, p, "build", b) # carry materials to it
-		if not bring.is_empty():
-			return bring
+		var plan := brain._build_task(sim, b) if sim.missing(b).is_empty() and not sim.held.has("b%d" % b.id) else brain._supply(sim, p, "build", b) # put it up, or carry materials to it
+		if not plan.is_empty():
+			plan.job = "mend" # so that the cold doesn't call them away from it
+			return plan
 	return {}
 
 

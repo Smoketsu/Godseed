@@ -117,3 +117,22 @@ func test_a_broken_wall_is_mended_first_in_the_cold(t: SceneTree) -> void:
 	sim.remove_building(wall)
 	t.check(t.until(sim, 600, func() -> bool: return sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "wall" and b.built)), "the hole is still there")
 	t.check(not sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "table" and b.built), "tables came before the wall")
+
+
+func test_the_freezing_mend_the_only_shelter(t: SceneTree) -> void:
+	var sim: Sim = t.flat(3) # three people, chilled through, whose only room has a hole
+	for key in ["spring_temp", "summer_temp", "autumn_temp", "winter_temp"]:
+		sim.tune[key] = -20.0
+	sim.drop("wood", 40, t.at(7, 7))
+	for c in Bot.outline(t.at(5, 5), 6, 6):
+		sim.finish_building(sim._add_building("wall", c), t.first(sim))
+	var fire := sim._add_building("campfire", t.at(8, 8)) # in the middle of it
+	sim.finish_building(fire, t.first(sim))
+	fire.fuel = 24.0
+	for p in sim.living():
+		p.cell = t.at(8, 7)
+		p.warmth = 0.1
+	var hole: Building = sim.buildings[sim.map.building_at[WorldMap.index(t.at(10, 8))]] # the wall that falls
+	hole.rebuild = true
+	sim.remove_building(hole)
+	t.check(t.until(sim, 250, func() -> bool: return sim.map.building_at[WorldMap.index(t.at(10, 8))] != 0 and sim.buildings[sim.map.building_at[WorldMap.index(t.at(10, 8))]].built), "they froze beside the hole")
