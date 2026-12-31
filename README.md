@@ -75,6 +75,10 @@ A closed room takes its type from the furniture in it: a bed makes a bedroom (th
 - **Traits from life.** Rules: `sim/systems/trials.gd`.
 - **Prisoners.** Orders (O), **Prison**, then click a closed room with a bed. Raiders who go down are locked in there. Click one to choose what becomes of them. Rules: `sim/systems/prisoners.gd`.
 
+## The world map
+
+The World map page of the Village window (V) shows the country around the village: four settlements, five places to send a party, and the lands between them. Each game makes its own from its seed. Click a place to see what is there and how long the way is, and to trade, send food or send a party. People and raiders on the road are drawn on it. How slow each land is, how it is drawn and which lands a place prefers are in `data/more/country.json`; the lands themselves are in `data/biomes.json`. The rules are in `sim/systems/country.gd`.
+
 ## Comfort
 
 Each room has a comfort from 0 to 100, from its type, floor, space, warmth, cleanliness and anything cosy, such as a rug or an armchair. People get used to how they live, and expect more as the colony's stores, gear and buildings grow in worth. Falling short lowers their mood a little at first and more with time. Their Thoughts tab says what would help, and so does the Rooms page. The rules are in `sim/systems/comfort.gd`, and the steps and numbers in `data/more/comfort.json`.

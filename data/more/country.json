@@ -1,0 +1,42 @@
+{
+ "own": {
+  "lands": {
+   "forest": {
+    "slow": 1.2,
+    "picture": 56,
+    "share": 0.5
+   },
+   "marsh": {
+    "slow": 1.6,
+    "picture": 19,
+    "share": 0.3
+   },
+   "hills": {
+    "slow": 1.3,
+    "peak": 6,
+    "share": 0.4
+   },
+   "heights": {
+    "slow": 1.7,
+    "peak": 14,
+    "share": 0.6
+   },
+   "city": {
+    "slow": 1.0,
+    "picture": 21,
+    "share": 0.4
+   }
+  },
+  "likes": {
+   "town": ["city", "marsh"],
+   "library": ["city"],
+   "field": ["hills", "heights"],
+   "road": ["forest", "hills"],
+   "market": ["forest", "hills"],
+   "oath": ["heights"],
+   "husbandry": ["forest", "hills"],
+   "sealed": ["city"],
+   "lambent": ["marsh", "forest"]
+  }
+ }
+}

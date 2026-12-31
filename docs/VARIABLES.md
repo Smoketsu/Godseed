@@ -557,6 +557,20 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `ROOMY` | Tiles each piece of furniture needs for a room to feel roomy. | tiles | tiles | Fixed |
 | `SNUG` | Air at which a room is as warm as anyone wants; the loss is even down to freezing. | degrees C | degrees C | Fixed |
 
+## sim/systems/country.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `SIZE` | Cells across and down. |  |  | Fixed |
+| `HOME` | The village's cell. |  |  | Fixed |
+| `PATCHES` | Patches of land scattered over the country, not counting the village's own. | patches | patches | Fixed |
+| `WATER` | How high the noise must be for water. | noise, -1 to 1 | noise, -1 to 1 | Fixed |
+| `REACH` | How far away a place is put for each of the "days" in its data. | cells | cells | Fixed |
+| `PACE` | Cells of easy land that make a day's journey, there and back. |  |  | Fixed |
+| `ROUND` | How much longer the way round water takes. | multiplier | multiplier | Fixed |
+| `DAYS` | Shortest and longest journey, there and back. | days | days | Fixed |
+| `ROOM` | Room each place needs for its name, across and down. | cells | cells | Fixed |
+
 ## sim/systems/craft.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -1213,6 +1227,16 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+
+## ui/pages/country.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `CELL` | Side of one cell. | pixels | pixels | Fixed |
+| `WATER` | Colour of water, as in the drawn atlas. |  |  | Fixed |
+| `_at` | Place the player is looking at. | none | a place in Country, or "" for the village | the player. |
 
 ## ui/pages/craft.gd
 

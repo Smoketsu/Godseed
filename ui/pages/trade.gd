@@ -40,9 +40,7 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 		Look.clear(box)
 		fill(box, sim, send)
 	var pick := func(other: String) -> void: # deals with someone else
-		_with = other
-		_buy = {}
-		_sell = {}
+		choose(other)
 		again.call()
 	if not mine.caravan.is_empty():
 		Look.label(box, "%s went to %s, and will be home on %s with %s." % [Expeditions._names(sim, mine.caravan.people), Trade.list()[mine.caravan.to].name, Sim.date(mine.caravan.back).to_lower(), Trade.words(mine.caravan.buy)], Art.FROST, 14, 640)
@@ -51,7 +49,7 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	if mine.trader:
 		Look.choice(tabs, "Trader who is here", _with == "trader", pick.bind("trader"), "Leaves at the end of %s" % Sim.date(mine.until - 1).to_lower())
 	for key in Trade.list():
-		Look.choice(tabs, "%s, %d days" % [_big(Trade.list()[key].name), Trade.list()[key].days], _with == key, pick.bind(key), "There and back")
+		Look.choice(tabs, "%s, %d days" % [_big(Trade.list()[key].name), Country.days(sim, key)], _with == key, pick.bind(key), "There and back")
 	var visit := _with == "trader" # whether the trader came to us
 	var with: String = mine.trader if visit else _with # their faction
 	_who(box, sim, send, with)
@@ -71,7 +69,7 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 		_buy = {}
 		_sell = {}
 		again.call()).disabled = refusal != ""
-	Look.label(box, refusal if refusal else ("What you get is put down in the middle of the village" if visit else "%d%% likely to be robbed. They take about %d meals' worth of food" % [roundi(Trade.risk(sim, _people) * 100), ceili(Trade.food_for(with, _people.size()) / Factions.worth("meal"))]), Art.SLATE, 13, 640)
+	Look.label(box, refusal if refusal else ("What you get is put down in the middle of the village" if visit else "%d%% likely to be robbed. They take about %d meals' worth of food" % [roundi(Trade.risk(sim, _people) * 100), ceili(Trade.food_for(sim, with, _people.size()) / Factions.worth("meal"))]), Art.SLATE, 13, 640)
 
 	var halves := Look.row(box) # what to buy beside what to pay with
 	halves.add_theme_constant_override("separation", 16)
@@ -86,6 +84,13 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 		_line(right, kind, _sell, Factions.spare(sim, kind), Trade.pays(sim, with, kind), [Art.GOLD, Art.LEAF, Art.SLATE][_rank(sim, with, kind) / 100], again)
 	if ours.is_empty():
 		Look.label(right, "Nothing in store", Art.SLATE, 13)
+
+## Deals with faction `with` from now on; the World map asks for this.
+static func choose(with: String) -> void:
+	_with = with
+	_buy = {}
+	_sell = {}
+
 
 ## `text` with a capital first letter.
 static func _big(text: String) -> String:

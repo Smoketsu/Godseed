@@ -1,7 +1,7 @@
 class_name Expeditions
 extends RefCounted
 ## Two to four people go to one of five places and come back days later, after one written choice on the way.
-## data/more/expeditions.json holds the places and what may be met ("meets"). A place has days, finds (item -> pieces for a pair), study (seconds of work
+## data/more/expeditions.json holds the places and what may be met ("meets"). A place has days (how far away Country puts it), finds (item -> pieces for a pair), study (seconds of work
 ## on the idea being studied) and maybe recruit (chance that someone joins) and please (faction -> points). A meeting has options, each with a chance of
 ## "good" rather than "bad", and maybe a skill or a trait someone needs. The first option is always safe. What an outcome may hold:
 ##   said     what happened, with {who} for the person it happened to
@@ -36,8 +36,8 @@ static func places() -> Dictionary:
 
 
 ## Worth of the food `count` people need for a trip to `place`.
-static func food_for(place: String, count: int) -> float:
-	return places()[place].days * count * FOOD
+static func food_for(sim: Sim, place: String, count: int) -> float:
+	return Country.days(sim, place) * count * FOOD
 
 
 ## Why the people with IDs `ids` can't set out for `place`, or "" if they can. The page shows this text.
@@ -51,7 +51,7 @@ static func refusal(sim: Sim, place: String, ids: Array) -> String:
 			return "Someone chosen can't go"
 	if sim.living().size() - ids.size() < HOME:
 		return "At least two people must stay"
-	return "" if not Factions.parcel(sim, food_for(place, ids.size())).is_empty() else "Not enough food in store for the trip"
+	return "" if not Factions.parcel(sim, food_for(sim, place, ids.size())).is_empty() else "Not enough food in store for the trip"
 
 
 ## True if person `p` is well enough and old enough to go.
@@ -76,9 +76,9 @@ static func command(sim: Sim, order: Dictionary) -> bool:
 
 ## The people with IDs `ids` take food and set out for `place`.
 static func _leave(sim: Sim, place: String, ids: Array) -> void:
-	for pair in Factions.parcel(sim, food_for(place, ids.size())):
+	for pair in Factions.parcel(sim, food_for(sim, place, ids.size())):
 		Factions.take(sim, pair[0], pair[1])
-	var days := int(places()[place].days) # length of the trip
+	var days := Country.days(sim, place) # length of the trip
 	sim.note("trip_out", null, null, "%s set out for %s" % [_names(sim, ids), places()[place].name])
 	for id in ids:
 		sim.go_away(sim.people[id])
