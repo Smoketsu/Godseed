@@ -79,5 +79,5 @@ func test_the_page_and_the_ground_say_what_a_room_is(t: SceneTree) -> void:
 	t.check(Rooms.title(sim, room) == "Kitchen" and "cooked" in Rooms.about(sim, room), "it is called %s" % Rooms.title(sim, room))
 	var box := VBoxContainer.new() # the page
 	load("res://ui/pages/rooms.gd").fill(box, sim, Callable())
-	t.check(box.get_children().any(func(line: Label) -> bool: return line.text == "Kitchen: 1"), "the page doesn't count the kitchen")
+	t.check(box.get_children().any(func(line: Label) -> bool: return line.text.begins_with("Kitchen: 1")), "the page doesn't count the kitchen")
 	box.free()

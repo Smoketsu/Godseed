@@ -82,6 +82,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `village_people` | How many people must live here before Hearth can become Village. | people | 1.0 to 100.0 | 20.0 |
 | `god_clumsy` | How often a happy, horse-sized god's tail knocks over something beside it, checked 75 times a day as it walks. Twice that for a house-sized one, and less with self-control. | chance | 0.0 to 0.5 | 0.03 |
 | `god_anger` | How fast a big god grows angry when its needs go unmet. 0 means it never has a tantrum. | multiplier | 0.0 to 5.0 | 1.0 |
+| `expect_wealth` | How much wealth it takes before people expect more. Higher keeps them content for longer. | multiplier | 0.2 to 5.0 | 1.0 |
+| `comfort_mood` | How much comfort above or below what people expect moves their mood. 0 turns it off. | multiplier | 0.0 to 3.0 | 1.0 |
 
 ## sim/brain.gd
 
@@ -512,6 +514,30 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `BED_SICK` | How far an illness must have gone to put someone in bed. | share | share | Fixed |
 | `CATCHES` | How near someone must be to catch an illness. | tiles | tiles | Fixed |
 | `TREAT_TIME` | Seconds it takes to treat someone. | seconds | seconds | Fixed |
+
+## sim/systems/comfort.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `EVERY` | Time between two looks at everyone's comfort. | ticks | ticks | Fixed |
+| `RICHER` | Share of the way that felt wealth moves toward the real one in a day, when that is higher. | share | share | Fixed |
+| `POORER` | The same when it is lower. | share | share | Fixed |
+| `KEEPS` | A step is lost only when wealth falls below this much of what it took. | share | share | Fixed |
+| `SETTLES` | Share of the way that people get used to a change in their comfort in a day. | share | share | Fixed |
+| `HOPES` | How fast what someone expects rises. | comfort points a day | comfort points a day | Fixed |
+| `MAKES_DO` | How fast it falls. | comfort points a day | comfort points a day | Fixed |
+| `USED_TO` | People also get used to what they have: they come to expect this much less than it. | comfort points | comfort points | Fixed |
+| `EASY` | What someone who sleeps anywhere expects, beside others. | share | share | Fixed |
+| `PLEASED` | Mood for each point of comfort above what they expect. | mood points | mood points | Fixed |
+| `MISSED` | Mood lost for each point below it. | mood points | mood points | Fixed |
+| `TIRES` | Days short of what they expect until the loss of mood has doubled. | days | days | Fixed |
+| `BEST` | The most mood it can give. | mood points | mood points | Fixed |
+| `WORST` | The most it can take, too little to break anyone by itself. | mood points | mood points | Fixed |
+| `GRUMBLE` | Mood below which the player is warned, averaged over everyone. | mood points | mood points | Fixed |
+| `SHARES` | How much of someone's comfort comes from where they sleep, where they eat, and the village's workplaces. | share | share | Fixed |
+| `OUTDOORS` | Comfort of a bed or table out of doors. | comfort points | comfort points | Fixed |
+| `ROOMY` | Tiles each piece of furniture needs for a room to feel roomy. | tiles | tiles | Fixed |
+| `SNUG` | Air at which a room is as warm as anyone wants; the loss is even down to freezing. | degrees C | degrees C | Fixed |
 
 ## sim/systems/craft.gd
 
