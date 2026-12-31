@@ -4,6 +4,16 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### Rooms
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A closed room becomes a bedroom, barracks, dining room, kitchen, workshop, study or storeroom from the furniture in it. Nobody marks it out | Nate asked for "areas that become certain types of rooms when furniture is placed in them, like a kitchen, dining room, bedroom, barracks etc." | `sim/systems/rooms.gd`, `data/more/rooms.json` (new), `types` (new: the type of each room) |
+| Sleeping in a bedroom gives +7 mood, not +4. Eating in a dining room gives +6, not +3. Cooking, making and studying go 25% faster in a kitchen, workshop and study. Food spoils at 0.8 of its speed in a kitchen and 0.6 in a storeroom. People whose bed is in a barracks land blows 15% more often | The same: each type should be worth building | `sleep`, `eat`, `pace`, `spoils`, `hit` (new, in each type) |
+| Fires, stoves and shelves can stand in any room. Furniture for two types makes a mixed room, which gives nothing extra and takes nothing away | A bedroom needs a fire in winter, and the first cabin of an older game must not get worse | `side`, `least`, `most` (new, in each type), `MIXED` |
+| Pointing at a room says what it is and what that gives. The Village window has a Rooms page with every type | So the types can be found without reading this | `title()`, `about()` (new) |
+| Someone eating remembers which table | To know which room they ate in | step `eat` now holds the table's ID, not true |
+
 ### A new layout for the Village window
 
 | Change | Why | Variables affected |
@@ -40,6 +50,12 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | The Orders group keeps itself up to date while it is open | A squad that had been sent off still said Call up | `_orders` (new) |
 | No words over people's heads. Two people talking share a wordless bubble that goes back and forth, and singers have a note. What anyone says is in the Chronicle, which can show or hide talk | Nate: "Just put a indistinct speech bubble when two people are speaking and only record what they say in the chronicle" | `Sim.talk`, `TALK` 400 lines, `say_to`, `say_new`, `_chronicle` (new) |
 | What you read about the ground follows the mouse, so there is no need to click, and it sits 24 pixels clear of the row of colonists, however tall that is. It hides while a card is open in the same corner. Buildings are told about the same way, and clicking one still opens its panel with buttons | Nate: "The info thing is too close to the bottom bar … needs to update on mouse over, not on click" | `GROUND_GAP` 24 pixels, `_ground`, `_ground_tile` (new) |
+
+### Building the browser version
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A newer push stops the older build of the same branch | Two merges a minute apart: the older build finished last and put the older game back on the live page | `concurrency` (new, in `web.yml`) |
 
 ### A god too big for the village (Milestone 3)
 

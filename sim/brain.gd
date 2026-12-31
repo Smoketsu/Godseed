@@ -151,7 +151,7 @@ func _eat(sim: Sim, p: Person) -> Dictionary:
 	var table := _nearest_building(sim, p, func(b: Building) -> bool: return b.kind == "table" and b.cell.z == food.cell.z and WorldMap.distance(b.cell, food.cell) < 20.0) # where to sit
 	if table:
 		steps.append(["near", table.cell])
-	steps.append(["eat", table != null])
+	steps.append(["eat", table.id if table else 0])
 	return task("eat", "Eating", steps, [], [[food.id, amount]])
 
 
