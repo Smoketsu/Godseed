@@ -1,6 +1,6 @@
 class_name Expeditions
 extends RefCounted
-## Two to four people go to one of five places and come back days later, after one written choice on the way.
+## Two to four people go to one of five places, or one they heard of later (see Country), and come back days later, after one written choice on the way.
 ## data/more/expeditions.json holds the places and what may be met ("meets"). A place has days (how far away Country puts it), finds (item -> pieces for a pair), study (seconds of work
 ## on the idea being studied) and maybe recruit (chance that someone joins) and please (faction -> points). A meeting has options, each with a chance of
 ## "good" rather than "bad", and maybe a skill or a trait someone needs. The first option is always safe. What an outcome may hold:
@@ -30,9 +30,19 @@ static func start(_sim: Sim) -> Dictionary:
 	return {"trip": {}, "visited": {}}
 
 
-## Every place, key -> what it is.
-static func places() -> Dictionary:
-	return Data.more.expeditions.own.places
+## Every place a party can go, key -> what it is: the five in the data, then those the village has heard of since.
+static func places(sim: Sim) -> Dictionary:
+	return Data.more.expeditions.own.places.merged(sim.state.get("country", {}).get("found", {}))
+
+
+## True if `place` is only a rumour: the village has heard of it, and nobody has come back from there.
+static func rumour(sim: Sim, place: String) -> bool:
+	return places(sim)[place].has("sign") and not sim.state.expeditions.visited.has(place)
+
+
+## What people call `place`: by its name, or while it is a rumour by what they heard.
+static func title(sim: Sim, place: String) -> String:
+	return places(sim)[place]["sign" if rumour(sim, place) else "name"]
 
 
 ## Worth of the food `count` people need for a trip to `place`.
@@ -63,7 +73,7 @@ static func fit(_sim: Sim, p: Person) -> bool:
 static func command(sim: Sim, order: Dictionary) -> bool:
 	match order.do:
 		"expedition":
-			if places().has(order.place) and refusal(sim, order.place, order.people) == "":
+			if places(sim).has(order.place) and refusal(sim, order.place, order.people) == "":
 				_leave(sim, order.place, order.people)
 		"choose":
 			var trip: Dictionary = sim.state.expeditions.trip # the party away
@@ -79,7 +89,7 @@ static func _leave(sim: Sim, place: String, ids: Array) -> void:
 	for pair in Factions.parcel(sim, food_for(sim, place, ids.size())):
 		Factions.take(sim, pair[0], pair[1])
 	var days := Country.days(sim, place) # length of the trip
-	sim.note("trip_out", null, null, "%s set out for %s" % [_names(sim, ids), places()[place].name])
+	sim.note("trip_out", null, null, "%s set out for %s" % [_names(sim, ids), title(sim, place)])
 	for id in ids:
 		sim.go_away(sim.people[id])
 	sim.state.expeditions.trip = {"place": place, "people": ids.duplicate(), "back": sim.day + days, "asks": sim.day + 1, "meet": "", "chosen": -1, "items": {}, "study": 0.0, "hurt": [], "recruits": 0, "hungry": false, "said": ""}
@@ -119,7 +129,7 @@ static func new_day(sim: Sim) -> void:
 	if trip.is_empty():
 		return
 	if trip.meet == "" and sim.day >= trip.asks:
-		var meets: Array = places()[trip.place].meets # what may be met there
+		var meets: Array = places(sim)[trip.place].meets # what may be met there
 		trip.meet = meets[sim.rng("expeditions").randi() % meets.size()]
 		sim.note("trip_meet", null, null, meeting(trip).text)
 	if sim.day >= trip.back:
@@ -153,7 +163,7 @@ static func _choose(sim: Sim, number: int) -> void:
 ## The party comes home with what it found, and what it cost.
 static func _return(sim: Sim) -> void:
 	var trip: Dictionary = sim.state.expeditions.trip # the party that was away
-	var place: Dictionary = places()[trip.place] # where they were
+	var place: Dictionary = places(sim)[trip.place] # where they were
 	var mine: Dictionary = sim.state.expeditions # shorthand
 	mine.trip = {}
 	mine.visited[trip.place] = mine.visited.get(trip.place, 0) + 1
@@ -198,6 +208,7 @@ static func _return(sim: Sim) -> void:
 			sim._die(sim.people[h[0]], "what happened at %s" % place.name)
 		else:
 			Body.hurt(sim, sim.people[h[0]], "crush", h[1], h[2], "")
+	Country.searched(sim, trip.place)
 
 
 ## Asks for the choice while there is still time.

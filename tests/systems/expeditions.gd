@@ -14,7 +14,7 @@ func play(sim: Sim, _bot: Bot) -> void:
 		sim.command({"do": "choose", "option": best})
 	if trip.is_empty() and sim.day > Sim.DAYS_PER_SEASON and sim.season() != 3 and sim.day % Sim.DAYS_PER_SEASON == 1 and Government.food_days(sim) > 5.0:
 		var able := sim.living().filter(func(p: Person) -> bool: return Expeditions.fit(sim, p)) # who could go
-		var places := Expeditions.places().keys() # where to
+		var places := Expeditions.places(sim).keys() # where to
 		if able.size() >= 5:
 			sim.command({"do": "expedition", "place": places[floori(sim.day / float(Sim.DAYS_PER_SEASON)) % places.size()], "people": able.slice(-2).map(func(p: Person) -> int: return p.id)})
 
@@ -28,8 +28,9 @@ func fed(t: SceneTree) -> Sim:
 
 
 func test_a_party_leaves_and_comes_back(t: SceneTree) -> void:
-	for place in Expeditions.places():
+	for place in Data.more.expeditions.own.places:
 		var sim := fed(t) # a fresh village
+		sim.tune.rumours = 0.0
 		var ids: Array = sim.living().slice(0, 2).map(func(p: Person) -> int: return p.id) # who goes
 		sim.command({"do": "expedition", "place": place, "people": ids})
 		t.check(sim.living().size() == 3 and sim.stock("meal") < 200, "%s: nobody left, or without food" % place)

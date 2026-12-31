@@ -60,6 +60,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `event_rate` | Chance that something out of the ordinary happens in a season, good or bad. | chance per season | 0.0 to 1.0 | 0.85 |
 | `trader_rate` | Chance that a trader visits in a season, if any faction is friendly enough to send one. | chance per season | 0.0 to 1.0 | 0.9 |
 | `robbers` | Chance that someone who goes to trade alone and unarmed is robbed on the way home. More people and weapons lower it. | chance | 0.0 to 1.0 | 0.3 |
+| `rumours` | Chance that a trader, a newcomer, a caravan or a party that comes home tells of a new place for expeditions. At most one is heard of in a season. | chance | 0.0 to 1.0 | 0.35 |
 | `courtship_rate` | Chance each day that two single adults who are fond of each other become a couple. | chance per day | 0.0 to 1.0 | 0.12 |
 | `birth_rate` | Chance each season that a couple under 46 expects a child, while there is food and the village has fewer than 24 people. | chance per season | 0.0 to 1.0 | 0.3 |
 | `ageing` | How many years older people grow in one year of the calendar. | years per year | 0.0 to 10.0 | 1.0 |
@@ -570,6 +571,10 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `ROUND` | How much longer the way round water takes. | multiplier | multiplier | Fixed |
 | `DAYS` | Shortest and longest journey, there and back. | days | days | Fixed |
 | `ROOM` | Room each place needs for its name, across and down. | cells | cells | Fixed |
+| `MOST` | Most new places at one time. | places | places | Fixed |
+| `QUIET` | Shortest time between two of them. | days | days | Fixed |
+| `SEARCHES` | Fewest and most times a new place can be searched. |  |  | Fixed |
+| `TELLS` | Who tells of a new place, event -> the start of the sentence. |  |  | Fixed |
 
 ## sim/systems/craft.gd
 
