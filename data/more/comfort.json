@@ -1,0 +1,106 @@
+{
+ "own": {
+  "steps": [
+   {"name": "Bare living", "wealth": 0, "expects": 15, "hopes": "a bed near a fire"},
+   {"name": "A proper home", "wealth": 800, "expects": 30, "hopes": "a clean bed in a warm room"},
+   {"name": "Comfort", "wealth": 2000, "expects": 45, "hopes": "wooden floors and somewhere to sit and eat"},
+   {"name": "Plenty", "wealth": 4000, "expects": 60, "hopes": "a bedroom, a dining room and a kitchen"},
+   {"name": "Fine living", "wealth": 8000, "expects": 75, "hopes": "large, well-furnished rooms and every kind of workplace"}
+  ],
+  "parts": {
+   "proper": {"most": 25, "bed": "a bedroom with only one or two beds in it", "table": "a dining room, with a table and no beds or work in it"},
+   "floor": {"most": 15, "words": "a wooden floor"},
+   "space": {"most": 15, "words": "a larger room or less furniture"},
+   "warmth": {"most": 15, "words": "more warmth"},
+   "clean": {"most": 10, "words": "cleaner floors"},
+   "cosy": {"most": 20, "words": "a rug or an armchair"}
+  },
+  "proper": {"bedroom": 1, "barracks": 0.4, "dining": 1, "kitchen": 1, "workshop": 1, "study": 1, "storeroom": 1},
+  "facilities": ["kitchen", "dining", "workshop", "study", "storeroom"]
+ },
+ "events": {
+  "expect_more": {
+   "text": "Nobody remembers when it stopped being enough. People now hope for {what}.",
+   "notable": true
+  },
+  "expect_less": {
+   "text": "Times are harder, and people make do. They hope for {what}.",
+   "notable": true
+  }
+ },
+ "tuning": {
+  "expect_wealth": {
+   "group": "The village",
+   "value": 1,
+   "min": 0.2,
+   "max": 5,
+   "step": 0.1,
+   "unit": "multiplier",
+   "meaning": "How much wealth it takes before people expect more. Higher keeps them content for longer.",
+   "changed_by": "Tuning panel only"
+  },
+  "comfort_mood": {
+   "group": "The village",
+   "value": 1,
+   "min": 0,
+   "max": 3,
+   "step": 0.1,
+   "unit": "multiplier",
+   "meaning": "How much comfort above or below what people expect moves their mood. 0 turns it off.",
+   "changed_by": "Tuning panel only"
+  }
+ },
+ "buildings": {
+  "rug": {
+   "name": "Rug",
+   "cost": {"hide": 3},
+   "work": 4,
+   "cosy": 10,
+   "desc": "Makes any room more comfortable. People walk over it. Two pieces such as rugs and armchairs are enough for a room.",
+   "pixels": [
+    "................",
+    "................",
+    "................",
+    "b.b.b.b.b.b.b.b.",
+    "rrrrrrrrrrrrrrrr",
+    "ryyyyyyyyyyyyyyr",
+    "ryrrrrrrrrrrrryr",
+    "ryrrrryrryrrrryr",
+    "ryrryrrttrryrryr",
+    "ryrryrrttrryrryr",
+    "ryrrrryrryrrrryr",
+    "ryrrrrrrrrrrrryr",
+    "ryyyyyyyyyyyyyyr",
+    "rrrrrrrrrrrrrrrr",
+    "b.b.b.b.b.b.b.b.",
+    "................"
+   ]
+  },
+  "armchair": {
+   "name": "Armchair",
+   "cost": {"wood": 12, "cloth": 2},
+   "work": 7,
+   "cosy": 10,
+   "solid": true,
+   "desc": "Makes any room more comfortable. Two pieces such as rugs and armchairs are enough for a room.",
+   "pixels": [
+    "................",
+    "...wwwwwwwwww...",
+    "..wttttttttttw..",
+    "..wttttttttttw..",
+    "..wttttttttttw..",
+    "..wttttttttttw..",
+    ".wwttttttttttww.",
+    "wuwwttttttttwwuw",
+    "wuwbbbbbbbbbbwuw",
+    "wuwbbbbbbbbbbwuw",
+    "wuwttttttttttwuw",
+    "wuwwwwwwwwwwwwuw",
+    "wuddddddddddddud",
+    ".wd..........dw.",
+    ".wd..........dw.",
+    "................"
+   ]
+  }
+ }
+}
