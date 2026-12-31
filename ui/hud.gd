@@ -19,7 +19,7 @@ const STRIP := 78
 ## Space between the row of colonists and what is written about the ground. Unit: pixels.
 const GROUND_GAP := 24
 ## Tabs of a colonist's card, key -> name on the button. Systems add lines to them by key.
-const TABS := {"work": "Work", "thoughts": "Thoughts", "ties": "Relationships", "history": "History", "health": "Health"}
+const TABS := {"work": "Work", "gear": "Gear", "thoughts": "Thoughts", "ties": "Relationships", "history": "History", "health": "Health"}
 ## Colours for lines from systems, tone -> colour.
 const TONES := {"good": Art.LEAF, "bad": Art.EMBER, "plain": Art.BONE, "title": Art.GOLD, "quiet": Art.SLATE}
 ## Width and height of the open tab. Unit: pixels.
@@ -665,7 +665,7 @@ func _show_ground(c: Vector3i) -> void:
 			line.add_theme_color_override("font_outline_color", Art.INK)
 
 
-## Shows the card of person `p`: their picture, five tabs, a strip that always shows their health, and the open tab below. Nate drew this layout.
+## Shows the card of person `p`: their picture, six tabs, a strip that always shows their health, and the open tab below. Nate drew this layout.
 func _inspect_person(p: Person) -> void:
 	var top := Look.row(_inspector) # picture beside the tabs
 	var frame := PanelContainer.new() # frame of the picture
@@ -683,7 +683,7 @@ func _inspect_person(p: Person) -> void:
 	var gap := Control.new() # room for the close button
 	gap.custom_minimum_size.x = 26
 	title.add_child(gap)
-	var tabs := Look.row(side) # the five tabs
+	var tabs := Look.row(side) # the six tabs
 	tabs.add_theme_constant_override("separation", 2)
 	for name in TABS:
 		var tab := Look.choice(tabs, TABS[name], name == _tab, func() -> void: # its button
@@ -753,6 +753,41 @@ func _tab_work(p: Person) -> void:
 	Look.button(_card_body, "Change jobs", func() -> void: window_asked.emit("work"), "P: who does which job")
 	if p.here():
 		Look.label(_card_body, "Right-click anything to order it done now.", Art.SLATE, 12, CARD_BODY.x)
+
+
+## The Gear tab of `p`: what they wear and fight with, how much of its life is left, and what is in their hands.
+func _tab_gear(p: Person) -> void:
+	for slot in Data.more.craft.own.slots:
+		var has: Dictionary = p.gear.get(slot, {}) # what they have there: kind and wear
+		Look.label(_card_body, slot.capitalize(), Art.GOLD, 13)
+		if has.is_empty():
+			var spare := Data.items.keys().any(func(kind: String) -> bool: return Data.items[kind].get("slot", "") == slot and world.sim.stock(kind) > 0) # whether the store has one
+			var why := "" # why they have none, for someone who is here
+			if p.here():
+				why = ". They are too young for one" if p.age_years < Squads.ADULT else ". They will fetch one from the store" if spare else ". There is none in store. Make some at a workbench"
+			Look.label(_card_body, "None" + why, Art.SLATE, 13, CARD_BODY.x)
+			continue
+		var left: float = 1.0 - has.wear # share of its life left
+		var line := _item_line(has.kind, Data.items[has.kind].one.capitalize()) # its picture, name and life left
+		Look.bar(line, left, Look.health_colour(left), 90)
+		Look.label(line, "%d%% left" % roundi(left * 100), Look.health_colour(left), 13)
+		Look.label(_card_body, Data.items[has.kind].meaning + ".", Art.SLATE, 12, CARD_BODY.x)
+	Look.label(_card_body, "In their hands", Art.GOLD, 13)
+	if p.carry_count > 0:
+		_item_line(p.carry_kind, "%d %s" % [p.carry_count, Data.items[p.carry_kind].get("one", Data.items[p.carry_kind].name) if p.carry_count == 1 else Data.items[p.carry_kind].name])
+	else:
+		Look.label(_card_body, "Nothing", Art.SLATE, 13)
+
+
+## Adds a row to the open tab with the picture of item `kind` and `text` beside it. Returns the row.
+func _item_line(kind: String, text: String) -> HBoxContainer:
+	var line := Look.row(_card_body) # the row
+	var picture := TextureRect.new() # its picture
+	picture.texture = Art.icon(Art.item_place(kind))
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	line.add_child(picture)
+	Look.label(line, text, Art.BONE, 13)
+	return line
 
 
 ## The Thoughts tab of `p`: needs, what moves their mood, what they asked for and what they are like.

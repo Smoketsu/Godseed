@@ -34,7 +34,7 @@ extends RefCounted
 ##   mood(sim, p) -> Array         [reason, mood points] pairs
 ##   alerts(sim) -> Array          warnings for the player
 ##   event(sim, event)             after anything is recorded
-##   person_lines(sim, p, tab) -> Array  [text, tone] pairs for a colonist's card, for each tab: "work", "thoughts", "ties", "history" or "health".
+##   person_lines(sim, p, tab) -> Array  [text, tone] pairs for a colonist's card, for each tab: "work", "gear", "thoughts", "ties", "history" or "health".
 ##                                 A tone is "good", "bad", "plain", "title" or "quiet"
 ##   person_buttons(sim, p, tab) -> Array [text, order, hint] lists for the card, for each tab
 ##   god_lines(sim, g), god_buttons(sim, g)  the same two for the hatchling `g`

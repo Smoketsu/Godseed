@@ -260,10 +260,3 @@ static func do_hunt(sim: Sim, p: Person, step: Array) -> int:
 		if sim.map.can_reach(c.cell, flee):
 			sim._brain.begin(sim, c, Brain.task("flee", "Running", [["go", flee]]))
 	return Doer.RUNNING
-
-
-## What `p` wears and carries, for the Work tab of their card. `tab` is the open tab.
-static func person_lines(_sim: Sim, p: Person, tab: String) -> Array:
-	if tab != "work":
-		return []
-	return [["Gear", "title"]] + Data.more.craft.own.slots.map(func(slot: String) -> Array: return ["%s, %d%% left" % [Data.items[p.gear[slot].kind].one.capitalize(), roundi((1.0 - p.gear[slot].wear) * 100)], "plain"] if p.gear.has(slot) else ["No %s" % slot, "quiet"])
