@@ -53,6 +53,10 @@ func test_a_raider_who_goes_down_is_bandaged_and_locked_in(t: SceneTree) -> void
 	t.check(Prisoners.all(none).is_empty() and none.creatures.is_empty(), "nobody is taken without a prison")
 	var sim := caught(t, "oath") # one with a prison
 	t.check(Prisoners.all(sim).size() == 1 and Prisoners.alerts(sim).size() == 1, "nobody lived")
+	var down: Creature = Prisoners.all(sim)[0] # who lies there
+	t.first(sim).task = Brain.task("fight", "Fighting", [["fight", down.id]])
+	t.check(Squads.do_fight(sim, t.first(sim), ["fight", down.id]) != Doer.RUNNING, "whoever was fighting them goes on")
+	t.first(sim).task = {}
 	t.until(sim, 1500, func() -> bool: return Prisoners.all(sim).is_empty() or Prisoners.held(Prisoners.all(sim)[0]))
 	t.check(Prisoners.all(sim).size() == 1, "they bled to death")
 	var one: Creature = Prisoners.all(sim)[0] # the prisoner

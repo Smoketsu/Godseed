@@ -91,6 +91,9 @@ static func hit(sim: Sim, q: Person, size: float, wound: String, cause: String) 
 
 ## Creature `c` dies and leaves what it had.
 static func fell(sim: Sim, c: Creature) -> void:
+	if c.more.has("prisoner"):
+		Prisoners.die(sim, c, "their wounds")
+		return
 	Raids.beaten(sim, c, true)
 	sim._doer.stop(sim, c)
 	if Prisoners.down(sim, c):
@@ -158,7 +161,7 @@ static func chase(sim: Sim, p: Person, q: Person) -> int:
 static func do_fight(sim: Sim, p: Person, step: Array) -> int:
 	var q := sim.being(step[1]) # who
 	p.task.work += Doer.TICK
-	if q == null or not q.here() or q.fallen or p.task.work > CHASE or (q is Creature and q.more.has("leaving") and not p.drafted):
+	if q == null or not q.here() or q.fallen or p.task.work > CHASE or (q is Creature and (q.more.has("prisoner") or (q.more.has("leaving") and not p.drafted))):
 		return Doer.DONE
 	return chase(sim, p, q)
 
