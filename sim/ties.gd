@@ -43,6 +43,8 @@ static func feel(sim: Sim, p: Person, q: Person, key: String, forever: bool = fa
 					tie.points += _shift(p, q.id, points)
 			return
 	p.ties.append({"who": q.id, "key": key, "count": 1, "points": _shift(p, q.id, points), "until": until, "at": sim.tick})
+	if points < 0:
+		Feuds.wronged(sim, p, q, p.ties.back())
 
 
 ## Changes `p`'s opinion of person `id` by `points`, within limits, and returns the change made.

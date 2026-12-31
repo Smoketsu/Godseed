@@ -50,6 +50,22 @@ func test_a_shared_danger_or_a_leader_can_end_it(t: SceneTree) -> void:
 	t.check(sim.events.any(func(event: Dictionary) -> bool: return event.kind == "feud_over"), "the leader never settled it")
 
 
+func test_a_wrong_can_start_one(t: SceneTree) -> void:
+	var began := {-30: 0, 40: 0} # opinion before -> feuds in thirty wrongs
+	var sim: Sim = t.flat(4) # the world
+	var all := sim.living() # the four
+	for p in all:
+		p.kin = {}
+	for before in began:
+		for k in 30:
+			sim.state.feuds.list = []
+			all[0].ties = []
+			all[0].opinion[all[1].id] = before
+			Ties.feel(sim, all[0], all[1], "hoard")
+			began[before] += sim.state.feuds.list.size()
+	t.check(began[-30] > 3 and began[-30] < 20 and began[40] == 0, "feuds: %s" % began)
+
+
 func test_bad_blood_becomes_a_feud(t: SceneTree) -> void:
 	var sim: Sim = t.flat(4) # the world
 	var all := sim.living() # the four

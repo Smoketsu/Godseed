@@ -610,6 +610,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `BLOOD` | Opinion below which bad blood may become a feud. | opinion points | opinion points | Fixed |
 | `STARTS` | Chance that it does, on any one day. | share | share | Fixed |
+| `WRONGS` | Wrongs that may start one at once, keys of the ties: hidden food, the last meal taken, a blow, a parting. A theft or a blow is enough between people who aren't friends. |  |  | Fixed |
+| `SPARK` | Chance that one of them does, if it leaves them disliking each other. | share | share | Fixed |
 | `MOST` | Most feuds at once. | feuds | feuds | Fixed |
 | `LOVED` | Opinion below which killing someone's dear one doesn't matter to them. | opinion points | opinion points | Fixed |
 | `CLASH` | Chance in a day that the two sides clash, and that a clash comes to blows. | share | share | Fixed |

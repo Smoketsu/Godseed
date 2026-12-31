@@ -11,9 +11,13 @@ extends RefCounted
 ## In every function here `sim` is the game, `p` and `q` are people and `feud` is an entry of that list.
 
 ## Opinion below which bad blood may become a feud. Unit: opinion points.
-const BLOOD := -40
+const BLOOD := -20
 ## Chance that it does, on any one day. Unit: share.
 const STARTS := 0.2
+## Wrongs that may start one at once, keys of the ties: hidden food, the last meal taken, a blow, a parting. A theft or a blow is enough between people who aren't friends.
+const WRONGS := ["hoard", "last_food", "struck", "parted"]
+## Chance that one of them does, if it leaves them disliking each other. Unit: share.
+const SPARK := 0.3
 ## Most feuds at once. Unit: feuds.
 const MOST := 3
 ## Opinion below which killing someone's dear one doesn't matter to them. Unit: opinion points.
@@ -107,9 +111,21 @@ static func new_day(sim: Sim) -> void:
 	for p in Government.adults(sim):
 		for q in Government.adults(sim):
 			var tie := Ties.reason(p, q, false) # what they hold against them
-			if p != q and p.opinion.get(q.id, 0) <= BLOOD and not tie.is_empty() and not tie.key.begins_with("road_") and between(sim, p, q).is_empty() and stream.randf() < STARTS:
-				begin(sim, p, q, Ties.words(tie).left(1).to_lower() + Ties.words(tie).substr(1).replace(" me", " them").replace(" my ", " their ").replace(" us", " everyone"))
+			if p != q and p.opinion.get(q.id, 0) <= BLOOD and not tie.is_empty() and not tie.key.begins_with("road_") and tie.key != "feud" and between(sim, p, q).is_empty() and stream.randf() < STARTS:
+				begin(sim, p, q, _said(tie))
 				return
+
+
+## What `tie`, a reason somebody has, says in the words of someone else.
+static func _said(tie: Dictionary) -> String:
+	var text := Ties.words(tie) # in their own words
+	return text.left(1).to_lower() + text.substr(1).replace(" me", " them").replace(" my ", " their ").replace(" us", " everyone")
+
+
+## `q` has wronged `p`, and `tie` is what `p` holds against them. Between people who don't like each other that may be enough.
+static func wronged(sim: Sim, p: Person, q: Person, tie: Dictionary) -> void:
+	if tie.key in WRONGS and p.opinion.get(q.id, 0) < 0 and p.age_years >= Government.ADULT and q.age_years >= Government.ADULT and not q is Creature and not q is God and sim.rng("feuds").randf() < SPARK:
+		begin(sim, p, q, _said(tie))
 
 
 ## Two grown people from the two sides of `feud` meet and have words, or worse. `stream` gives the random numbers.
