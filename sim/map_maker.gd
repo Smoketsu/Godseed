@@ -6,7 +6,7 @@ extends RefCounted
 ##   color                       its colour on a map of the world
 ##   grass, trees                tints for grass and trees, except in winter; white leaves them as drawn
 ##   degrees                     degrees C added to the air all year
-##   illness, raiders            multiply the chance of flu, and how many raiders come
+##   illness, husk, raiders      multiply the chance of flu, wound fever and lung rot, that of husk sickness from ruins, and how many raiders come
 ##   dry                         true if crops far from water grow slowly every summer, not only in a dry one
 ##   troubles                    trouble of the year -> how many times as likely it is, a whole number; 1 if left out, 0 for never
 ##   water                       "lake" (one), "pools" (many) or "river" (one across the map, with fords)

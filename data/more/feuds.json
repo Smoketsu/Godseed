@@ -1,0 +1,22 @@
+{
+ "own": {},
+ "events": {
+  "feud": {
+   "text": "{who} and {whom} are at feud, and their families with them. {who} says {whom} {what}.",
+   "notable": true
+  },
+  "feud_over": {
+   "text": "The feud between {who} and {whom} is over: {what}.",
+   "notable": true
+  }
+ },
+ "ties": {
+  "feud": {
+   "points": -30,
+   "text": "Our families are at feud",
+   "accuse": "I know whose blood you are.",
+   "deny": "And I know whose you are.",
+   "tell": "We don't speak to {who}. Not in this family."
+  }
+ }
+}

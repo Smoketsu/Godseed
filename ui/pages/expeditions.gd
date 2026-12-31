@@ -29,7 +29,7 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	if trip.is_empty():
 		_plan(box, sim, send)
 		return
-	Look.label(box, "%s %s on the way to %s and back. Home on %s." % [Expeditions._names(sim, trip.people), "are", Expeditions.places()[trip.place].name, Sim.date(trip.back).to_lower()], Art.GOLD, 15, 620)
+	Look.label(box, "%s %s on the way to %s and back. Home on %s." % [Expeditions._names(sim, trip.people), "are", Expeditions.title(sim, trip.place), Sim.date(trip.back).to_lower()], Art.GOLD, 15, 620)
 	if trip.meet == "":
 		Look.label(box, "No word yet.", Art.SLATE)
 		return
@@ -53,15 +53,18 @@ static func _plan(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	var again := func() -> void: # draws the page again after a choice
 		Look.clear(box)
 		fill(box, sim, send)
-	for key in Expeditions.places():
-		var place: Dictionary = Expeditions.places()[key] # one place
+	if not Expeditions.places(sim).has(_place): # searched to the end, or from another game
+		_place = "town"
+	for key in Expeditions.places(sim):
+		var place: Dictionary = Expeditions.places(sim)[key] # one place
+		var name := Expeditions.title(sim, key) # what it is called
 		var line := Look.row(box) # button beside words
 		var here := func() -> void: # picks this place
 			choose(key)
 			again.call()
-		var button := Look.choice(line, place.name.left(1).to_upper() + place.name.substr(1), key == _place, here) # its button
+		var button := Look.choice(line, name.left(1).to_upper() + name.substr(1), key == _place, here) # its button
 		button.custom_minimum_size.x = 190
-		Look.label(line, "%d days. %s" % [Country.days(sim, key), place.text], Art.BONE if key == _place else Art.SLATE, 13, 420)
+		Look.label(line, "%d days. %s" % [Country.days(sim, key), "Only a rumour so far." if Expeditions.rumour(sim, key) else place.text], Art.BONE if key == _place else Art.SLATE, 13, 420)
 	Look.label(box, "Who goes?", Art.GOLD, 15)
 	var faces := HFlowContainer.new() # everyone who could
 	box.add_child(faces)

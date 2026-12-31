@@ -17,11 +17,14 @@ static var _at: String = ""
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
 static func status(sim: Sim) -> Array:
 	var out := Country.travellers(sim).size() # groups on the road
-	return ["%d on the road" % out if out else "", false]
+	var rumours := Expeditions.places(sim).keys().filter(func(key: String) -> bool: return Expeditions.rumour(sim, key)).size() # places nobody has seen
+	return ["%d on the road" % out if out else (("1 rumour" if rumours == 1 else "%d rumours" % rumours) if rumours else ""), false]
 
 
 ## Fills `box` with the page about `sim`. Orders go through `send`.
 static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
+	if _at and not sim.state.country.spots.has(_at): # searched to the end, or from another game
+		_at = ""
 	var map := Control.new() # the drawn country
 	map.custom_minimum_size = Vector2(Country.SIZE * CELL)
 	map.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -35,19 +38,19 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	_pin(map, "Our village", Country.HOME, "", Art.BONE, pick)
 	for key in sim.state.country.spots:
 		var foe: bool = Trade.list().has(key) and Factions.relation(sim, key) < Factions.HOSTILE # whether they raid
-		_pin(map, title(key), sim.state.country.spots[key], key, Art.EMBER if foe else (Art.GOLD if Trade.list().has(key) else Art.FROST), pick)
-	Look.label(box, "Gold: settlements. Blue: places to send a party. Orange: enemies who raid.", Art.SLATE, 13)
+		_pin(map, title(sim, key), sim.state.country.spots[key], key, Art.EMBER if foe else (Art.GOLD if Trade.list().has(key) else (Art.SLATE.lightened(0.3) if Expeditions.rumour(sim, key) else Art.FROST)), pick)
+	Look.label(box, "Gold: settlements. Blue: places to send a party. Grey: rumours. Orange: enemies who raid.", Art.SLATE, 13)
 	if _at == "":
 		Look.label(box, "Our village stands in the %s. %s" % [land_name(sim.map.biome), Data.biomes[sim.map.biome].about], Art.BONE, 14, 620)
 	else:
 		_about(box, sim, send)
 	for one in Country.travellers(sim):
-		Look.label(box, {"party": "A party is on the way to %s and back, home on " + Sim.date(sim.state.expeditions.trip.get("back", 0)).to_lower() + ".", "caravan": "The caravan is on the way to %s and back, home on " + Sim.date(sim.state.trade.caravan.get("back", 0)).to_lower() + ".", "raiders": "Raiders are coming from %s."}[one[2]] % title(one[0], false), Art.EMBER if one[2] == "raiders" else Art.FROST, 13, 620)
+		Look.label(box, {"party": "A party is on the way to %s and back, home on " + Sim.date(sim.state.expeditions.trip.get("back", 0)).to_lower() + ".", "caravan": "The caravan is on the way to %s and back, home on " + Sim.date(sim.state.trade.caravan.get("back", 0)).to_lower() + ".", "raiders": "Raiders are coming from %s."}[one[2]] % title(sim, one[0], false), Art.EMBER if one[2] == "raiders" else Art.FROST, 13, 620)
 
 
-## Name of place `key`, with a capital first letter if `big`.
-static func title(key: String, big: bool = true) -> String:
-	var name: String = (Trade.list() if Trade.list().has(key) else Expeditions.places())[key].name # as in the data
+## Name of place `key` in `sim`, with a capital first letter if `big`.
+static func title(sim: Sim, key: String, big: bool = true) -> String:
+	var name: String = Trade.list()[key].name if Trade.list().has(key) else Expeditions.title(sim, key) # in the middle of a sentence
 	return name.left(1).to_upper() + name.substr(1) if big else name
 
 
@@ -64,7 +67,7 @@ static func _about(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 		if key not in lands:
 			lands.append(key)
 	var line := Look.row(box) # words beside the button
-	Look.label(line, "%s, %d days there and back" % [title(_at), Country.days(sim, _at)], Art.GOLD, 15)
+	Look.label(line, "%s, %d days there and back" % [title(sim, _at), Country.days(sim, _at)], Art.GOLD, 15)
 	Look.button(line, "Trade with them" if settled else "Send a party", func() -> void:
 		var page: String = "trade" if settled else "expeditions" # where it is arranged
 		load("res://ui/pages/%s.gd" % page).choose(_at)
@@ -77,10 +80,13 @@ static func _about(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 		Look.label(box, Factions.list()[_at].text, Art.BONE, 14, 620)
 		load("res://ui/pages/trade.gd")._who(box, sim, send, _at)
 		return
-	var place: Dictionary = Expeditions.places()[_at] # what is there
+	var place: Dictionary = Expeditions.places(sim)[_at] # what is there
+	if Expeditions.rumour(sim, _at):
+		Look.label(box, "Only a rumour. Nobody here knows what it is until a party has been.", Art.BONE, 14, 620)
+		return
 	Look.label(box, place.text, Art.BONE, 14, 620)
 	var been: int = sim.state.expeditions.visited.get(_at, 0) # times someone came back
-	Look.label(box, "Two people usually bring back %s%s%s. %s" % [Trade.words(place.finds), ", and writings to study" if place.study else "", ". Someone may come home with them" if place.has("recruit") else "", "Nobody has been there yet." if been == 0 else "Been there %s." % ("once" if been == 1 else "%d times" % been)], Art.SLATE, 13, 620)
+	Look.label(box, "Two people usually bring back %s%s%s. %s" % [Trade.words(place.finds), ", and writings to study" if place.study else "", ". Someone may come home with them" if place.get("recruit", 0.0) > 0.0 else "", "Nobody has been there yet." if been == 0 else "Been there %s." % ("once" if been == 1 else "%d times" % been)] + (" There is enough left for %s." % ("one more visit" if place.left == 1 else "%d more visits" % place.left) if place.has("left") else ""), Art.SLATE, 13, 620)
 
 
 ## Adds a button named `text` to `map` just under cell `c`, in `colour`. It calls `pick` with `key`.
@@ -117,9 +123,15 @@ static func _draw(map: Control, sim: Sim) -> void:
 	if _at:
 		map.draw_dashed_line(home, middle.call(sim.state.country.spots[_at]), Art.BONE, 2.0, 5.0)
 	for key in sim.state.country.spots:
-		map.draw_circle(middle.call(sim.state.country.spots[key]), 11.0, Art.GOLD if Trade.list().has(key) else Art.FROST) # sets it apart from ruins that are only scenery
-		map.draw_circle(middle.call(sim.state.country.spots[key]), 9.5, Art.INK)
-		Art.draw(map, Art.DOOR if Trade.list().has(key) else Art.RUIN, middle.call(sim.state.country.spots[key]) - Vector2(8, 8))
+		var at: Vector2 = middle.call(sim.state.country.spots[key]) # middle of the place
+		var town := Trade.list().has(key) # whether people live there
+		var rumour := not town and Expeditions.rumour(sim, key) # whether nobody has seen it
+		map.draw_circle(at, 11.0, Art.GOLD if town else (Art.SLATE if rumour else Art.FROST)) # sets it apart from ruins that are only scenery
+		map.draw_circle(at, 9.5, Art.INK)
+		if rumour:
+			map.draw_string(ThemeDB.fallback_font, at + Vector2(-8, 6), "?", HORIZONTAL_ALIGNMENT_CENTER, 16, 16, Art.BONE)
+		else:
+			Art.draw(map, Art.DOOR if town else Art.RUIN, at - Vector2(8, 8))
 	Art.draw(map, Art.FIRE + 1, home - Vector2(8, 8))
 	for one in Country.travellers(sim):
 		var there: Vector2 = middle.call(sim.state.country.spots[one[0]]) # where they went, or come from

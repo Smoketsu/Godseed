@@ -123,7 +123,7 @@ static func why(sim: Sim, key: String, c: Vector3i) -> String:
 ## True if `p` needs `key`, one of the miracles for one person.
 static func needs(p: Person, key: String) -> bool:
 	match key:
-		"mend": return not p.wounds.is_empty() or p.condition < 0.6
+		"mend": return not p.wounds.is_empty() or p.condition < 0.6 or not Losses.of(p).is_empty()
 		"cleanse": return not p.illness.is_empty()
 		"calm": return p.mood < 35.0
 	return true
@@ -200,12 +200,14 @@ static func bless(sim: Sim, key: String, p: Person, force: bool) -> bool:
 	match key:
 		"mend":
 			p.wounds = []
+			Losses.restore(sim, p)
 			p.condition = maxf(p.condition, MENDED)
 		"cleanse":
 			p.illness = {}
 			p.immune_until = sim.day + Sim.DAYS_PER_YEAR
 		"calm":
 			p.break_until = 0
+			p.more.erase("strain")
 			p.mood = maxf(p.mood, 50.0)
 			p.remember("calm", "A calm that isn't mine", 15.0, sim.tick + sim.ticks(2.0))
 		"dream":
@@ -227,6 +229,7 @@ static func bless(sim: Sim, key: String, p: Person, force: bool) -> bool:
 			p.speak(own.thanks[stream.randi() % own.thanks.size()], sim.tick + 50)
 	if dying and not against and key in ["mend", "cleanse"]:
 		Deeds.add_rule(sim, SAVED, "%s was saved from death" % p.name)
+		Trials.saved(sim, p)
 	gain(sim, p, own.miracles[key].mark)
 	return true
 
@@ -358,7 +361,7 @@ static func update(sim: Sim) -> void:
 			if not w.bad:
 				w.size -= sim.tune.heal_per_day * days * LEVEL_HEALS * now
 		if not p.illness.is_empty():
-			p.illness.fight += Data.more.body.own.illness.flu.fights * days * LEVEL_HEALS * now
+			p.illness.fight += Data.more.body.own.illness[p.illness.kind].fights * days * LEVEL_HEALS * now
 		if now == 3:
 			p.mood = maxf(p.mood, BOUND_MOOD)
 

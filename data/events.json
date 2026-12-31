@@ -58,7 +58,7 @@
   "notable": false
  },
  "break": {
-  "text": "{who} walked away from work to be alone.",
+  "text": "{who} broke down and {what}.",
   "notable": true,
   "recall": "{dead} walked off alone once. I should have followed."
  },

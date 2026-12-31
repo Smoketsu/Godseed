@@ -121,7 +121,7 @@ static func why_not_do(sim: Sim, act: String, p: Person) -> String:
 		return "Turned off in the tuning panel"
 	if not state.open.is_empty():
 		return "Something is already being done"
-	if act in ["harvest", "feed", "sacrifice"] and (p == null or not adult(p)):
+	if act in ["harvest", "feed", "sacrifice"] and (p == null or not (adult(p) or Prisoners.held(p))):
 		return "Not a child"
 	if act in ["feed", "blood"] and sim.god == null:
 		return "There is no god yet"
@@ -184,7 +184,7 @@ static func do_dark(sim: Sim, p: Person, _step: Array) -> int:
 	if open.is_empty() or open.who != p.id:
 		return Doer.FAILED
 	sim.state.deeds.open = {}
-	var victim: Person = sim.people.get(open.victim) # who it is done to, or null for the god
+	var victim: Person = sim.being(open.victim) # who it is done to, or null for the god
 	if why_not_do(sim, open.act, victim) != "":
 		return Doer.FAILED
 	call_act(sim, open.act, p, victim)
@@ -229,6 +229,7 @@ static func call_act(sim: Sim, act: String, p: Person, victim: Person) -> void:
 			g.safety = 0.1
 			_teach(sim, "growl", "follow")
 	add_rule(sim, own.acts[act].rule, event.text)
+	Trials.dark(sim, p)
 	p.speak(own.done[sim.rng("deeds").randi() % own.done.size()], sim.tick + 60)
 	if victim:
 		_witnessed(sim, event, p, victim)
@@ -247,7 +248,10 @@ static func _teach(sim: Sim, more: String, less: String) -> void:
 ## Kills `victim`, of `cause`. They still count in what the others' faith is worth.
 static func _kill(sim: Sim, victim: Person, cause: String) -> void:
 	mine(victim).victim = true
-	sim._die(victim, cause)
+	if victim is Creature:
+		Prisoners.die(sim, victim, cause, "dark")
+	else:
+		sim._die(victim, cause)
 
 
 ## What this system knows of `p`.
@@ -283,6 +287,8 @@ static func _speak_out(sim: Sim, grudge: Dictionary) -> void:
 	var broke: Array = Data.more.deeds.own.broke # the words
 	if by.alive:
 		Ties.feel(sim, p, by, "dark", true)
+		if p.kin.values().size() > 0 or p.opinion.get(by.id, 0) <= Feuds.BLOOD:
+			Feuds.begin(sim, p, by, "did it to %s" % grudge.name)
 	GodMind.feels(p, -20, "What was done to %s" % grudge.name)
 	Worship.move(p, -0.15)
 	p.remember("dark", "What was done to %s" % grudge.name, -14.0, sim.tick + sim.ticks(Sim.DAYS_PER_YEAR / 2.0))
@@ -389,7 +395,7 @@ static func command(sim: Sim, order: Dictionary) -> bool:
 				"blood":
 					order_act(sim, "blood", null)
 				_:
-					order_act(sim, order.act, sim.people[order.person])
+					order_act(sim, order.act, sim.being(order.person))
 		_:
 			return false
 	return true
@@ -429,7 +435,12 @@ static func person_lines(sim: Sim, p: Person, tab: String) -> Array:
 
 ## The dark acts that could be done to `p`, for the Work tab, once the player has asked to see them. `tab` is the open tab.
 static func person_buttons(sim: Sim, p: Person, tab: String) -> Array:
-	if tab != "work" or not sim.state.deeds.shown or not adult(p):
+	return act_buttons(sim, p) if tab == "work" and adult(p) else []
+
+
+## The dark acts that could be done to `p`, a grown villager or a prisoner, once the player has asked to see them.
+static func act_buttons(sim: Sim, p: Person) -> Array:
+	if not sim.state.deeds.shown:
 		return []
 	var out: Array = [] # the buttons
 	for act in ["harvest", "feed", "sacrifice"]:

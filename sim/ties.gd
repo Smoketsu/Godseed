@@ -43,6 +43,8 @@ static func feel(sim: Sim, p: Person, q: Person, key: String, forever: bool = fa
 					tie.points += _shift(p, q.id, points)
 			return
 	p.ties.append({"who": q.id, "key": key, "count": 1, "points": _shift(p, q.id, points), "until": until, "at": sim.tick})
+	if points < 0:
+		Feuds.wronged(sim, p, q, p.ties.back())
 
 
 ## Changes `p`'s opinion of person `id` by `points`, within limits, and returns the change made.
@@ -58,8 +60,9 @@ static func warm_to(p: Person, q: Person, points: int) -> void:
 	for tie in p.ties:
 		if tie.who == q.id:
 			now -= tie.points
-	if now < TALK_LIMIT:
-		_shift(p, q.id, mini(points, TALK_LIMIT - now))
+	var most := roundi(TALK_LIMIT * minf(1.0, Trials.share(p, "warm"))) # as far as talk goes for them
+	if now < most:
+		_shift(p, q.id, mini(ceili(points * Trials.share(p, "warm")), most - now))
 
 
 ## Lets go of reasons that have worn off for `p`.
@@ -133,6 +136,7 @@ static func gossip(sim: Sim, p: Person, q: Person) -> String:
 
 ## Everyone in `group` got through something together, so those who can't stand each other soften. `key` says what it was.
 static func share_danger(sim: Sim, group: Array, key: String) -> void:
+	Feuds.together(sim, group, key)
 	for p in group:
 		for q in group:
 			if p != q and p.opinion.get(q.id, 0) < 0:

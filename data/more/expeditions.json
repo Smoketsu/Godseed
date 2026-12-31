@@ -338,6 +338,94 @@
       }
      }
     ]
+   },
+   "hives": {
+    "text": "Something hums in the wall. It is bees, and by the sound of it they have been busy for years.",
+    "options": [
+     {
+      "text": "Go round them",
+      "chance": 1.0,
+      "good": {
+       "items": {
+        "berries": 6
+       },
+       "said": "They went round the bees, and picked what grew on the way."
+      }
+     },
+     {
+      "text": "Have {who} smoke them out",
+      "skill": "gathering",
+      "chance": 0.6,
+      "good": {
+       "items": {
+        "honey": 14
+       },
+       "said": "{who} smoked the bees out and came away with honey to the elbows."
+      },
+      "bad": {
+       "hurt": 0.25,
+       "part": "head",
+       "said": "The bees had met smoke before. {who} couldn't open one eye for two days."
+      }
+     }
+    ]
+   },
+   "shaft": {
+    "text": "The floor has gone, and there is a store room under it. A rope is still tied to the beam.",
+    "options": [
+     {
+      "text": "Search what can be reached from the edge",
+      "chance": 1.0,
+      "good": {
+       "items": {
+        "scrap": 4
+       },
+       "said": "They lay on their fronts and fished up what they could."
+      }
+     },
+     {
+      "text": "Let {who} test the beam and go down",
+      "skill": "building",
+      "chance": 0.65,
+      "good": {
+       "items": {
+        "scrap": 14,
+        "cloth": 4
+       },
+       "said": "{who} tied a better knot than the last person, and sent up one bundle after another."
+      },
+      "bad": {
+       "hurt": 0.45,
+       "part": "legs",
+       "said": "The beam held. The rope didn't, and {who} fell the last of the way."
+      }
+     }
+    ]
+   },
+   "lamp": {
+    "text": "There is a lamp in a window, and somebody moves it when they see you.",
+    "options": [
+     {
+      "text": "Leave them be",
+      "chance": 1.0,
+      "good": {
+       "said": "They left the lamp alone, and slept badly."
+      }
+     },
+     {
+      "text": "Let {who} call out to them",
+      "skill": "speech",
+      "chance": 0.6,
+      "good": {
+       "recruit": true,
+       "said": "{who} talked through the door until it opened. Whoever was behind it had been alone a long time."
+      },
+      "bad": {
+       "loses": 0.4,
+       "said": "{who} called out, and three people answered. They wanted the packs, and got some of them."
+      }
+     }
+    ]
    }
   }
  },

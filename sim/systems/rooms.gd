@@ -35,6 +35,8 @@ static func update(sim: Sim) -> void:
 
 ## What `room` is right now: a key of "types" in the data file, or "" for a plain room and for outdoors.
 static func kind(sim: Sim, room: int) -> String:
+	if Prisoners.prison(sim, room):
+		return "cell"
 	var pieces := {} # finished furniture here, building kind -> how many
 	for i in sim.map.all_rooms().get(room, []):
 		var b: Building = sim.buildings.get(sim.map.building_at[i]) # what stands there
