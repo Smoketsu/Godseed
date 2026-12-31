@@ -33,7 +33,7 @@ const MOOD := 1.5
 ## Skill from which someone may make a masterwork. Unit: levels.
 const MASTER := 12
 ## Chance of one for each level from there on. Unit: share.
-const CHANCE := 0.01
+const CHANCE := 0.02
 ## How much better something must be before people swap what they have for it. Unit: multiplier.
 const SWAP := 1.15
 

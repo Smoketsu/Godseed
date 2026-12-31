@@ -22,6 +22,10 @@ const GET_UP := 0.4
 const BED_WOUNDS := 0.35
 ## Health below which someone with wounds goes to bed. Unit: share.
 const BED_HEALTH := 0.5
+## Warmth below which someone who has fallen is carried indoors before anyone treats them. Unit: share of full warmth.
+const FREEZING := 0.7
+## Warmth from which someone can be counted on to help others, not only themselves. Unit: share of full warmth.
+const SHIVERS := 0.15
 ## How fast someone who has fallen and lies still bleeds, so there is time to carry them in once the fight is over. Unit: share of a standing person's bleeding.
 const DOWN := 0.1
 ## How much of the bleeding stops by itself in a day. Unit: share of a fully open wound.
@@ -305,6 +309,8 @@ static func untreated(p: Person) -> bool:
 
 ## What `q` needs from others now: "treat", "carry", "feed", or "" for nothing.
 static func need(sim: Sim, q: Person) -> String:
+	if q.fallen and q.warmth < FREEZING and not in_bed(q) and sim.temp_at(q.cell) < sim.tune.comfort_temp - 5.0 and free_bed(sim, q): # the cold kills sooner than the bleeding does
+		return "carry"
 	if untreated(q) or Workplaces.waits(sim, q):
 		return "treat"
 	if q.fallen and not in_bed(q) and free_bed(sim, q):
@@ -326,7 +332,7 @@ static func patient(sim: Sim, p: Person) -> Person:
 		var cost := func(r: Person) -> float: return WorldMap.distance(r.cell, q.cell) + (200.0 if r == q else (100.0 if needs_bed(r) else 0.0)) # how poorly placed someone is to help
 		var best := p # best placed so far
 		for r in sim.living():
-			if r != p and not r.fallen and r.awake() and r.priorities.get("heal", 0) > 0 and r.task.get("job", "") != "heal" and not r.task.get("ordered", false) and cost.call(r) < cost.call(best) and sim.map.can_reach(r.cell, q.cell):
+			if r != p and not r.fallen and r.awake() and r.warmth > SHIVERS and not Squads.threat(sim, r.cell, Squads.NOTICE) and r.priorities.get("heal", 0) > 0 and r.task.get("job", "") != "heal" and not r.task.get("ordered", false) and cost.call(r) < cost.call(best) and sim.map.can_reach(r.cell, q.cell):
 				best = r
 		if best == p and sim.map.can_reach(p.cell, q.cell):
 			return q

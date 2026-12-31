@@ -25,6 +25,8 @@ const TALK := 400
 const WINTER_FOOD := 7.0
 ## Wood for fewer days than this is an emergency: a warning shows, and people chop marked trees before other work. Unit: days.
 const LOW_WOOD := 2.0
+## With food for fewer days than this, people see to the fields before other work. Unit: days.
+const LOW_FOOD := 5.0
 ## Most living people the player can pin. Unit: people.
 const MAX_PINS := 3
 ## How much founders like each other after walking here together. Unit: opinion points.
