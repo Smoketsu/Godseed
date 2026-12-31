@@ -112,8 +112,8 @@ var _doer := Doer.new()
 var _god_doer := GodDoer.new()
 
 
-## Starts a new game from `seed_value` with `count` people. Counts above 8 are for speed tests.
-static func start(seed_value: int, count: int = 8) -> Sim:
+## Starts a new game from `seed_value` with `count` people. Counts above 8 are for speed tests. `biome` is the land, a key of data/biomes.json.
+static func start(seed_value: int, count: int = 8, biome: String = "forest") -> Sim:
 	var sim := Sim.new() # the new game
 	sim.world_seed = seed_value
 	for key in Data.tuning:
@@ -122,7 +122,7 @@ static func start(seed_value: int, count: int = 8) -> Sim:
 		var stream := RandomNumberGenerator.new() # one system's own random numbers
 		stream.seed = hash([seed_value, name])
 		sim._rng[name] = stream
-	MapMaker.make(sim.map, sim._rng.map)
+	MapMaker.make(sim.map, sim._rng.map, biome)
 	sim.map.rebuild()
 	sim.egg.id = sim.new_id()
 	for step in [Vector3i.ZERO, Vector3i(1, 0, 0), Vector3i(0, 1, 0), Vector3i(1, 1, 0)]:

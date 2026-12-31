@@ -143,7 +143,7 @@ static func harm(sim: Sim, p: Person, days: float) -> float:
 		Losses.risk(sim, p, w, days)
 		if w.bad:
 			harm += w.size * BAD_HARM
-			if p.illness.is_empty() and not p is God and sim.rng("body").randf() < Data.more.body.own.illness.fever.catch * sim.tune.illness_rate * days:
+			if p.illness.is_empty() and not p is God and sim.rng("body").randf() < Data.more.body.own.illness.fever.catch * sim.tune.illness_rate * sim.map.land().illness * days:
 				sicken(sim, p, "fever")
 			continue
 		w.size -= sim.tune.heal_per_day * days * (1.5 if in_bed(p) else 1.0) * (1.0 if w.care > 0.0 else 0.5)
@@ -164,7 +164,7 @@ static func _sicken(sim: Sim, p: Person, days: float) -> float:
 	var kinds: Dictionary = Data.more.body.own.illness # how each behaves
 	if p.illness.is_empty():
 		var stream := sim.rng("body") # random numbers for bodies
-		if p.warmth < DAMP and stream.randf() < kinds.lungs.chill * sim.tune.illness_rate * days:
+		if p.warmth < DAMP and stream.randf() < kinds.lungs.chill * sim.tune.illness_rate * sim.map.land().illness * days:
 			sicken(sim, p, "lungs")
 			return 0.0
 		for q in sim.living():
@@ -203,14 +203,14 @@ static func ailment(p: Person) -> String:
 
 ## Someone who digs in ruins may breathe in husk sickness. `p` is who.
 static func ruins(sim: Sim, p: Person) -> void:
-	if sim.day >= Sim.DAYS_PER_YEAR and sim.rng("body").randf() < Data.more.body.own.illness.husk.ruin * sim.tune.illness_rate:
+	if sim.day >= Sim.DAYS_PER_YEAR and sim.rng("body").randf() < Data.more.body.own.illness.husk.ruin * sim.tune.illness_rate * sim.map.land().husk:
 		sicken(sim, p, "husk")
 
 
 ## Flu may arrive with any day of autumn or winter, while nobody has it.
 static func new_day(sim: Sim) -> void:
 	var people := sim.living().filter(func(p: Person) -> bool: return sim.day >= p.immune_until) # who could catch it
-	if sim.season() >= 2 and not people.is_empty() and sim.living().all(func(p: Person) -> bool: return p.illness.is_empty()) and sim.rng("body").randf() < Data.more.body.own.illness.flu.season_chance * sim.tune.flu_rate:
+	if sim.season() >= 2 and not people.is_empty() and sim.living().all(func(p: Person) -> bool: return p.illness.is_empty()) and sim.rng("body").randf() < Data.more.body.own.illness.flu.season_chance * sim.tune.flu_rate * sim.map.land().illness:
 		sicken(sim, people[sim.rng("body").randi() % people.size()])
 
 

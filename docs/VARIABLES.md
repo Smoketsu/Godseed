@@ -84,6 +84,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `village_people` | How many people must live here before Hearth can become Village. | people | 1.0 to 100.0 | 20.0 |
 | `god_clumsy` | How often a happy, horse-sized god's tail knocks over something beside it, checked 75 times a day as it walks. Twice that for a house-sized one, and less with self-control. | chance | 0.0 to 0.5 | 0.03 |
 | `god_anger` | How fast a big god grows angry when its needs go unmet. 0 means it never has a tantrum. | multiplier | 0.0 to 5.0 | 1.0 |
+| `expect_wealth` | How much wealth it takes before people expect more. Higher keeps them content for longer. | multiplier | 0.2 to 5.0 | 1.0 |
+| `comfort_mood` | How much comfort above or below what people expect moves their mood. 0 turns it off. | multiplier | 0.0 to 3.0 | 1.0 |
 | `lasting_injuries` | How often a bad enough wound costs a finger, a hand, an eye or a foot for good. 0 turns that off. | multiplier | 0.0 to 3.0 | 1.0 |
 
 ## sim/brain.gd
@@ -126,6 +128,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SYSTEMS` | Systems that join the game through Systems, in the order they are called. Each has sim/systems/NAME.gd and data/more/NAME.json. |  |  | Fixed |
 | `more` | The data file of each system, name -> sections. | none | data/more/NAME.json for each of SYSTEMS | editing those files. |
 | `items` | Item kinds, key -> definition. | none | data/items.json | editing that file. |
+| `biomes` | Lands a map can be, key -> words, look and how it is made; see the top of sim/map_maker.gd. | none | data/biomes.json | editing that file. |
 | `creatures` | Kinds of animal and stranger, key -> name, picture, speed and what they leave. | none | data/creatures.json | editing that file. |
 | `buildings` | Building kinds, key -> definition. | none | data/buildings.json | editing that file. |
 | `jobs` | Jobs, key -> name and description, in the order people try them. | none | data/jobs.json | editing that file. |
@@ -247,6 +250,13 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `EGG` | Tile of the egg's top-left corner; the egg covers 2 by 2 tiles. | tiles | tiles | Fixed |
 | `CRATER` | Radius of clear ground around the egg. | tiles | tiles | Fixed |
+| `RIVER` | Half the width of a river. | tiles | tiles | Fixed |
+| `FORDS` | Tiles along a river from one ford to the next, and how long a ford is. A big god needs five tiles. | tiles | tiles | Fixed |
+| `FORD` | See FORDS. | tiles | tiles | Fixed |
+| `BANK` | Width of the bank without rock on each side of a river, so that the fords can be reached. | tiles | tiles | Fixed |
+| `DAMP` | How far from water a dry land always has soil. | tiles | tiles | Fixed |
+| `POOLS` | Noise above which a marsh has a pool. | noise, -1 to 1 | noise, -1 to 1 | Fixed |
+| `STANDING` | Share of city blocks with a building still on them. | share | share | Fixed |
 
 ## sim/person.gd
 
@@ -451,6 +461,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SIDES` | Steps to the four sides. |  |  | Fixed |
 | `RING` | Steps to all eight neighbours, in a ring starting north. |  |  | Fixed |
 | `map_id` | Permanent ID of this map. | none | 0, the only map so far | nothing yet. |
+| `biome` | Kind of land this map is. | none | a key of data/biomes.json; forest in games from before there were others | MapMaker.make(), once. |
 | `terrain` | Kind of ground on each tile. | Terrain value | 0 to 8 | digging, stairs. |
 | `feature` | Plant or ruin on each tile. | Feature value | 0 to 4 | chopping, sowing, harvesting, salvage. |
 | `growth` | Ripeness of the plant on each tile. | share | 0 to 1 | time, soil, season, picking. |
@@ -519,6 +530,32 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `HERB_CARE` | How much better herbs make the care of an illness. | share | share | Fixed |
 | `APART` | How much farther someone ill goes for a bed apart from the others. | tiles | tiles | Fixed |
 | `TREAT_TIME` | Seconds it takes to treat someone. | seconds | seconds | Fixed |
+
+## sim/systems/comfort.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `EVERY` | Time between two looks at everyone's comfort. | ticks | ticks | Fixed |
+| `RICHER` | Share of the way that felt wealth moves toward the real one in a day, when that is higher. | share | share | Fixed |
+| `POORER` | The same when it is lower. | share | share | Fixed |
+| `KEEPS` | A step is lost only when wealth falls below this much of what it took. | share | share | Fixed |
+| `SETTLES` | Share of the way that people get used to a change in their comfort in a day. | share | share | Fixed |
+| `HOPES` | How fast what someone expects rises. | comfort points a day | comfort points a day | Fixed |
+| `MAKES_DO` | How fast it falls. | comfort points a day | comfort points a day | Fixed |
+| `USED_TO` | People also get used to what they have: they come to expect this much less than it. | comfort points | comfort points | Fixed |
+| `EASY` | What someone who sleeps anywhere expects, beside others. | share | share | Fixed |
+| `PLEASED` | Mood for each point of comfort above what they expect. | mood points | mood points | Fixed |
+| `MISSED` | Mood lost for each point below it. | mood points | mood points | Fixed |
+| `TIRES` | Days short of what they expect until the loss of mood has doubled. | days | days | Fixed |
+| `BEST` | The most mood it can give. | mood points | mood points | Fixed |
+| `WORST` | The most it can take, too little to break anyone by itself. | mood points | mood points | Fixed |
+| `WORRIED` | Mood at which falling short stops hurting, as people have worse worries. A breakdown takes a lower mood still. | mood points | mood points | Fixed |
+| `SETTLED` | Mood from which it hurts in full. | mood points | mood points | Fixed |
+| `GRUMBLE` | Mood below which the player is warned, averaged over everyone. | mood points | mood points | Fixed |
+| `SHARES` | How much of someone's comfort comes from where they sleep, where they eat, and the village's workplaces. | share | share | Fixed |
+| `OUTDOORS` | Comfort of a bed or table out of doors. | comfort points | comfort points | Fixed |
+| `ROOMY` | Tiles each piece of furniture needs for a room to feel roomy. | tiles | tiles | Fixed |
+| `SNUG` | Air at which a room is as warm as anyone wants; the loss is even down to freezing. | degrees C | degrees C | Fixed |
 
 ## sim/systems/craft.gd
 
@@ -1155,6 +1192,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `world` | World in view. | none | one | set once by Main. |
 | `current` | Name of the open window. | none | "" for none, "work", "village", "chronicle", "tuning", "report", "menu" or "year" | open(), close(). |
 | `replaying` | True while a report is being replayed. | none | true or false | Main. |
+| `land` | Land for the next new game. | none | a key of data/biomes.json, or "" to leave it to the seed | the menu. |
 | `_root` | Full-screen parent of the window. | none | one | never. |
 | `_frame` | Frame of the open window. | none | one, or null when closed | open(), close(). |
 | `_again` | Draws the open page of the Village window again. | none | a function, or nothing before one was open | _fill_village(). |

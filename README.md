@@ -38,6 +38,10 @@ The game autosaves every morning and when you quit.
 
 A report is a folder holding `report.txt` (your note, everyone's state, tuning changes, commands and events), `screen.png` and `replay.godseed`. The replay starts at that morning's checkpoint and repeats every command, so it ends in exactly the same state; the game says so if it doesn't. Replay one from the Esc menu. "Open reports folder" in the F2 window shows where they are. To send one, zip its folder.
 
+## Lands
+
+A new game is set in a forest, a marsh, dry hills, cold heights or a dead city. Choose one in the Esc menu, or leave it to the seed. Each land makes its map in its own way and has something plentiful and something hard. They are in `data/biomes.json`, where a new land needs no code; `sim/map_maker.gd` makes the maps, and its top explains every value.
+
 ## People
 
 Every new game makes eight people from its seed, using the names, pasts and looks in `data/people.json` and the traits in `data/traits.json`. `sim/founding.gd` makes them and `sim/traits.gd` holds what each trait does. A new past, name or line needs no code. What people do to each other changes their opinions; `sim/ties.gd` holds those rules and `data/ties.json` the reasons and words. A new trait needs its words in the data file and its rule in `sim/traits.gd`.
@@ -70,6 +74,10 @@ A closed room takes its type from the furniture in it: a bed makes a bedroom (th
 - **Feuds.** Families join them and children inherit them. The Ties tab says why. Rules: `sim/systems/feuds.gd`.
 - **Traits from life.** Rules: `sim/systems/trials.gd`.
 - **Prisoners.** Orders (O), **Prison**, then click a closed room with a bed. Raiders who go down are locked in there. Click one to choose what becomes of them. Rules: `sim/systems/prisoners.gd`.
+
+## Comfort
+
+Each room has a comfort from 0 to 100, from its type, floor, space, warmth, cleanliness and anything cosy, such as a rug or an armchair. People get used to how they live, and expect more as the colony's stores, gear and buildings grow in worth. Falling short lowers their mood a little at first and more with time. Their Thoughts tab says what would help, and so does the Rooms page. The rules are in `sim/systems/comfort.gd`, and the steps and numbers in `data/more/comfort.json`.
 
 ## Worship
 

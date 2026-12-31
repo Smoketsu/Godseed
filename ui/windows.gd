@@ -18,6 +18,8 @@ var world: WorldView
 var current: String = ""
 ## True while a report is being replayed. Unit: none. Range: true or false. Changed by: Main.
 var replaying: bool = false
+## Land for the next new game. Unit: none. Range: a key of data/biomes.json, or "" to leave it to the seed. Changed by: the menu.
+var land: String = ""
 
 ## Full-screen parent of the window. Unit: none. Range: one. Changed by: never.
 var _root := Control.new()
@@ -347,7 +349,18 @@ func _fill_menu(inside: VBoxContainer) -> void:
 	Look.button(line, "New game, already hatched", func() -> void:
 		close()
 		asked.emit("new_hatched", seed_box.text), "Skips the egg. The hatchling is there from the first morning, but so is the first year's work: food, shelter and the winter are still ahead")
-	var list := _scroll(inside, 440, 280) # saves and reports
+	line = Look.row(inside) # lands to choose from
+	Look.label(line, "Land", Art.GOLD)
+	var about := Look.label(inside, _about_land(), Art.BONE, 13, 440) # what the chosen one is like
+	about.custom_minimum_size.y = 58 # room for the longest, so nothing moves when another is chosen
+	var buttons := {} # land -> its button
+	for key in [""] + Data.biomes.keys():
+		buttons[key] = Look.choice(line, Data.biomes[key].name if key else "Any", key == land, func() -> void:
+			land = key
+			about.text = _about_land()
+			for other in buttons:
+				buttons[other].set_pressed_no_signal(other == land))
+	var list := _scroll(inside, 440, 230) # saves and reports
 	Look.label(list, "Load a game", Art.GOLD, 15)
 	for save in Reports.save_names():
 		Look.button(list, save, func() -> void:
@@ -366,6 +379,14 @@ func _fill_menu(inside: VBoxContainer) -> void:
 		Look.label(inside, "Saves stay in this browser. The game saves itself each morning, so save here before you close the tab.", Art.SLATE, 13, 440)
 		return
 	Look.button(inside, "Quit", func() -> void: asked.emit("quit", ""), "The game is autosaved first")
+
+
+## What the land chosen for the next new game is like, in words.
+func _about_land() -> String:
+	if land == "":
+		return "The seed decides. You are in world %d, %s." % [world.sim.world_seed, world.sim.map.land().name.to_lower()]
+	var info: Dictionary = Data.biomes[land] # the land
+	return "%s\nPlenty of %s.\nHard: %s." % [info.about, info.plenty, info.hard]
 
 
 ## Fills `inside` with how the first year went.

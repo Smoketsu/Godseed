@@ -3,12 +3,14 @@ extends RefCounted
 ## Loads the content files in res://data once. Content lives there so new items, buildings and events need no code.
 
 ## Systems that join the game through Systems, in the order they are called. Each has sim/systems/NAME.gd and data/more/NAME.json.
-const SYSTEMS: Array[String] = ["body", "woods", "craft", "skills", "nerve", "squads", "raids", "migrants", "research", "government", "happenings", "factions", "trade", "expeditions", "families", "worship", "belief", "miracles", "deeds", "missions", "growing", "giant", "den", "strength", "temper", "groom", "shelter", "vows", "rooms", "losses", "strain", "feuds", "trials", "prisoners"]
+const SYSTEMS: Array[String] = ["body", "woods", "craft", "skills", "nerve", "squads", "raids", "migrants", "research", "government", "happenings", "factions", "trade", "expeditions", "families", "worship", "belief", "miracles", "deeds", "missions", "growing", "giant", "den", "strength", "temper", "groom", "shelter", "vows", "rooms", "comfort", "losses", "strain", "feuds", "trials", "prisoners"]
 
 ## The data file of each system, name -> sections. Unit: none. Range: data/more/NAME.json for each of SYSTEMS. Changed by: editing those files.
 static var more: Dictionary = _read_more()
 ## Item kinds, key -> definition. Unit: none. Range: data/items.json. Changed by: editing that file.
 static var items: Dictionary = read("items")
+## Lands a map can be, key -> words, look and how it is made; see the top of sim/map_maker.gd. Unit: none. Range: data/biomes.json. Changed by: editing that file.
+static var biomes: Dictionary = read("biomes")
 ## Kinds of animal and stranger, key -> name, picture, speed and what they leave. Unit: none. Range: data/creatures.json. Changed by: editing that file.
 static var creatures: Dictionary = read("creatures")
 ## Building kinds, key -> definition. Unit: none. Range: data/buildings.json. Changed by: editing that file.

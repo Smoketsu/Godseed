@@ -53,8 +53,8 @@ func _ready() -> void:
 	windows.asked.connect(_do)
 	windows.toggled.connect(func(_open: bool) -> void: hud.show_window(windows.current))
 	var saved := Reports.load_game(AUTOSAVE) # game to continue
-	play(saved if saved else Sim.start(randi() % 1000000))
-	hud.tell("Welcome back. The game is paused." if saved else "Eight people, one egg. Press Space to begin.")
+	play(saved if saved else _new(randi() % 1000000))
+	hud.tell("Welcome back. The game is paused." if saved else "Eight people, one egg. %s Press Space to begin." % sim.map.land().about)
 
 
 ## Shows and runs game `game`, paused.
@@ -131,13 +131,18 @@ func _morning() -> void:
 			windows.open("year")
 
 
+## A new game from `seed_value`, in the land chosen in the menu or else one that goes with the seed.
+func _new(seed_value: int) -> Sim:
+	return Sim.start(seed_value, 8, windows.land if windows.land else WorldMap.chance_land(seed_value))
+
+
 ## Does what a window asked for: `what` is the request and `value` its name, seed, folder or note.
 func _do(what: String, value: String) -> void:
 	match what:
 		"new":
 			_keep(PREVIOUS)
-			play(Sim.start(int(value) if value.is_valid_int() else (hash(value) if value else randi() % 1000000)))
-			hud.tell("World %d. Press Space to begin." % sim.world_seed)
+			play(_new(int(value) if value.is_valid_int() else (hash(value) if value else randi() % 1000000)))
+			hud.tell("World %d, %s. Press Space to begin." % [sim.world_seed, sim.map.land().name.to_lower()])
 		"new_hatched":
 			_do("new", value)
 			give({"do": "hatch"})
