@@ -642,6 +642,9 @@ func _inspect() -> void:
 		Look.label(_inspector, p.name, Art.GOLD, 17)
 		Look.label(_inspector, p.task.get("label", "Watching"), Art.BONE, 13, 250)
 		Look.bar(_inspector, p.condition, Look.health_colour(p.condition), 170)
+		for line in Systems.lines("creature_lines", [world.sim, p]):
+			Look.label(_inspector, line[0], TONES[line[1]], 13, 250)
+		_show_asks(_inspector, Systems.lines("creature_buttons", [world.sim, p]))
 	elif p:
 		_inspect_person(p)
 	elif picked.has("egg"):
@@ -985,7 +988,7 @@ func _tell_building(inside: Control, b: Building) -> void:
 		return
 	if info.has("fuel"):
 		Look.label(inside, ("Burning" if b.lit else "Not burning") + ", %d of %d wood" % [roundi(b.fuel), info.fuel], Art.BONE, 13)
-	if b.owner:
+	if b.owner > 0:
 		Look.label(inside, "%s's bed" % world.sim.people[b.owner].name, Art.BONE, 13)
 	for line in Systems.lines("building_lines", [world.sim, b]):
 		Look.label(inside, line[0], TONES[line[1]], 13, 270)

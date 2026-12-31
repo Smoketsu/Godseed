@@ -117,13 +117,44 @@
   ],
   "illness": {
    "flu": {
-    "name": "Flu",
+    "name": "the flu",
     "starts": 0.15,
     "grows": 0.5,
     "fights": 0.4,
     "harm": 0.8,
     "season_chance": 0.3,
+    "catch": 0.5,
+    "note": "Rest and food are enough"
+   },
+   "fever": {
+    "name": "wound fever",
+    "note": "It lasts until the bad wound is treated",
+    "starts": 0.15,
+    "grows": 0.6,
+    "fights": 0.5,
+    "harm": 0.9,
     "catch": 0.5
+   },
+   "lungs": {
+    "name": "lung rot",
+    "note": "It needs a warm bed. Herbs help",
+    "starts": 0.1,
+    "grows": 0.25,
+    "fights": 0.25,
+    "harm": 0.6,
+    "catch": 0.15,
+    "chill": 0.35
+   },
+   "husk": {
+    "name": "husk sickness",
+    "note": "It never passes without care. Herbs or Cleanse end it",
+    "starts": 0.1,
+    "grows": 0.12,
+    "fights": 0.2,
+    "harm": 0.5,
+    "catch": 0.0,
+    "care_only": true,
+    "ruin": 0.015
    }
   }
  },
@@ -167,7 +198,7 @@
    "notable": true
   },
   "ill": {
-   "text": "{who} has the flu.",
+   "text": "{who} has {what}.",
    "notable": true
   },
   "egg_wound": {
@@ -240,6 +271,16 @@
    "step": 0.1,
    "unit": "multiplier",
    "meaning": "How often flu arrives and how easily it spreads. 0 turns it off.",
+   "changed_by": "Tuning panel only"
+  },
+  "illness_rate": {
+   "group": "Health",
+   "value": 1,
+   "min": 0,
+   "max": 5,
+   "step": 0.1,
+   "unit": "multiplier",
+   "meaning": "How often wound fever, lung rot and husk sickness come. 0 turns them off.",
    "changed_by": "Tuning panel only"
   }
  }

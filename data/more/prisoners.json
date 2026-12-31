@@ -1,0 +1,101 @@
+{
+ "own": {
+  "bio": "Came with raiders, and was talked round in a cell.",
+  "rule": {
+   "win": "{who} was won over",
+   "free": "{who} was let go",
+   "work": "{who} was put to work",
+   "died": "{who} died in the cell"
+  },
+  "ways": {
+   "hold": {
+    "name": "Keep locked up",
+    "does": "They stay in the cell and are fed.",
+    "now": "Nobody has decided what becomes of them"
+   },
+   "ransom": {
+    "name": "Ask a ransom",
+    "does": "Their people answer in two days, and pay unless they hate us too much. They think a little better of us after.",
+    "now": "Their people have been asked to pay"
+   },
+   "win": {
+    "name": "Win over",
+    "does": "Someone talks to them each day. After about a week they may ask to stay. Their people think worse of us.",
+    "now": "Someone talks to them every day"
+   },
+   "work": {
+    "name": "Put to work",
+    "does": "They dig, chop and haul by day. Their people think worse of us each day, kind people here hate it, and they may run. Rule falls by 5.",
+    "now": "Works by day"
+   },
+   "free": {
+    "name": "Let go",
+    "does": "They walk home. Their people think much better of us.",
+    "now": ""
+   }
+  },
+  "say": [
+   "There's a bed here with no lock on it. That's all I'm saying.",
+   "What were they paying you? Were they even paying you?",
+   "You've seen the bread. It's the same bread we eat."
+  ]
+ },
+ "creatures": {
+  "prisoner": {
+   "name": "Prisoner",
+   "one": "a prisoner",
+   "many": "prisoners",
+   "speed": 0.9,
+   "tough": 1.0,
+   "pixels": [
+    "...rrrr...",
+    "...rbbr...",
+    "...bbbb...",
+    "..dddddd..",
+    "..dddddd..",
+    "..dddddd..",
+    "...n..n...",
+    "...n..n..."
+   ]
+  }
+ },
+ "events": {
+  "prisoner_down": {
+   "text": "{who} came with the raiders, and was left bleeding on the ground.",
+   "notable": true
+  },
+  "prisoner_held": {
+   "text": "{whom} locked {who} up.",
+   "notable": true
+  },
+  "prisoner_died": {
+   "text": "{who}, a raider, died of {what} while in our hands.",
+   "notable": true
+  },
+  "prisoner_fled": {
+   "text": "{who} got away: {what}.",
+   "notable": true
+  },
+  "ransomed": {
+   "text": "{who} went home, paid for by {what}.",
+   "notable": true
+  },
+  "ransom_refused": {
+   "text": "{what} won't pay for {who}.",
+   "notable": true
+  },
+  "won_over": {
+   "text": "{who} asked to stay, and has a key now.",
+   "notable": true,
+   "recall": "{dead} came here with a spear, once."
+  },
+  "freed": {
+   "text": "{who} was let go, and walked home.",
+   "notable": true
+  },
+  "made_to_work": {
+   "text": "{who} was put to work.",
+   "notable": true
+  }
+ }
+}

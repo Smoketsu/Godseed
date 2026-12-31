@@ -1,0 +1,115 @@
+{
+ "own": {
+  "kinds": {
+   "finger": {
+    "name": "a finger",
+    "part": "hands",
+    "size": 0.16,
+    "work": 0.1,
+    "walk": 0.0,
+    "aim": 0.05
+   },
+   "hand": {
+    "name": "a hand",
+    "part": "hands",
+    "size": 0.25,
+    "work": 0.4,
+    "walk": 0.0,
+    "aim": 0.3,
+    "aid": "hook"
+   },
+   "eye": {
+    "name": "an eye",
+    "part": "head",
+    "size": 0.22,
+    "work": 0.05,
+    "walk": 0.0,
+    "aim": 0.35
+   },
+   "foot": {
+    "name": "a foot",
+    "part": "feet",
+    "size": 0.2,
+    "work": 0.05,
+    "walk": 0.45,
+    "aim": 0.05,
+    "aid": "wooden_foot"
+   }
+  }
+ },
+ "events": {
+  "lost_part": {
+   "text": "{who} lost {what}.",
+   "notable": true,
+   "recall": "{dead} lost {what}, and was up again before any of us were ready."
+  },
+  "aided": {
+   "text": "{who} has {what} now, and is learning to use it.",
+   "notable": true
+  },
+  "regrown": {
+   "text": "{who} has {what} back, as if it had never been gone.",
+   "notable": true
+  }
+ },
+ "items": {
+  "hook": {
+   "name": "hooks",
+   "one": "hook",
+   "stack": 20,
+   "food": 0,
+   "meaning": "For someone who has lost a hand. It gives them half of what they lost",
+   "make": {
+    "scrap": 2,
+    "cloth": 1
+   },
+   "work": 10,
+   "pixels": [
+    "...ss.....",
+    "..s..s....",
+    ".....s....",
+    ".....s....",
+    "....s.....",
+    "...s......",
+    "..www.....",
+    "..www.....",
+    "..ttt....."
+   ]
+  },
+  "wooden_foot": {
+   "name": "wooden feet",
+   "one": "wooden foot",
+   "stack": 20,
+   "food": 0,
+   "meaning": "For someone who has lost a foot. It gives them half of what they lost",
+   "make": {
+    "wood": 3,
+    "cloth": 1
+   },
+   "work": 10,
+   "pixels": [
+    "...tt.....",
+    "..tttt....",
+    "...ww.....",
+    "...ww.....",
+    "...ww.....",
+    "...ww.....",
+    "...www....",
+    "...wwww...",
+    ".........."
+   ]
+  }
+ },
+ "tuning": {
+  "lasting_injuries": {
+   "group": "Health",
+   "value": 1,
+   "min": 0,
+   "max": 3,
+   "step": 0.1,
+   "unit": "multiplier",
+   "meaning": "How often a bad enough wound costs a finger, a hand, an eye or a foot for good. 0 turns that off.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}

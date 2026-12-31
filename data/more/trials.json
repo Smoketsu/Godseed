@@ -1,0 +1,121 @@
+{
+ "own": {},
+ "events": {
+  "changed": {
+   "text": "{who} isn't the person they were. {what}.",
+   "notable": true
+  }
+ },
+ "ties": {
+  "godtouched": {
+   "points": -15,
+   "text": "The god has its hand on them",
+   "accuse": "It isn't you looking out of there any more.",
+   "deny": "It's me. It's only me, and I'm alive.",
+   "tell": "{who} should be dead. Ask yourself why they aren't."
+  },
+  "butcher": {
+   "points": -20,
+   "text": "I know what they have done",
+   "accuse": "I saw your hands that day.",
+   "deny": "Somebody had to. You all ate the next morning.",
+   "tell": "Don't stand too close to {who}. I mean it."
+  }
+ },
+ "traits": {
+  "quick_study": {
+   "name": "Quick study",
+   "does": "Learns a third faster, and is bored by repeated work",
+   "kind": "born",
+   "shares": {
+    "learn": 1.3
+   },
+   "lines": [
+    "Show me once.",
+    "I've done this already. Yesterday. And the day before."
+   ]
+  },
+  "warm_hearted": {
+   "name": "Warm-hearted",
+   "does": "Makes friends faster, and grieves twice as long",
+   "kind": "born",
+   "shares": {
+    "warm": 2.0,
+    "grief": 2.0
+   },
+   "lines": [
+    "You look like you need tea.",
+    "I still lay a place for them. Force of habit."
+   ]
+  },
+  "frail": {
+   "name": "Frail",
+   "does": "Is hurt worse by every injury",
+   "kind": "born",
+   "shares": {
+    "hurt": 1.25
+   },
+   "lines": [
+    "I bruise like fruit.",
+    "Not that arm. Nor that one."
+   ]
+  },
+  "survivor": {
+   "name": "Survivor",
+   "does": "Eats a fifth less, and hides food by their bed",
+   "kind": "event",
+   "shares": {
+    "hunger": 0.8
+   },
+   "lines": [
+    "You'd be surprised what you can boil.",
+    "I don't throw anything out. Not now."
+   ]
+  },
+  "battle_scarred": {
+   "name": "Battle-scarred",
+   "does": "Never runs from a fight, and sleeps badly",
+   "kind": "event",
+   "shares": {
+    "sleep": 0.75
+   },
+   "lines": [
+    "You get used to it. That's the worst of it.",
+    "I wasn't asleep. I was listening."
+   ]
+  },
+  "hollow": {
+   "name": "Hollow",
+   "does": "Is unmoved by later deaths, and rarely makes friends",
+   "kind": "event",
+   "shares": {
+    "warm": 0.3,
+    "grief": 0.0
+   },
+   "lines": [
+    "People go. That's what they do.",
+    "I'm fine. I said I'm fine."
+   ]
+  },
+  "godtouched": {
+   "name": "Godtouched",
+   "does": "Always believes. Those who doubt the god distrust them",
+   "kind": "event",
+   "shares": {},
+   "lines": [
+    "It knew my name.",
+    "I was cold, and then I wasn't."
+   ]
+  },
+  "butcher": {
+   "name": "Butcher",
+   "does": "Steady in surgery and in battle, and feared by the others",
+   "kind": "event",
+   "shares": {},
+   "lines": [
+    "It's only meat, once you've stopped asking.",
+    "Nobody sits next to me. I don't mind."
+   ]
+  }
+ }
+}

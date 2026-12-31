@@ -245,6 +245,7 @@ func _do_mine(sim: Sim, p: Person, step: Array) -> int:
 	if not earth:
 		sim.drop("stone", 2 if ruin else 6, step[1])
 	if ruin:
+		Body.ruins(sim, p)
 		sim.drop("scrap", 3, step[1])
 		sim.drop("cloth", 1, step[1])
 	Body.risk(sim, p, "mine")
@@ -346,7 +347,7 @@ func _do_eat(sim: Sim, p: Person, step: Array) -> int:
 ## Step ["sleep", bed ID or 0]: sleeps until rested, or until hunger or cold wakes them.
 func _do_sleep(sim: Sim, p: Person, step: Array) -> int:
 	var bed: Building = sim.buildings.get(step[1]) # their bed, or null on the ground
-	p.rest = minf(1.0, p.rest + sim.tune.sleep_per_day / sim.day_ticks() * (1.0 if bed or Traits.has(p, "sleeps_anywhere") else 0.7))
+	p.rest = minf(1.0, p.rest + sim.tune.sleep_per_day / sim.day_ticks() * (1.0 if bed or Traits.has(p, "sleeps_anywhere") else 0.7) * Trials.share(p, "sleep"))
 	var late := p.memories.any(func(m: Dictionary) -> bool: return m.key == "tale") # up half the night with a story, so slow to rise
 	var rested := p.rest >= 1.0 or (p.rest > (0.97 if late else 0.8) and not sim.is_night()) # ready to get up
 	if not rested and p.hunger > 0.04 and (p.warmth > 0.12 or sim.temp_at(p.cell) > sim.tune.comfort_temp - 4.0):

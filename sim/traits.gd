@@ -39,7 +39,7 @@ static func has(p: Person, key: String) -> bool:
 static func wants(sim: Sim, p: Person) -> String:
 	if p.traits.is_empty() or sim.tick < p.break_until or sim.storm or p.hunger < 0.25 or p.warmth < 0.35 or p.rest < 0.15 or p.id in sim.singers:
 		return ""
-	for key in p.traits:
+	for key in p.traits.map(func(one: String) -> String: return "hoarder" if one == "survivor" else one): # a survivor hides food as a hoarder does
 		if sim.tick >= p.trait_at.get(key, 0) and _ready_for(sim, p, key):
 			return key
 	return ""

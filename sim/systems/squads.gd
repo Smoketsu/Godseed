@@ -57,7 +57,7 @@ static func strike(sim: Sim, p: Person, q: Person) -> bool:
 	if p.gear.has("weapon"):
 		Craft.wear(sim, p, "weapon", arm.get("wears", 0.0))
 	Skills.practise(sim, p, "fighting", PRACTICE)
-	if stream.randf() > arm.hit * (0.8 + Skills.level(p, "fighting") * 0.03) * Rooms.hits(sim, p):
+	if stream.randf() > arm.hit * (0.8 + Skills.level(p, "fighting") * 0.03) * Losses.left(p, "aim") * Nerve.aim(sim, p, q) * Rooms.hits(sim, p):
 		return false
 	var down := hit(sim, q, arm.harm * might * stream.randf_range(0.6, 1.4), arm.wound, "") # whether that killed a creature
 	if p is Creature and not q is Creature and not q.wounds.is_empty():
@@ -93,6 +93,8 @@ static func hit(sim: Sim, q: Person, size: float, wound: String, cause: String) 
 static func fell(sim: Sim, c: Creature) -> void:
 	Raids.beaten(sim, c, true)
 	sim._doer.stop(sim, c)
+	if Prisoners.down(sim, c):
+		return
 	sim.creatures.erase(c.id)
 	var drops: Dictionary = Data.creatures[c.kind].get("drops", {}) # item kind -> pieces
 	for kind in drops:

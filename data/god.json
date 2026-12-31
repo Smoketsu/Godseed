@@ -71,6 +71,32 @@
   ]
  },
  "trait_tempers": {
+  "quick_study": {
+   "curious": 1
+  },
+  "warm_hearted": {
+   "gentle": 1
+  },
+  "frail": {
+   "bold": -1
+  },
+  "survivor": {
+   "bold": 0.5
+  },
+  "battle_scarred": {
+   "bold": 1,
+   "gentle": -0.5
+  },
+  "hollow": {
+   "gentle": -0.5
+  },
+  "godtouched": {
+   "gentle": 0.5,
+   "curious": 0.5
+  },
+  "butcher": {
+   "gentle": -1
+  },
   "hoarder": {
    "bold": -1
   },

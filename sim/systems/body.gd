@@ -9,6 +9,8 @@ extends RefCounted
 ##   worst  how large it was at its worst, 0 to 1
 ##   bleeding  how open it is, 1 for fully open to 0 for closed
 ##   care   how well it was treated, 0 for not at all to 1
+##   why    how it happened, in words, or "" for a blow
+##   by     what struck the blow, in words, if a creature did
 ##   bad    true once it has gone bad: it stops healing and drains health until someone treats it again
 ## In every function here `sim` is the game, `p` is the person, and `key` is a body part.
 
@@ -30,6 +32,8 @@ const PLAIN_CARE := 0.5
 const SKILL_CARE := 0.02
 ## How much better herbs make it, once the village has studied them. Unit: share.
 const HERBS := 0.1
+## How much better a butcher makes it. Unit: share.
+const STEADY := 0.1
 ## How well a wound is treated with a bandage. Unit: share.
 const BANDAGE_CARE := 0.9
 ## How well people treat themselves, beside being treated by someone else. Unit: multiplier.
@@ -44,6 +48,12 @@ const SHOWS := 0.25
 const BED_SICK := 0.4
 ## How near someone must be to catch an illness. Unit: tiles.
 const CATCHES := 2.5
+## Warmth below which the cold may settle in the lungs. Unit: need points.
+const DAMP := 0.25
+## How much better herbs make the care of an illness. Unit: share.
+const HERB_CARE := 0.3
+## How much farther someone ill goes for a bed apart from the others. Unit: tiles.
+const APART := 30.0
 ## Seconds it takes to treat someone. Unit: seconds.
 const TREAT_TIME := 5.0
 
@@ -64,12 +74,12 @@ static func pain(p: Person) -> float:
 
 ## How fast `p` walks for their wounds, as a multiplier. A useless leg still lets them limp.
 static func walk_pace(p: Person) -> float:
-	return lerpf(0.35, 1.0, minf(part_health(p, "legs"), part_health(p, "feet")))
+	return lerpf(0.35, 1.0, minf(part_health(p, "legs"), part_health(p, "feet"))) * Losses.left(p, "walk")
 
 
 ## How fast `p` works for their wounds and illness, as a multiplier.
 static func work_pace(p: Person) -> float:
-	return lerpf(0.35, 1.0, minf(part_health(p, "arms"), part_health(p, "hands"))) * lerpf(1.0, 0.5, minf(1.0, p.illness.get("sick", 0.0)))
+	return lerpf(0.35, 1.0, minf(part_health(p, "arms"), part_health(p, "hands"))) * lerpf(1.0, 0.5, minf(1.0, p.illness.get("sick", 0.0))) * Losses.left(p, "work")
 
 
 ## True if `p` should be in bed.
@@ -92,7 +102,8 @@ static func words(w: Dictionary) -> String:
 
 ## Gives `p` a wound of `kind` on part `key`, taking away `size` of it. `cause` says how, with {part} for the part; it goes in the Chronicle unless it is "".
 static func hurt(sim: Sim, p: Person, kind: String, key: String, size: float, cause: String) -> void:
-	p.wounds.append({"part": key, "kind": kind, "size": size, "worst": size, "bleeding": 1.0, "care": 0.0, "bad": false})
+	size *= Trials.share(p, "hurt")
+	p.wounds.append({"part": key, "kind": kind, "size": size, "worst": size, "bleeding": 1.0, "care": 0.0, "bad": false, "why": cause.format({"part": Data.more.body.own.parts[key].name})})
 	if cause:
 		sim.note("hurt", p, null, cause.format({"part": Data.more.body.own.parts[key].name}))
 	if not p.fallen and not p is God:
@@ -129,8 +140,11 @@ static func harm(sim: Sim, p: Person, days: float) -> float:
 	for w in p.wounds:
 		harm += w.size * w.bleeding * Data.more.body.own.kinds[w.kind].bleeds * sim.tune.bleed_harm
 		w.bleeding = maxf(0.0, w.bleeding - CLOTS * days)
+		Losses.risk(sim, p, w, days)
 		if w.bad:
 			harm += w.size * BAD_HARM
+			if p.illness.is_empty() and not p is God and sim.rng("body").randf() < Data.more.body.own.illness.fever.catch * sim.tune.illness_rate * days:
+				sicken(sim, p, "fever")
 			continue
 		w.size -= sim.tune.heal_per_day * days * (1.5 if in_bed(p) else 1.0) * (1.0 if w.care > 0.0 else 0.5)
 		if sim.rng("body").randf() < sim.tune.infection_rate * w.size * (1.0 - w.care) * days:
@@ -144,27 +158,53 @@ static func harm(sim: Sim, p: Person, days: float) -> float:
 	return harm
 
 
-## The flu of `p` grows while their body fights it, and the race ends when they have fought it off. Someone well may catch it from people near.
-## `days` is the time since the last update. Returns the health it costs, per day.
+## The illness of `p` grows while their body fights it, and the race ends when they have fought it off. Someone well may catch one from people near,
+## or lung rot from long cold. `days` is the time since the last update. Returns the health it costs, per day.
 static func _sicken(sim: Sim, p: Person, days: float) -> float:
-	var info: Dictionary = Data.more.body.own.illness.flu # how it behaves
+	var kinds: Dictionary = Data.more.body.own.illness # how each behaves
 	if p.illness.is_empty():
-		if sim.day >= p.immune_until and sim.living().any(func(q: Person) -> bool: return q.illness.get("sick", 0.0) > SHOWS and q.cell.z == p.cell.z and WorldMap.distance(p.cell, q.cell) < CATCHES) and sim.rng("body").randf() < info.catch * sim.tune.flu_rate * days:
-			sicken(sim, p)
+		var stream := sim.rng("body") # random numbers for bodies
+		if p.warmth < DAMP and stream.randf() < kinds.lungs.chill * sim.tune.illness_rate * days:
+			sicken(sim, p, "lungs")
+			return 0.0
+		for q in sim.living():
+			var ill: String = q.illness.get("kind", "") # what they have
+			if ill == "" or q == p or q.illness.sick <= SHOWS or kinds[ill].catch <= 0.0 or ill == "fever" or (ill == "flu" and sim.day < p.immune_until) or q.cell.z != p.cell.z or WorldMap.distance(p.cell, q.cell) >= CATCHES:
+				continue
+			if stream.randf() < kinds[ill].catch * (sim.tune.flu_rate if ill == "flu" else sim.tune.illness_rate) * days:
+				sicken(sim, p, ill)
+			break
 		return 0.0
-	var ill := p.illness # shorthand
-	ill.sick = minf(1.0, ill.sick + info.grows * days * (1.0 - 0.6 * ill.care))
-	ill.fight += info.fights * days * (1.5 if in_bed(p) else 1.0) * (0.5 if p.hunger < 0.2 or p.warmth < 0.3 else 1.0)
-	if ill.fight >= 1.0:
+	var info: Dictionary = kinds[p.illness.kind] # how theirs behaves
+	var own := p.illness # shorthand
+	own.sick = minf(1.0, own.sick + info.grows * days * (1.0 - 0.6 * own.care))
+	var cause_left: bool = own.kind == "fever" and p.wounds.any(func(w: Dictionary) -> bool: return w.bad) # a fever can't pass while the wound is bad
+	if not cause_left and (own.care > 0.0 or not info.get("care_only", false)):
+		own.fight += info.fights * days * (1.5 if in_bed(p) else 1.0) * (0.5 if p.hunger < 0.2 or p.warmth < (0.6 if own.kind == "lungs" else 0.3) else 1.0) * (0.5 + own.care if own.kind != "flu" else 1.0)
+	if own.fight >= 1.0:
 		p.illness = {}
-		p.immune_until = sim.day + Sim.DAYS_PER_YEAR
-	return info.harm * maxf(0.0, ill.sick - 0.7) / 0.3
+		if own.kind == "flu":
+			p.immune_until = sim.day + Sim.DAYS_PER_YEAR
+	return info.harm * maxf(0.0, own.sick - 0.7) / 0.3
 
 
-## `p` comes down with the flu.
-static func sicken(sim: Sim, p: Person) -> void:
-	p.illness = {"kind": "flu", "sick": Data.more.body.own.illness.flu.starts, "fight": 0.0, "care": 0.0}
-	sim.note("ill", p)
+## `p` comes down with `kind`, a key of "illness" in data/more/body.json, unless they are ill already.
+static func sicken(sim: Sim, p: Person, kind: String = "flu") -> void:
+	if not p.illness.is_empty():
+		return
+	p.illness = {"kind": kind, "sick": Data.more.body.own.illness[kind].starts, "fight": 0.0, "care": 0.0}
+	sim.note("ill", p, null, ailment(p))
+
+
+## The illness of `p` in words, such as "the flu".
+static func ailment(p: Person) -> String:
+	return Data.more.body.own.illness[p.illness.kind].name
+
+
+## Someone who digs in ruins may breathe in husk sickness. `p` is who.
+static func ruins(sim: Sim, p: Person) -> void:
+	if sim.day >= Sim.DAYS_PER_YEAR and sim.rng("body").randf() < Data.more.body.own.illness.husk.ruin * sim.tune.illness_rate:
+		sicken(sim, p, "husk")
 
 
 ## Flu may arrive with any day of autumn or winter, while nobody has it.
@@ -180,7 +220,7 @@ static func mood(_sim: Sim, p: Person) -> Array:
 	if not p.wounds.is_empty():
 		out.append(["In pain", -minf(25.0, pain(p) * 30.0)])
 	if not p.illness.is_empty():
-		out.append(["Down with the flu", -10.0 * p.illness.sick])
+		out.append(["Down with " + ailment(p), -10.0 * p.illness.sick])
 	return out
 
 
@@ -200,7 +240,7 @@ static func person_lines(_sim: Sim, p: Person, tab: String) -> Array:
 	for w in worst:
 		out.append(["%s, %d%%, %s" % [words(w), roundi(w.size * 100), "gone bad" if w.bad else ("healing" if w.care > 0.0 else "untreated")], "good" if w.care > 0.0 else "bad"])
 	if not p.illness.is_empty():
-		out.append(["Flu, %d%% fought off%s" % [mini(99, roundi(p.illness.fight * 100)), "" if p.illness.care > 0.0 else ", untreated"], "bad"])
+		out.append(["%s, %d%% fought off%s. %s" % [ailment(p).trim_prefix("the ").capitalize(), mini(99, roundi(p.illness.fight * 100)), "" if p.illness.care > 0.0 else ", untreated", Data.more.body.own.illness[p.illness.kind].note], "bad"])
 	for key in p.scars:
 		out.append(["Has a %s" % Data.more.body.own.parts[key].scar, "plain"])
 	return out
@@ -320,15 +360,21 @@ static func _help(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 	return Brain.task("heal", "Bringing %s food" % q.name, [["go", food.cell], ["take", food.id, amount], ["meet", q.id], ["give", q.id, amount * each, "fed"]], hold, [[food.id, amount]])
 
 
-## The bed `p` should lie in: their own, or the nearest nobody else owns or lies in. Null if there is none.
+## True if somebody else sleeps close enough to bed `b` to catch what `p` has.
+static func shared(sim: Sim, p: Person, b: Building) -> bool:
+	return sim.buildings.values().any(func(other: Building) -> bool: return other != b and other.kind == "bed" and other.owner != 0 and other.owner != p.id and other.cell.z == b.cell.z and WorldMap.distance(other.cell, b.cell) < CATCHES)
+
+
+## The bed `p` should lie in: their own, or the nearest nobody else owns or lies in. Someone with a catching illness looks for one apart from the others. Null if there is none.
 static func free_bed(sim: Sim, p: Person) -> Building:
 	var best: Building = null # best so far
+	var catching: bool = not p.illness.is_empty() and p.illness.kind != "fever" and Data.more.body.own.illness[p.illness.kind].catch > 0.0 # whether others should sleep apart from them
 	for b in sim.buildings.values():
 		if b.kind != "bed" or not b.built or b.removing or Traits.sleeper(sim, p, b) or not sim.map.can_reach(p.cell, b.cell):
 			continue
-		if b.owner == p.id:
+		if b.owner == p.id and not (catching and shared(sim, p, b)):
 			return b
-		if b.owner == 0 and (best == null or WorldMap.distance(p.cell, b.cell) < WorldMap.distance(p.cell, best.cell)):
+		if (b.owner == 0 or b.owner == p.id) and (best == null or WorldMap.distance(p.cell, b.cell) + (APART if catching and shared(sim, p, b) else 0.0) < WorldMap.distance(p.cell, best.cell) + (APART if catching and shared(sim, p, best) else 0.0)):
 			best = b
 	return best
 
@@ -347,7 +393,7 @@ static func treat(sim: Sim, medic: Person, p: Person) -> void:
 	if bound:
 		medic.carry_kind = ""
 		medic.carry_count = 0
-	var care := (BANDAGE_CARE if bound else PLAIN_CARE) * (ALONE if medic == p else 1.0) + (Skills.level(medic, "medicine") - Skills.PLAIN) * SKILL_CARE + (HERBS if Research.knows(sim, "herbs") else 0.0) # how well it is done
+	var care := (BANDAGE_CARE if bound else PLAIN_CARE) * (ALONE if medic == p else 1.0) + (Skills.level(medic, "medicine") - Skills.PLAIN) * SKILL_CARE + (STEADY if Traits.has(medic, "butcher") else 0.0) + (HERBS if Research.knows(sim, "herbs") else 0.0) # how well it is done
 	care = clampf(care, 0.1, 1.0)
 	for w in p.wounds:
 		if w.care == 0.0:
@@ -355,7 +401,7 @@ static func treat(sim: Sim, medic: Person, p: Person) -> void:
 			w.bad = false
 			w.bleeding *= 0.0 if bound else 1.0 - care
 	if not p.illness.is_empty():
-		p.illness.care = care
+		p.illness.care = clampf(care + (HERB_CARE if Research.knows(sim, "herbs") else 0.0), 0.1, 1.0)
 	var wounded := not p.wounds.is_empty() # whether it was more than an illness
 	sim.note_first("treated", medic, "", p)
 	if wounded and sim.god == null:

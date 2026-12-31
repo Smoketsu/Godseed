@@ -39,7 +39,7 @@ func test_a_house_needs_a_ladder(t: SceneTree) -> void:
 func test_a_crew_sees_to_its_wounds(t: SceneTree) -> void:
 	var sim := shabby(t, 1, 3) # hurt, and well kept
 	sim.state.groom.coat = 1.0
-	Body.hurt(sim, sim.god, "stab", "body", 0.3, "")
+	Body.hurt(sim, sim.god, "stab", "torso", 0.3, "")
 	t.check(Body.untreated(sim.god), "it should have a wound")
 	t.check(t.until(sim, 1200, func() -> bool: return not Body.untreated(sim.god)), "nobody saw to it")
 

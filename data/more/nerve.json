@@ -1,0 +1,13 @@
+{
+ "own": {},
+ "events": {
+  "panic": {
+   "text": "",
+   "notable": false
+  },
+  "panic_first": {
+   "text": "{who} lost their nerve and ran.",
+   "notable": true
+  }
+ }
+}

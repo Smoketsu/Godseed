@@ -61,6 +61,16 @@ When someone has gone without something for two days and only you can arrange it
 
 A closed room takes its type from the furniture in it: a bed makes a bedroom (three or more, a barracks), a table a dining room, a stove a kitchen, a workbench a workshop, a desk a study, and shelves a storeroom. Fires, stoves and shelves can stand in any room; furniture for two types makes a mixed room, which works as before rooms had types. Point at a room to see what it is, or open the Rooms page of the Village window (V). The types are in `data/more/rooms.json`, where new furniture or a new type needs no code, and the rules in `sim/systems/rooms.gd`.
 
+## People under strain
+
+- **Lasting injuries.** A bad wound can cost a finger, hand, eye or foot. A workbench makes a hook or a wooden foot. Turn them off with `lasting_injuries` in the tuning panel (F1). Rules: `sim/systems/losses.gd`.
+- **Illness.** The flu, wound fever, lung rot and husk sickness each start and end their own way. Rules: `sim/systems/body.gd`.
+- **Breakdowns.** A warning tells you a day before someone breaks down, and why. A friend, Calm or a better day can stop it. Rules: `sim/systems/strain.gd`.
+- **Fights.** Cover, a watchtower, daylight and a trusted friend all help. Rules: `sim/systems/nerve.gd`.
+- **Feuds.** Families join them and children inherit them. The Ties tab says why. Rules: `sim/systems/feuds.gd`.
+- **Traits from life.** Rules: `sim/systems/trials.gd`.
+- **Prisoners.** Orders (O), **Prison**, then click a closed room with a bed. Raiders who go down are locked in there. Click one to choose what becomes of them. Rules: `sim/systems/prisoners.gd`.
+
 ## Worship
 
 Build a **shrine** (10 wood, 8 stone). Everyone with the Worship job kneels there once a day and makes **faith**, more the more devoted they are. Devotion follows what they think of the god and how life here treats them. A well-fed god leaves **ichor** there. The Village window (V) has a Shrine page with the numbers. The rules are in `sim/systems/worship.gd`.

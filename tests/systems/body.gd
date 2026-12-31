@@ -65,3 +65,52 @@ func test_flu_spreads_and_passes(t: SceneTree) -> void:
 	t.check(t.until(sim, int(sim.day_ticks() * 6), func() -> bool: return p.illness.is_empty()), "the flu never passed: %s" % [p.illness])
 	t.check(sim.tally.ill >= 2, "nobody else caught it")
 	t.check(sim.living().size() == 3, "someone fed and warm died of flu")
+
+
+func test_other_illnesses_each_need_their_own_care(t: SceneTree) -> void:
+	for case in [["fever", false], ["lungs", true], ["husk", false]]: # an illness, and whether it can pass with nobody's care
+		for care in [0.0, 1.0]:
+			var sim: Sim = t.flat(1) # someone ill
+			var p: Person = t.first(sim) # who
+			Body.sicken(sim, p, case[0])
+			p.illness.care = care
+			if case[0] == "fever":
+				Body.hurt(sim, p, "cut", "arms", 0.3, "")
+				p.wounds[0].bad = care == 0.0
+				p.wounds[0].care = care
+			for k in 200: # ten days
+				p.warmth = 1.0
+				p.hunger = 1.0
+				Body._sicken(sim, p, 0.05)
+			t.check(p.illness.is_empty() == (care > 0.0 or case[1]), "%s with care %.0f: %s" % [case[0], care, p.illness])
+
+
+func test_cold_settles_in_the_lungs_and_bad_wounds_bring_fever(t: SceneTree) -> void:
+	var sim: Sim = t.flat(2) # one frozen, one with a bad wound
+	var p: Person = t.first(sim) # who is cold
+	var q: Person = sim.living()[1] # who is hurt
+	q.cell = t.at(20, 20)
+	Body.hurt(sim, q, "cut", "torso", 0.3, "")
+	q.wounds[0].bad = true
+	for k in 200:
+		p.warmth = 0.1
+		if p.illness.is_empty():
+			Body._sicken(sim, p, 0.05)
+		if q.illness.is_empty():
+			Body.harm(sim, q, 0.05)
+	t.check(p.illness.get("kind", "") == "lungs" and q.illness.get("kind", "") == "fever", "%s and %s" % [p.illness, q.illness])
+
+
+func test_the_ill_sleep_apart_when_they_can(t: SceneTree) -> void:
+	var sim: Sim = t.flat(2) # two beds side by side and one far off
+	var p: Person = t.first(sim) # who falls ill
+	var beds: Array = [] # the three beds
+	for c in [t.at(5, 3), t.at(6, 3), t.at(14, 3)]:
+		var b: Building = sim._add_building("bed", c) # one bed
+		sim.finish_building(b, p)
+		beds.append(b)
+	beds[0].owner = p.id
+	beds[1].owner = sim.living()[1].id
+	t.check(Body.free_bed(sim, p) == beds[0], "their own bed while they are well")
+	Body.sicken(sim, p)
+	t.check(Body.free_bed(sim, p) == beds[2], "apart once they are ill")

@@ -202,7 +202,7 @@ func _sleep(sim: Sim, p: Person) -> Dictionary:
 			if b.owner == p.id:
 				bed = b
 				break
-			if (b.owner == 0 or anywhere) and (bed == null or WorldMap.distance(p.cell, b.cell) < WorldMap.distance(p.cell, bed.cell)):
+			if (b.owner == 0 or (anywhere and b.owner > 0)) and (bed == null or WorldMap.distance(p.cell, b.cell) < WorldMap.distance(p.cell, bed.cell)):
 				bed = b
 	if bed and sim.temp_at(bed.cell) > -4.0:
 		if not anywhere and not sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "bed" and b.owner == p.id):
