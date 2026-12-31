@@ -1157,6 +1157,8 @@ func can_zone(kind: int, c: Vector3i) -> bool:
 	var i := WorldMap.index(c) # the tile
 	if map.is_solid(i) and map.feature[i] != WorldMap.Feature.TREE:
 		return false
+	if kind >= WorldMap.Zone.DEN:
+		return c.z == 0
 	return kind != WorldMap.Zone.FIELD or (c.z == 0 and map.floor_at[i] == 0 and map.terrain[i] in [WorldMap.Terrain.GRASS, WorldMap.Terrain.SOIL, WorldMap.Terrain.ASH])
 
 

@@ -1,6 +1,6 @@
 class_name Migrants
 extends RefCounted
-## People who ask to stay: one to three together, most seasons from the second spring, never in winter. They wait two days for the player's answer.
+## People who ask to stay: one to four together, most seasons from the second spring, never in winter. They wait two days for the player's answer.
 ##
 ## sim.state.migrants holds
 ##   due     day a group will come, -1 for none this season
@@ -10,13 +10,13 @@ extends RefCounted
 ## In every function here `sim` is the game.
 
 ## Village size at which nobody new comes. Groups grow rarer on the way there. Unit: people.
-const FULL := 32
+const FULL := 45
 ## Village size up to which groups come as often as they ever will. Unit: people.
-const ROOMY := 18
+const ROOMY := 30
 ## Days a group waits for an answer. Unit: days.
 const WAIT := 2
 ## Most people in one group. Unit: people.
-const MOST := 3
+const MOST := 4
 ## Chance that two in a group are family. Unit: share.
 const FAMILY := 0.5
 ## How far from the egg they come in. Unit: tiles.

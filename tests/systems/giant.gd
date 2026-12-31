@@ -12,6 +12,7 @@ static func world(t: SceneTree, size: int, count: int = 1) -> Sim:
 	sim.state.giant.mild_until = 0
 	for item in sim.items.values():
 		sim.remove_item(item, item.count)
+	Giant.update(sim)
 	return sim
 
 

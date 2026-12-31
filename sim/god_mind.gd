@@ -35,6 +35,10 @@ const HIGH := 0.6
 const LOW := 0.35
 ## Time in which a deed is still the obvious thing to judge. Unit: ticks.
 const JUST_NOW := 80
+## What doesn't wait for a meal.
+const AT_ONCE := ["cower", "flee", "fume", "tantrum"]
+## What it does about hunger. Unit: none.
+const EATS := ["eat_store", "eat_ground", "snatch", "barge"]
 ## How far it sees people it can copy. Unit: tiles.
 const SEES := 9.0
 ## Share of a full lesson that people's own thanks and complaints teach it. Unit: share.
@@ -109,7 +113,7 @@ static func update(sim: Sim) -> void:
 ## Slower changes: warmth, safety, company, copying and giving up a task for something urgent.
 static func _update_slowly(sim: Sim, g: God) -> void:
 	var days := Sim.SLOW / sim.day_ticks() # share of a day since the last update
-	var felt := sim.temp_at(g.cell) + FUR * (1 + Growing.size(sim)) # air temperature, helped by fur, and by its size
+	var felt := sim.temp_at(g.cell) + Den.warmth(sim, g) + FUR * (1 + Growing.size(sim)) # air temperature, helped by fur, and by its size
 	g.warmth = clampf(g.warmth + clampf((felt - sim.tune.comfort_temp) * sim.tune.warmth_rate, -5.0, 5.0) * days, 0.0, 1.0)
 	g.safety = minf(g.safety, 0.25) if sim.storm else minf(1.0, g.safety + sim.tune.god_calm_per_day * days)
 	if sim.living().any(func(p: Person) -> bool: return p.cell.z == g.cell.z and WorldMap.distance(p.cell, g.cell) < 4.0):
@@ -129,7 +133,7 @@ static func _update_slowly(sim: Sim, g: God) -> void:
 	elif sim.tick % (Sim.SLOW * 15) == 0:
 		_copy_work(sim, g, keeper)
 	var act: String = g.doing.get("act", "") # what it is doing
-	if not g.task.is_empty() and not g.task.ordered and act not in ["cower", "flee", "fight", "guard"] and (g.safety < 0.3 or (g.hunger < STARVING and act not in ["eat_store", "snatch", "barge"] and sim._brain.food_for(sim, g))):
+	if not g.task.is_empty() and not g.task.ordered and act not in AT_ONCE + ["fight", "guard"] and (g.safety < 0.3 or (g.hunger < STARVING and act not in EATS and sim._brain.food_for(sim, g))):
 		sim._god_doer.stop(sim, g)
 		g.think_at = sim.tick
 
@@ -202,7 +206,7 @@ static func think(sim: Sim, g: God) -> void:
 	var best := {} # best chance so far
 	var best_score := LEAST # its score
 	for act in Data.god.acts:
-		if sim.tick < g.act_at.get(act, 0) or (g.hunger < STARVING and act not in ["eat_store", "snatch", "barge", "cower", "flee"]):
+		if sim.tick < g.act_at.get(act, 0) or (g.hunger < STARVING and act not in EATS + AT_ONCE):
 			continue
 		var option: Dictionary = mind.call("_try_" + act, sim, g) if act not in ["fetch", "come"] else {} # a chance to do it
 		if option.is_empty():
@@ -210,9 +214,9 @@ static func think(sim: Sim, g: God) -> void:
 		option.act = act
 		option.key = situation(act, option.get("object", ""))
 		var parts := weigh(g, option) # what speaks for it
-		var score: float = parts.need + parts.habit + parts.temper + stream.randf() * CHANCE # how much it wants to
-		if g.hunger < STARVING and act not in ["barge", "cower", "flee"]:
-			score = 2.0 + parts.habit # what it learned only decides where the food comes from
+		var score: float = parts.need + parts.habit + parts.temper + stream.randf() * CHANCE + Vows.pull(sim, g, act, option.key) # how much it wants to
+		if g.hunger < STARVING and act not in ["barge"] + AT_ONCE:
+			score = 2.0 + parts.habit + Vows.pull(sim, g, act, option.key) # what it learned only decides where the food comes from
 		if score > best_score:
 			best = option
 			best_score = score
@@ -290,7 +294,7 @@ static func habit(g: God, key: String) -> float:
 ## `by` is who taught it. Every lesson makes the habit harder to move, and similar situations move half as much.
 static func lesson(sim: Sim, g: God, key: String, feedback: float, weight: float, by: String) -> void:
 	habit(g, key)
-	weight *= Growing.learns(sim)
+	weight *= Growing.learns(sim) * Vows.firm(sim, key)
 	for other in g.habits:
 		var share := match_share(key, other) # how much of it carries over
 		if share == 0.0:
@@ -409,9 +413,9 @@ static func pose(sim: Sim) -> String:
 	var act: String = g.doing.get("act", "") if not g.task.is_empty() else "" # what it is doing
 	if act.begins_with("sleep_") and g.path.is_empty():
 		return "asleep"
-	if act in ["cower", "flee"] or (g.safety < 0.4 and act not in ["fight", "guard"]):
+	if act in ["cower", "flee"] or (g.safety < 0.4 and act not in ["fight", "guard", "fume", "tantrum"]):
 		return "afraid"
-	if act in ["growl", "howl", "fight", "guard"]:
+	if act in ["growl", "howl", "fight", "guard", "fume", "tantrum"]:
 		return Data.god.acts[act].pose
 	if sim.tick < g.guilty_until or act in ["own_up", "slink"]:
 		return "guilty"
@@ -441,6 +445,7 @@ static func hand(sim: Sim, act: String, c: Vector3i) -> void:
 	var g := sim.god # shorthand
 	if act != "hold":
 		g.cared = g.cared or act != "slap"
+	Temper.hand(sim, act)
 	match act:
 		"stroke", "slap":
 			_judge(sim, g, 1 if act == "stroke" else -1)
@@ -505,6 +510,7 @@ static func _feed(sim: Sim, g: God) -> void:
 	_touched(g)
 	trusts(g, 0.02 if g.hunger < 0.5 else 0.005, "meals from you")
 	g.hunger = minf(1.0, g.hunger + each * amount)
+	Strength.fed(sim, food.kind, amount)
 	sim.remove_item(food, amount)
 
 
@@ -525,7 +531,7 @@ static func _obey(sim: Sim, g: God) -> void:
 	start(sim, g, option, true)
 
 
-## What it should do at tile `c`: eat, carry, sleep, get warm, sit with someone, or just go there. Empty if it can't get there.
+## What it should do at tile `c`: eat, carry, sleep, use its strength, get warm, sit with someone, or just go there. Empty if it can't get there.
 static func _order_at(sim: Sim, g: God, c: Vector3i) -> Dictionary:
 	var i := WorldMap.index(c) # the tile
 	for p in sim.living():
@@ -543,6 +549,10 @@ static func _order_at(sim: Sim, g: God, c: Vector3i) -> Dictionary:
 		return {"act": "sleep_bed", "who": sim.being(b.owner), "steps": [["go", c], ["deed"], ["doze"]]}
 	if b and b.lit:
 		return {"act": "warm", "steps": [["near", c], ["stay", 8]]}
+	if Growing.size(sim) > 0:
+		var job := Strength.haul_tree(sim, g, c) if sim.map.feature[i] == WorldMap.Feature.TREE else (Strength.plough(sim, g, c) if sim.map.zone[i] == WorldMap.Zone.FIELD else (Strength.show(sim, c) if sim.can_get(g, c) and Strength.gap(sim, c) else {})) # heavy work there
+		if not job.is_empty():
+			return job
 	var spot := sim.map.nearest_where(c, 4, func(t: Vector3i) -> bool: return sim.can_get(g, t)) # closest tile it can stand on
 	return {} if spot == Vector3i.MAX else {"act": "come", "steps": [["go", spot], ["deed"], ["stay", 8]]}
 
@@ -595,6 +605,44 @@ static func _try_eat_store(sim: Sim, g: God) -> Dictionary:
 	return {} if food == null else _eat(sim, g, food)
 
 
+## Hungry, and people have put food out for it.
+static func _try_eat_ground(sim: Sim, g: God) -> Dictionary:
+	if g.hunger > 0.7:
+		return {}
+	var best: Item = null # the nearest of it
+	for i in sim.map.zone_cells(WorldMap.Zone.FEEDING):
+		var item: Item = sim.items.get(sim.map.item_at[i]) # what lies there
+		if item and Data.items[item.kind].food > 0 and item.count > item.reserved and (best == null or [WorldMap.distance(item.cell, g.cell), item.id] < [WorldMap.distance(best.cell, g.cell), best.id]) and sim.can_get(g, item.cell):
+			best = item
+	if best == null:
+		return {}
+	var option := _eat(sim, g, best) # eating it
+	option.urge += 0.25
+	return option
+
+
+## Bored, and it has a place of its own to play.
+static func _try_play_ground(sim: Sim, g: God) -> Dictionary:
+	var spot := Den.place(sim, WorldMap.Zone.PLAY) if g.play < 0.65 and not sim.is_night() else Vector3i.MAX # where
+	return {} if spot == Vector3i.MAX else {"urge": (1.0 - g.play) * 1.1, "steps": [["go", spot], ["frolic"], ["deed"]]}
+
+
+## Sleepy, and it has a den.
+static func _try_sleep_den(sim: Sim, g: God) -> Dictionary:
+	var urge := _sleepy(sim, g) # how much it wants to sleep
+	var spot := Den.place(sim, WorldMap.Zone.DEN) if urge > 0.0 else Vector3i.MAX # where
+	return {} if spot == Vector3i.MAX else {"urge": urge + 0.5, "steps": [["go", spot], ["doze"], ["deed"]]}
+
+
+## Sleepy, too big for a hearth, and with no den: the crops are soft.
+static func _try_sleep_crops(sim: Sim, g: God) -> Dictionary:
+	var urge := _sleepy(sim, g) if Growing.size(sim) > 0 else 0.0 # how much it wants to sleep
+	if urge == 0.0 or Den.place(sim, WorldMap.Zone.DEN) != Vector3i.MAX:
+		return {}
+	var i := sim._brain._nearest_cell(sim, g, sim.map.zone_cells(WorldMap.Zone.FIELD), false, func(k: int) -> bool: return sim.map.feature[k] == WorldMap.Feature.CROP and WorldMap.distance(WorldMap.cell_of(k), g.cell) < 40.0) # where
+	return {} if i < 0 else {"urge": urge + 0.2, "steps": [["go", WorldMap.cell_of(i)], ["flatten"]]}
+
+
 ## Hungry, and somebody near has food in their hands.
 static func _try_snatch(sim: Sim, g: God) -> Dictionary:
 	if g.hunger > 0.6:
@@ -636,6 +684,41 @@ static func _try_haul(sim: Sim, g: God) -> Dictionary:
 ## Too big to get to something it badly wants, and it has whined for long enough.
 static func _try_barge(sim: Sim, g: God) -> Dictionary:
 	return Giant.barge(sim, g)
+
+
+## Strong enough to carry whole trees, and some are marked.
+static func _try_haul_tree(sim: Sim, g: God) -> Dictionary:
+	return {} if sim.is_night() or g.hunger < 0.3 else Strength.haul_tree(sim, g)
+
+
+## Strong enough to plough, and there is a field to do.
+static func _try_plough(sim: Sim, g: God) -> Dictionary:
+	return {} if sim.is_night() or g.hunger < 0.3 else Strength.plough(sim, g)
+
+
+## People are grooming it.
+static func _try_stand(sim: Sim, g: God) -> Dictionary:
+	return Groom.stands(sim, g)
+
+
+## Somebody shelters against its side.
+static func _try_shelter(sim: Sim, g: God) -> Dictionary:
+	return Shelter.lies(sim, g)
+
+
+## About to lose its temper.
+static func _try_fume(sim: Sim, g: God) -> Dictionary:
+	return Temper.fume(sim, g)
+
+
+## Out of patience.
+static func _try_tantrum(sim: Sim, g: God) -> Dictionary:
+	return Temper.tantrum(sim, g)
+
+
+## It was shown a gap to lie in, and enemies are about.
+static func _try_block(sim: Sim, g: God) -> Dictionary:
+	return Strength.watch(sim, g)
 
 
 ## Bored, and somebody near is at work.

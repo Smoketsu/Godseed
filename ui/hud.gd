@@ -29,12 +29,12 @@ const CARD := 58
 ## Width of the open group of tools. Unit: pixels.
 const TOOLS_WIDTH := 740
 ## Zone tools: name, zone number and explanation.
-const ZONES := [["Storage", WorldMap.Zone.STORE, "Anything can be stored here."], ["Food store", WorldMap.Zone.LARDER, "Only food is stored here. Put it somewhere cold, such as a cellar."], ["Field", WorldMap.Zone.FIELD, "Turnips are sown here. Brown soil grows them fastest."], ["Keep clean", WorldMap.Zone.CLEAN, "Sweepers look after these tiles. With no such zone they sweep every room."]]
+const ZONES := [["Storage", WorldMap.Zone.STORE, "Anything can be stored here."], ["Food store", WorldMap.Zone.LARDER, "Only food is stored here. Put it somewhere cold, such as a cellar."], ["Field", WorldMap.Zone.FIELD, "Turnips are sown here. Brown soil grows them fastest."], ["Keep clean", WorldMap.Zone.CLEAN, "Sweepers look after these tiles. With no such zone they sweep every room."], ["Den", WorldMap.Zone.DEN, "The god sleeps here, warm and calm. 4 tiles for one the size of a dog, 16 for a horse and 36 for a house. A big god can't come indoors."], ["Feeding ground", WorldMap.Zone.FEEDING, "People keep a day of the god's food here, and leave it alone. 2, 6 or 12 tiles."], ["Play space", WorldMap.Zone.PLAY, "The god plays here by itself when it is bored. 9, 25 or 49 tiles."]]
 ## Mark tools: name, mark number, explanation and atlas place.
 const MARKS := [["Chop trees", WorldMap.Mark.CHOP, "Fell trees for wood.", Art.ITEM], ["Dig and salvage", WorldMap.Mark.MINE, "Dig rock and earth on any layer, and take ruins apart for stone and scrap.", Art.ITEM + 1], ["Pick berries", WorldMap.Mark.PICK, "Berries are picked whenever they ripen.", Art.ITEM + 4]]
 
 ## What the hand does: name in GodMind.hand(), button, key and explanation.
-const HAND := [["stroke", "Stroke", "E", "Praise what it just did, or what it is about to do"], ["slap", "Slap", "Q", "Scold what it just did, or stop what it is about to do. With nothing to scold, it only learns to fear you"], ["feed", "Feed", "F", "Give it something from the stores"], ["hold", "Hold", "R", "Hold it still for five seconds"], ["point", "Point", "G", "Send it to a place, or to do something with what is there"], ["throw", "Throw", "T", "Throw a stick for it"]]
+const HAND := [["stroke", "Stroke", "E", "Praise what it just did, or what it is about to do"], ["slap", "Slap", "Q", "Scold what it just did, or stop what it is about to do. With nothing to scold, it only learns to fear you"], ["feed", "Feed", "F", "Give it something from the stores"], ["hold", "Hold", "R", "Hold it still for five seconds"], ["point", "Point", "G", "Send it to a place, or to do something with what is there. A right-click does the same"], ["throw", "Throw", "T", "Throw a stick for it"]]
 
 ## World in view. Unit: none. Range: one. Changed by: set once by Main.
 var world: WorldView
@@ -252,7 +252,7 @@ func _build_bottom() -> void:
 	grid.columns = 2
 	frame.add_child(grid)
 	for group in ["Build", "Zones", "Marks", "Orders"]:
-		_commands[group] = Look.choice(grid, group, false, _open_tools.bind(group), {"Build": "B: walls, furniture and stairs", "Zones": "Z: storage, fields and cleaning", "Marks": "M: chop, dig and pick", "Orders": "O: everything else that is pointed at a place"}[group])
+		_commands[group] = Look.choice(grid, group, false, _open_tools.bind(group), {"Build": "B: walls, furniture and stairs", "Zones": "Z: storage, fields, cleaning and grounds for the god", "Marks": "M: chop, dig and pick", "Orders": "O: everything else that is pointed at a place"}[group])
 	_commands.remove = Look.choice(grid, "Remove", false, func() -> void: world.set_tool({"do": "remove", "drag": "fill"} if world.tool.get("do", "") != "remove" else {}), "X: cancel plans and take down buildings")
 	_commands.cancel = Look.choice(grid, "Clear", false, func() -> void: world.set_tool({"do": "cancel", "drag": "fill"} if world.tool.get("do", "") != "cancel" else {}), "C: cancel plans, zones and marks, and leave buildings alone")
 	_opens.work = Look.choice(grid, "Work", false, func() -> void: window_asked.emit("work"), "P: who does which job")
@@ -857,7 +857,6 @@ func _inspect_god(g: God) -> void:
 	if _god_page == "body":
 		for line in Systems.lines("god_lines", [sim, g]):
 			Look.label(_inspector, line[0], TONES[line[1]], 13, 270)
-		Look.label(_inspector, "Right-click a tile, a log, food or a person to point at it.", Art.SLATE, 12, 270)
 		return
 	var thought := GodMind.thought(sim) # its reason
 	Look.label(_inspector, g.task.get("label", "Looking around") + (": \"%s\"" % thought if thought else ""), Art.BONE, 14, 270)
@@ -883,6 +882,8 @@ func _inspect_god(g: God) -> void:
 ## Lists the strongest habits of the hatchling `g`, with who taught them, and who it likes and doesn't.
 func _show_learned(g: God) -> void:
 	var sim := world.sim # shorthand
+	for line in Vows.lines(sim):
+		Look.label(_inspector, line[0], TONES[line[1]], 13, 270)
 	var best := GodMind.top_habits(g, 7) # its strongest habits
 	Look.label(_inspector, "What it has learned", Art.GOLD, 13)
 	if best.is_empty():
