@@ -170,7 +170,7 @@ static func sicken(sim: Sim, p: Person) -> void:
 ## Flu may arrive with any day of autumn or winter, while nobody has it.
 static func new_day(sim: Sim) -> void:
 	var people := sim.living().filter(func(p: Person) -> bool: return sim.day >= p.immune_until) # who could catch it
-	if sim.season() >= 2 and not people.is_empty() and sim.living().all(func(p: Person) -> bool: return p.illness.is_empty()) and sim.rng("body").randf() < Data.more.body.own.illness.flu.season_chance * sim.tune.flu_rate:
+	if sim.season() >= 2 and not people.is_empty() and sim.living().all(func(p: Person) -> bool: return p.illness.is_empty()) and sim.rng("body").randf() < Data.more.body.own.illness.flu.season_chance * sim.tune.flu_rate * sim.map.land().illness:
 		sicken(sim, people[sim.rng("body").randi() % people.size()])
 
 
