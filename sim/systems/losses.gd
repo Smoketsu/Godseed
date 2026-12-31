@@ -34,7 +34,7 @@ static func of(p: Person) -> Array:
 static func left(p: Person, what: String) -> float:
 	var out := 1.0 # what is left
 	for lost in of(p):
-		out *= 1.0 - Data.more.losses.own.kinds[lost.key][what] * lerpf(1.0, USED, lost.used) * (AIDED if lost.aid else 1.0)
+		out *= 1.0 - Data.more.losses.own.kinds[lost.key][what] * lerpf(1.0, USED, lost.used) * (1.0 - (1.0 - AIDED) * Quality.effect(lost) if lost.aid else 1.0)
 	return out
 
 
@@ -116,6 +116,7 @@ static func do_fit(sim: Sim, p: Person, step: Array) -> int:
 	for lost in of(p):
 		if lost.key == step[1] and lost.aid == "" and p.carry_count > 0:
 			lost.aid = p.carry_kind
+			lost.merge(p.carry_mark)
 			p.carry_kind = ""
 			p.carry_count = 0
 			sim.note("aided", p, null, "a " + Data.items[lost.aid].one)

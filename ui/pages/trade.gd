@@ -76,12 +76,12 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	var there := Trade.goods(sim, with, visit) # what they have
 	var left := _half(halves, "They sell") # theirs
 	for kind in there:
-		_line(left, kind, _buy, int(there[kind]), Trade.asks(sim, with, kind, _people, visit), Art.BONE, again)
+		_line(left, sim, kind, _buy, int(there[kind]), Trade.asks(sim, with, kind, _people, visit), Art.BONE, again)
 	var right := _half(halves, "We pay with") # ours
-	var ours := Data.items.keys().filter(func(kind: String) -> bool: return Factions.spare(sim, kind) > 0) # what the village has
+	var ours := Factions.kinds(sim) # what the village has
 	ours.sort_custom(func(a: String, b: String) -> bool: return _rank(sim, with, a) < _rank(sim, with, b))
 	for kind in ours:
-		_line(right, kind, _sell, Factions.spare(sim, kind), Trade.pays(sim, with, kind), [Art.GOLD, Art.LEAF, Art.SLATE][_rank(sim, with, kind) / 100], again)
+		_line(right, sim, kind, _sell, Factions.spare(sim, kind), Trade.pays(sim, with, kind), [Art.GOLD, Art.LEAF, Art.SLATE][_rank(sim, with, kind) / 100], again)
 	if ours.is_empty():
 		Look.label(right, "Nothing in store", Art.SLATE, 13)
 
@@ -99,7 +99,7 @@ static func _big(text: String) -> String:
 
 ## Place of `kind` in our half: 0 for what faction `with` is short of in `sim`, from 100 for what it wants, and from 200 for the rest.
 static func _rank(sim: Sim, with: String, kind: String) -> int:
-	return 0 if sim.state.trade.short[with] == kind else (100 if kind in Trade.list()[with].wants else 200) + Data.items.keys().find(kind)
+	return 0 if sim.state.trade.short[with] == Quality.kind(kind) else (100 if Quality.kind(kind) in Trade.list()[with].wants else 200) + Data.items.keys().find(Quality.kind(kind))
 
 
 ## Adds to `box` what faction `with` is, thinks of the village in `sim` and wants. A gift goes through `send`.
@@ -124,12 +124,12 @@ static func _half(parent: Node, title: String) -> VBoxContainer:
 	return out
 
 
-## Adds a row for `kind` to `parent`: how many of the `most` pieces are in `load`, at `price` each, written in `colour`. `again` draws the page after a change.
-static func _line(parent: Node, kind: String, load: Dictionary, most: int, price: float, colour: Color, again: Callable) -> void:
+## Adds a row for `kind` in `sim` to `parent`: how many of the `most` pieces are in `load`, at `price` each, written in `colour`. `again` draws the page after a change.
+static func _line(parent: Node, sim: Sim, kind: String, load: Dictionary, most: int, price: float, colour: Color, again: Callable) -> void:
 	var line := Look.row(parent) # the row
-	var name := Look.label(line, _big(Data.items[kind].name), colour, 14) # what it is
+	var name := Look.label(line, _big(Quality.title(Quality.kind(kind), Quality.mark(kind), 2)) if not Quality.mark(kind).has("heirloom") else _big(Heirlooms.called(sim, Quality.mark(kind))), colour, 14) # what it is
 	name.custom_minimum_size.x = 116
-	name.tooltip_text = Data.items[kind].meaning
+	name.tooltip_text = Data.items[Quality.kind(kind)].meaning
 	name.mouse_filter = Control.MOUSE_FILTER_PASS
 	Look.label(line, "%.1f" % price, Art.SLATE, 13).custom_minimum_size.x = 34
 	var step := clampi(roundi(10.0 / Factions.worth(kind)), 1, 10) # pieces for each press

@@ -236,7 +236,7 @@ static func urgent(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 	if sim.is_night():
 		return {}
 	if confined(sim, p):
-		var bed: Array = sim.buildings.values().filter(func(b: Building) -> bool: return b.kind == "bed" and b.built and b.owner == p.id and sim.map.can_reach(p.cell, b.cell)) # where they are kept
+		var bed: Array = sim.buildings.values().filter(func(b: Building) -> bool: return b.is_a("bed") and b.built and b.owner == p.id and sim.map.can_reach(p.cell, b.cell)) # where they are kept
 		return Brain.task("confined", "Confined", [["go", bed[0].cell if not bed.is_empty() else p.cell], ["wait", 15]])
 	if p.break_until > sim.tick or p.rest < 0.2:
 		return {}

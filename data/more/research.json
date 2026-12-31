@@ -35,7 +35,9 @@
     "name": "Brick walls",
     "text": "Walls from bricks and no stone at all.",
     "work": 160,
-    "after": ["kilns"]
+    "after": [
+     "kilns"
+    ]
    },
    "forging": {
     "name": "Forged spears",
@@ -51,19 +53,55 @@
     "name": "Charcoal",
     "text": "The kiln can make charcoal, and every fire burns half the wood.",
     "work": 240,
-    "after": ["kilns"]
+    "after": [
+     "kilns"
+    ]
    },
    "smithing": {
     "name": "Smithing",
     "text": "A forge, for forged spears, iron tools and plated coats.",
     "work": 320,
-    "after": ["charcoal", "forging"]
+    "after": [
+     "charcoal",
+     "forging"
+    ]
    },
    "remedies": {
     "name": "Remedies",
     "text": "A herb bench for salves, brews and calming draughts, and herbs as a crop.",
     "work": 280,
-    "after": ["herbs"]
+    "after": [
+     "herbs"
+    ]
+   },
+   "joinery": {
+    "name": "Joinery",
+    "text": "A better bed and table, and a chair, which make rooms more comfortable.",
+    "work": 200
+   },
+   "paving": {
+    "name": "Paved roads",
+    "text": "Roads of brick. Everyone walks a third faster on them, the god too.",
+    "work": 240,
+    "after": [
+     "brick"
+    ]
+   },
+   "tiled_stoves": {
+    "name": "Tiled stoves",
+    "text": "A stove that also warms the room behind the wall beside it.",
+    "work": 240,
+    "after": [
+     "kilns"
+    ]
+   },
+   "teaching": {
+    "name": "Teaching",
+    "text": "Apprentices learn from whoever knows more, and children have lessons at a school bench.",
+    "work": 240,
+    "after": [
+     "joinery"
+    ]
    }
   }
  },

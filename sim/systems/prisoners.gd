@@ -86,7 +86,7 @@ static func prison(sim: Sim, room: int) -> bool:
 
 ## Finished beds in `room` of the map.
 static func _beds(sim: Sim, room: int) -> Array:
-	return sim.buildings.values().filter(func(b: Building) -> bool: return b.kind == "bed" and b.built and not b.removing and sim.map.room_of(WorldMap.index(b.cell)) == room)
+	return sim.buildings.values().filter(func(b: Building) -> bool: return b.is_a("bed") and b.built and not b.removing and sim.map.room_of(WorldMap.index(b.cell)) == room)
 
 
 ## A prison bed that nobody has, or null.
@@ -189,7 +189,7 @@ static func update(sim: Sim) -> void:
 		if sim.map.room_of(i) >= 0:
 			mine.append_array(_beds(sim, sim.map.room_of(i)))
 	for b in sim.buildings.values():
-		if b.kind == "bed" and b in mine:
+		if b.is_a("bed") and b in mine:
 			b.owner = -1
 		elif b.owner == -1:
 			b.owner = 0

@@ -57,11 +57,11 @@ static func lacks(sim: Sim, p: Person, kind: String) -> bool:
 	match kind:
 		"wood": return sim.season() == 2 and sim.stock("wood") < WOOD_EACH * sim.living().size()
 		"food": return sim.food_stock() < FOOD_EACH * sim.living().size()
-		"bed": return not Traits.has(p, "sleeps_anywhere") and _bed(sim, p) == null and not sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "bed" and b.built and b.owner == 0)
+		"bed": return not Traits.has(p, "sleeps_anywhere") and _bed(sim, p) == null and not sim.buildings.values().any(func(b: Building) -> bool: return b.is_a("bed") and b.built and b.owner == 0)
 		"room":
 			var bed := _bed(sim, p) # where they sleep
 			return bed != null and sim.map.room_of(WorldMap.index(bed.cell)) < 0
-		"stove", "table": return not sim.buildings.values().any(func(b: Building) -> bool: return b.kind == kind and b.built)
+		"stove", "table": return not sim.buildings.values().any(func(b: Building) -> bool: return b.is_a(kind) and b.built)
 		"manners": return not p.god_wrong.is_empty() and sim.tick - p.god_wrong.tick < sim.ticks(PATIENCE * 2.0) and GodMind.habit(sim.god, p.god_wrong.key) > UNLEARNED
 		"visit": return p.mood < 50.0 and sim.tick - p.god_came > sim.ticks(PATIENCE)
 	return false
@@ -75,7 +75,7 @@ static func _about(p: Person, kind: String) -> String:
 ## The bed of `p`, or null.
 static func _bed(sim: Sim, p: Person) -> Building:
 	for b in sim.buildings.values():
-		if b.kind == "bed" and b.built and b.owner == p.id:
+		if b.is_a("bed") and b.built and b.owner == p.id:
 			return b
 	return null
 

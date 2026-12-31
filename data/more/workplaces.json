@@ -15,6 +15,7 @@
    "food": 0,
    "idea": "kilns",
    "at": "kiln",
+   "bulk": true,
    "make": {"clay": 3, "wood": 2},
    "makes": 6,
    "work": 8,
@@ -40,6 +41,7 @@
    "food": 0,
    "idea": "charcoal",
    "at": "kiln",
+   "bulk": true,
    "make": {"wood": 6},
    "makes": 5,
    "work": 8,
@@ -126,6 +128,71 @@
   }
  },
  "buildings": {
+   "tiled_stove": {
+   "name": "Tiled stove",
+   "as": "stove",
+   "cost": {
+    "brick": 14,
+    "scrap": 4
+   },
+   "work": 14,
+   "idea": "tiled_stoves",
+   "solid": true,
+   "fuel": 24,
+   "heat": 1300,
+   "cook": 1.2,
+   "light": true,
+   "shares": 0.7,
+   "desc": "A stove that also warms the room behind it: put it two tiles from the other room, with one wall between.",
+   "pixels": [
+    "......kk........",
+    "......kk........",
+    "....pppppppp....",
+    "...pftftftftp...",
+    "...ptftftftfp...",
+    "...pftftftftp...",
+    "...pppppppppp...",
+    "..pftftftftftp..",
+    "..ptfkkkkkkftp..",
+    "..pftkeeeekftp..",
+    "..ptfkeyyektfp..",
+    "..pftkeyyekftp..",
+    "..ptfkkkkkkftp..",
+    ".pppppppppppppp.",
+    ".ssssssssssssss.",
+    ".s............s."
+   ]
+  },
+  "paving": {
+   "name": "Paving",
+   "cost": {
+    "brick": 1
+   },
+   "work": 1.5,
+   "idea": "paving",
+   "floor": true,
+   "paved": true,
+   "drag": "fill",
+   "desc": "Everyone walks a third faster on it, the god too, and people take it where they can.",
+   "pixels": [
+    "uuuuuuuduuuuuuud",
+    "ueuuuuuduuuuuuud",
+    "uuuuuuuduuuuruud",
+    "dddddddddddddddd",
+    "uuuduuuuuuuduuuu",
+    "uuudueuuuuuduuuu",
+    "uuuduuuuuuuduuru",
+    "dddddddddddddddd",
+    "uuuuuuuduuuuuuud",
+    "ueuuuuuduuuuuuud",
+    "uuuuuuuduuuuruud",
+    "dddddddddddddddd",
+    "uuuduuuuuuuduuuu",
+    "uuudueuuuuuduuuu",
+    "uuuduuuuuuuduuru",
+    "dddddddddddddddd"
+   ]
+  },
   "kiln": {
    "name": "Kiln",
    "cost": {"stone": 16},

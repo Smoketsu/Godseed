@@ -187,9 +187,9 @@ static func _return(sim: Sim) -> void:
 		loot[kind] = loot.get(kind, 0) + ceili(place.finds[kind] * party.size() / 2.0)
 	var brought: Array = [] # it, in words
 	for kind in loot:
-		var count := floori(loot[kind] * trip.keeps) # pieces that got home
-		if Data.items.has(kind) and count > 0:
-			sim.drop(kind, count, from)
+		var count := mini(1 if Quality.mark(kind).has("heirloom") else loot[kind], floori(loot[kind] * trip.keeps)) # pieces that got home
+		if Data.items.has(Quality.kind(kind)) and count > 0:
+			Factions.bring(sim, kind, count, from)
 			brought.append(Factions.goods([kind, count]))
 	sim.note("trip_back", null, null, "%s came back from %s with %s. %s" % [_names(sim, back.map(func(p: Person) -> int: return p.id)) if not back.is_empty() else "Nobody", place.name, ", ".join(brought) if not brought.is_empty() else "nothing", trip.said])
 	if not back.is_empty() and place.study + trip.study > 0.0:

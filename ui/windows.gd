@@ -175,6 +175,12 @@ func _show_notes(notes: Dictionary) -> void:
 ## Fills `inside` with the work grid: one row for each person, one column for each job.
 func _fill_work(inside: VBoxContainer) -> void:
 	Look.label(inside, "1 is done first and 4 last. Click to change, right-click to go back. A dash means never.", Art.SLATE, 13)
+	var crews: Dictionary = world.sim.state.crews # how many should do each job
+	if not crews.told:
+		commanded.emit({"do": "crews", "on": crews.on})
+	Look.choice(inside, "Crews", crews.on, func() -> void:
+		commanded.emit({"do": "crews", "on": not crews.on})
+		open("work"), "Say how many people do each job, and the village chooses who by skill, health and liking. What you set for one person still wins").size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var grid := GridContainer.new() # the table
 	grid.columns = Data.jobs.size() + 1
 	_scroll(inside, 660, 400).add_child(grid)
@@ -184,6 +190,24 @@ func _fill_work(inside: VBoxContainer) -> void:
 		head.tooltip_text = Data.jobs[job].desc
 		head.mouse_filter = Control.MOUSE_FILTER_PASS
 		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if crews.on:
+		Look.label(grid, "How many", Art.GOLD).tooltip_text = "Click for one more, right-click for one fewer. A dot means everyone shares the job as before"
+		for job in Data.jobs:
+			var cell := Button.new() # the size of one crew
+			cell.custom_minimum_size = Vector2(60, 34)
+			cell.text = str(crews.want[job]) if crews.want.has(job) else "·"
+			cell.tooltip_text = "How many should do this: %s. Click for one more, right-click for one fewer. A dot means everyone shares the job as before" % Data.jobs[job].desc
+			cell.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT
+			cell.gui_input.connect(func(event: InputEvent) -> void:
+				var way := 0 # one more or one fewer
+				if event is InputEventMouseButton and event.pressed:
+					way = 1 if event.button_index == MOUSE_BUTTON_LEFT else (-1 if event.button_index == MOUSE_BUTTON_RIGHT else 0)
+				elif event.is_action_pressed("ui_accept"):
+					way = 1
+				if way:
+					commanded.emit({"do": "crew", "job": job, "count": crews.want.get(job, -1) + way})
+					open("work"))
+			grid.add_child(cell)
 	for p in world.sim.living():
 		Look.label(grid, p.name).custom_minimum_size.x = 100
 		for job in Data.jobs:
@@ -255,6 +279,14 @@ func _list_chronicle(list: VBoxContainer) -> void:
 			continue
 		k -= 1
 		var knows: Array = entry.heard.filter(func(id: int) -> bool: return sim.people.has(id)).map(func(id: int) -> String: return sim.people[id].name) # who heard of it later
+		if not Cast.tells(sim, entry): # one line for those the game doesn't follow closely
+			var line := Look.label(list, entry.text, Art.SLATE, 12) # it
+			line.custom_minimum_size.x = 570
+			line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			line.clip_text = true
+			line.tooltip_text = entry.text
+			line.mouse_filter = Control.MOUSE_FILTER_PASS
+			continue
 		Look.label(list, entry.text + ("" if knows.is_empty() else "  (%s heard about it later.)" % ", ".join(knows)), Art.BONE, 14, 570)
 
 

@@ -77,6 +77,8 @@ func test_a_better_room_is_more_comfortable(t: SceneTree) -> void:
 	t.check(is_equal_approx(floored, bare + 15.0), "a floor made it %.0f" % floored)
 	sim.finish_building(sim._add_building("rug", t.at(8, 8)), t.first(sim))
 	sim.finish_building(sim._add_building("armchair", t.at(7, 8)), t.first(sim))
+	for b in sim.buildings.values():
+		b.more.erase("mark") # all of it plainly made
 	t.check(is_equal_approx(Comfort.of_room(sim, room), floored + 20.0) and Rooms.kind(sim, room) == "bedroom", "a rug and a chair made it %.0f" % Comfort.of_room(sim, room))
 	sim.finish_building(sim._add_building("workbench", t.at(6, 8)), t.first(sim))
 	t.check(Comfort.of_room(sim, room) < floored, "a workbench in the bedroom changed nothing")

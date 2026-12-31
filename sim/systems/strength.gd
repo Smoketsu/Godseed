@@ -93,6 +93,7 @@ static func do_uproot(sim: Sim, p: Person, step: Array) -> int:
 			sim.map.set_mark(tree, WorldMap.Mark.NONE)
 			taken += 1
 	p.carry_kind = "wood"
+	p.carry_mark = {}
 	p.carry_count = taken * Doer.TREE_WOOD
 	sim.state.strength.wood += p.carry_count
 	sim.map.refresh()

@@ -69,6 +69,18 @@ A closed room takes its type from the furniture in it: a bed makes a bedroom (th
 
 Study kilns, charcoal, smithing and remedies (Village window, Study) to build a kiln, a forge and a herb bench. The Crafting page says how many of each thing to keep. People with the Craft job make them, and fetch the clay and herbs they need. Herbs can also be grown: Zones (Z), **Herb field**. Medicine, jars and tools are used without being told. Rules: `sim/systems/workplaces.gd` and `craft.gd`.
 
+## Quality and heirlooms
+
+Everything people make is rough, plain, good, fine or a masterwork. Skill counts most, then the right room, light and mood. A few things get a name and a story, are passed on when their owner dies, and can be stolen and brought home. The Gear tab shows both. Rules: `sim/systems/quality.gd` and `heirlooms.gd`.
+
+## Learning
+
+Study teaching, and the Work tab offers masters to learn from. A school bench gives children a lesson each day. Rules: `sim/systems/teaching.gd`.
+
+## A large village
+
+The Work page (P) has **Crews**: say how many people do each job, and the village chooses who. With more than 25 people the game follows about 25 closely, and their Work tab says why. Rules: `sim/systems/crews.gd` and `cast.gd`.
+
 ## People under strain
 
 - **Lasting injuries.** A bad wound can cost a finger, hand, eye or foot. A workbench makes a hook or a wooden foot. Turn them off with `lasting_injuries` in the tuning panel (F1). Rules: `sim/systems/losses.gd`.

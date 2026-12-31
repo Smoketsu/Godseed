@@ -98,7 +98,7 @@ static func _plan_hoard(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 		return {}
 	var middle := p.cell # hide it near here
 	for b in sim.buildings.values():
-		if b.kind == "bed" and b.owner == p.id:
+		if b.is_a("bed") and b.owner == p.id:
 			middle = b.cell
 	var map := sim.map # shorthand
 	var spot := map.nearest_where(middle, 8, func(c: Vector3i) -> bool: return sim.can_get(p, c) and map.zone[WorldMap.index(c)] == 0 and map.item_at[WorldMap.index(c)] == 0 and map.building_at[WorldMap.index(c)] == 0) # where it goes

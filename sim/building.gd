@@ -26,3 +26,8 @@ var owner: int = 0
 var rebuild: bool = false
 ## What the systems in Data.SYSTEMS keep about this building, system -> plain data. Unit: see each system. Range: any. Changed by: those systems.
 var more: Dictionary = {}
+
+
+## True if this is a `what`, or a better one that does the same, such as a joined bed: see "as" in its data.
+func is_a(what: String) -> bool:
+	return kind == what or Data.buildings[kind].get("as", "") == what

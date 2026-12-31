@@ -106,8 +106,8 @@ static func new_day(sim: Sim) -> void:
 ## Counts jars and tools now and then, so that spoils() and pace() needn't.
 static func update(sim: Sim) -> void:
 	var mine: Dictionary = sim.state.workplaces # shorthand
-	mine.jars = minf(1.0, sim.stock("jar") * HOLDS / maxf(1.0, sim.food_stock()))
-	mine.tools = minf(1.0 - sim.state.trade.tools, sim.stock("iron_tools") / float(maxi(1, sim.living().size())))
+	mine.jars = minf(1.0, Quality.count(sim, "jar") * HOLDS / maxf(1.0, sim.food_stock()))
+	mine.tools = minf(1.0 - sim.state.trade.tools, Quality.count(sim, "iron_tools") / float(maxi(1, sim.living().size())))
 
 
 ## Food keeps longer in jars, as far as they go round.
@@ -152,7 +152,8 @@ static func do_drink(sim: Sim, p: Person, _step: Array) -> int:
 		return Doer.RUNNING
 	p.carry_kind = ""
 	p.carry_count = 0
-	p.mood = minf(100.0, p.mood + CALMS)
-	p.remember("draught", "Calmed by a draught", CALMS, sim.tick + sim.ticks(1.0))
+	var lift := CALMS * Quality.effect(p.carry_mark) # what it does
+	p.mood = minf(100.0, p.mood + lift)
+	p.remember("draught", "Calmed by a draught", lift, sim.tick + sim.ticks(1.0))
 	sim.note_first("draught", p)
 	return Doer.DONE

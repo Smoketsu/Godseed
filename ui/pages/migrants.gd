@@ -16,7 +16,7 @@ static func status(sim: Sim) -> Array:
 ## Fills `box` with the page about `sim`. The answer goes through `send`.
 static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	var group := Migrants.waiting(sim) # who is asking
-	var free := sim.buildings.values().filter(func(b: Building) -> bool: return b.kind == "bed" and b.built and b.owner == 0).size() # beds nobody sleeps in
+	var free := sim.buildings.values().filter(func(b: Building) -> bool: return b.is_a("bed") and b.built and b.owner == 0).size() # beds nobody sleeps in
 	Look.label(box, "%d people live here, and %d %s free. Groups come from the second spring, except in winter, and fewer come as the village nears %d." % [sim.residents().size(), free, "bed is" if free == 1 else "beds are", Migrants.FULL], Art.SLATE, 13, 620)
 	if group.is_empty():
 		Look.label(box, "Nobody is asking to stay.")

@@ -19,6 +19,10 @@ enum Feature { NONE, TREE, BUSH, RUIN, CROP }
 enum Zone { NONE, STORE, LARDER, FIELD, CLEAN, DEN, FEEDING, PLAY, HERBS }
 ## Marks the player puts on tiles to ask for one job. PICK stays on a bush; the others clear when done.
 enum Mark { NONE, CHOP, MINE, PICK }
+## What floor_at holds where the ground is paved. A wooden floor is 1.
+const PAVED := 2
+## How fast everyone walks on paving. Unit: multiplier.
+const PAVED_PACE := 1.3
 ## The largest space that counts as a room. Unit: tiles.
 const ROOM_LIMIT := 160
 ## Distance at which an open fire is no longer felt. Unit: tiles.
@@ -193,6 +197,7 @@ func rebuild() -> void:
 			live.lists["zone%d" % zone[i]][i] = true
 		if mark[i]:
 			live.lists["mark%d" % mark[i]][i] = true
+		pave(i)
 		if feature[i] == Feature.BUSH or feature[i] == Feature.CROP:
 			live.plants[i] = true
 	refresh()
@@ -244,6 +249,18 @@ func set_terrain(i: int, kind: int) -> void:
 	terrain[i] = kind
 	live.stale_rooms = true
 	touch(i)
+
+
+## Makes paths prefer grid position `i` if it is paved. The rest of the layer counts as slower ground from the first paving on, as the path-finder misses the best way when a tile costs less than its length.
+func pave(i: int) -> void:
+	if floor_at[i] != PAVED or live.astar.is_empty():
+		return
+	@warning_ignore("integer_division")
+	var grid: AStarGrid2D = live.astar[i / AREA] # this layer's path-finder
+	var c := cell_of(i) # the tile
+	if grid.get_point_weight_scale(Vector2i(c.x, c.y)) == 1.0:
+		grid.fill_weight_scale_region(grid.region, PAVED_PACE)
+	grid.set_point_weight_scale(Vector2i(c.x, c.y), 1.0)
 
 
 ## Records that grid position `i` changed: redraws it and updates paths if it opened or closed.
