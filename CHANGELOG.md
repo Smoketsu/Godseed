@@ -4,6 +4,15 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### New places to find
+
+| Change | Why | Variables affected |
+|---|---|---|
+| Traders, newcomers, caravans and parties coming home may tell of a new place for expeditions, at most one a season. It is a rumour on the World map, such as "a hum on cold nights", until a party has been there and learns what it is | So that expeditions don't run dry in later years. Five fixed places were the same in every game | `Country.event()`, `hear()`, `found`, `heard`, `last` (new, saved); `MOST` 4 places at a time, `QUIET` 5 days, `TELLS`; `rumours` 0.35 (new, tuning) |
+| Each new place is put together by chance from seven kinds: a name, what is said of it, the land it lies in, what it holds and what may be met there. It can be searched one to three times and then leaves the map, which makes room for another | The same; and nobody has to write each one | `kinds`, `about` (new, in `data/more/country.json`), `left`, `SEARCHES`, `searched()` (new) |
+| Three more things to meet on the way: bees, a broken floor and a lamp in a window | The same | `hives`, `shaft`, `lamp` in `data/more/expeditions.json` |
+| `Expeditions.places()` takes `sim` and gives both the five places and the new ones | They differ from game to game | `places()`, `title()`, `rumour()` (new) |
+
 ### A world map
 
 | Change | Why | Variables affected |
