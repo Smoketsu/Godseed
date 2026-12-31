@@ -997,6 +997,53 @@ func test_talk_is_in_the_chronicle_and_not_over_their_heads() -> void:
 	world.free()
 
 
+func test_every_village_page_is_listed_and_fits() -> void:
+	var screen := SubViewport.new() # the smallest screen the game is drawn at
+	screen.size = Vector2i(1280, 720)
+	root.add_child(screen)
+	var world := WorldView.new() # the game
+	world.sim = Sim.start(1)
+	var windows := Windows.new() # the windows
+	windows.world = world
+	screen.add_child(windows)
+	for name in Data.SYSTEMS:
+		if not ResourceLoader.exists("res://ui/pages/%s.gd" % name):
+			continue
+		var page: Dictionary = load("res://ui/pages/%s.gd" % name).get_script_constant_map() # its constants
+		check(page.get("AREA", "") in Windows.AREAS, "ui/pages/%s.gd has no AREA from Windows.AREAS" % name)
+		windows.open_page(name)
+		await process_frame
+		await process_frame
+		var lit := windows._frame.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.button_pressed and b.text == page.TITLE) # its button in the list
+		check(lit.size() == 1, "%s is not lit in the list" % page.TITLE)
+		check(Rect2(0, 50, 1280, 670).encloses(windows._frame.get_global_rect()), "the %s page takes %s" % [page.TITLE, windows._frame.get_global_rect()])
+		for area: ScrollContainer in windows._frame.find_children("*", "ScrollContainer", true, false):
+			check(area.get_child_count() == 0 or area.get_child(0).size.x <= area.size.x, "%s is cut off at the side" % page.TITLE)
+		for button in lit:
+			var list: ScrollContainer = button.get_parent().get_parent() # the list
+			check(not list.get_v_scroll_bar().visible, "the list of pages needs scrolling")
+	screen.free()
+	world.free()
+
+
+func test_a_warning_opens_its_page() -> void:
+	var world := WorldView.new() # the game
+	var hud := Hud.new() # the menus
+	hud.world = world
+	root.add_child(world)
+	root.add_child(hud)
+	world.show_game(flat(2))
+	world.sim.state.factions.trader = Data.more.factions.own.factions.keys()[0]
+	var asked: Array = [] # pages asked for
+	hud.page_asked.connect(func(page: String) -> void: asked.append(page))
+	hud._show_lessons()
+	for button: Button in hud._lessons.find_children("*", "Button", true, false):
+		button.pressed.emit()
+	check(asked == ["factions"], "the trader's warning opened %s" % [asked])
+	hud.free()
+	world.free()
+
+
 func test_a_choice_lights_up_at_once() -> void:
 	var world := WorldView.new() # the game
 	world.sim = flat(2)

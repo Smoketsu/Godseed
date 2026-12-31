@@ -3,6 +3,14 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Health"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "People"
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	var hurt := sim.living().filter(func(p: Person) -> bool: return not p.wounds.is_empty() or not p.illness.is_empty()) # who isn't well
+	return ["%d hurt or ill" % hurt.size() if hurt else "All well", hurt.any(Body.untreated)]
 
 
 ## Fills `box` with the page about `sim`. Orders would go through `_send`, but there are none here.

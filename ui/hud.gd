@@ -9,6 +9,8 @@ signal commanded(order: Dictionary)
 signal speed_chosen(value: int)
 ## The player opened window `name`.
 signal window_asked(name: String)
+## The player clicked a warning. `page` is the page of the Village window about it.
+signal page_asked(page: String)
 
 ## Seconds between refreshes of the numbers. Unit: seconds.
 const REFRESH := 0.2
@@ -575,8 +577,20 @@ func _show_lessons() -> void:
 		return
 	_lessons_key = key
 	Look.clear(_lessons)
+	var pages := {} # warning -> page of the Village window about it
+	for pair in Systems.having("alerts"):
+		if ResourceLoader.exists("res://ui/pages/%s.gd" % pair[0]):
+			for line in pair[1].alerts(sim):
+				pages[line] = pair[0]
 	for line in alerts:
-		Look.label(_lessons, line, Art.EMBER, 14, 250)
+		if not pages.has(line):
+			Look.label(_lessons, line, Art.EMBER, 14, 250)
+			continue
+		var link := Look.button(_lessons, line, func() -> void: page_asked.emit(pages[line]), "Click to open its page") # opens the page
+		link.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		link.custom_minimum_size.x = 250
+		link.add_theme_color_override("font_color", Art.EMBER)
 	var over := sim.god != null and finished.size() == steps.size() # nothing left to explain
 	_lessons_frame.visible = not (over and alerts.is_empty())
 	if over:

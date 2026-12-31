@@ -3,6 +3,13 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Skills"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "People"
+
+
+## Nothing to say beside this page in the list.
+static func status(_sim: Sim) -> Array:
+	return ["", false]
 
 
 ## Fills `box` with the page about `sim`. Nothing here gives orders, so `_send` is unused.

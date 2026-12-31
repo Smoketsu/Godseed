@@ -3,6 +3,13 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Rule"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "The god"
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	return [Deeds.words(sim), false]
 
 
 ## Fills `box` with the page about `sim`. `send` gives an order.

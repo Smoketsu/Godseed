@@ -3,6 +3,14 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Newcomers"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "People"
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	var count: int = sim.state.migrants.group.size() # how many ask
+	return ["%d asking" % count if count else "", count > 0]
 
 
 ## Fills `box` with the page about `sim`. The answer goes through `send`.

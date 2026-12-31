@@ -49,6 +49,7 @@ func _ready() -> void:
 	windows.commanded.connect(give)
 	hud.speed_chosen.connect(set_speed)
 	hud.window_asked.connect(windows.open)
+	hud.page_asked.connect(windows.open_page)
 	windows.asked.connect(_do)
 	windows.toggled.connect(func(_open: bool) -> void: hud.show_window(windows.current))
 	var saved := Reports.load_game(AUTOSAVE) # game to continue

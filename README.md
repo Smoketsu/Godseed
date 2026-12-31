@@ -118,7 +118,7 @@ Everything the player does goes through `Sim.command()`. That is what makes save
 
 ## Adding a system
 
-Each larger system is three files of its own: `sim/systems/NAME.gd` for its rules, `data/more/NAME.json` for its content and `ui/pages/NAME.gd` for its page in the Village window (V), plus `tests/systems/NAME.gd`. The top of `sim/systems.gd` lists the functions a system may have and the calls it can use. `sim/systems/body.gd` (wounds and flu) and `sim/systems/woods.gd` (trees seeding) are working examples.
+Each larger system is three files of its own: `sim/systems/NAME.gd` for its rules, `data/more/NAME.json` for its content and `ui/pages/NAME.gd` for its page in the Village window (V), with its group (`AREA`) and its few words in the list of pages (`status()`), plus `tests/systems/NAME.gd`. The top of `sim/systems.gd` lists the functions a system may have and the calls it can use. `sim/systems/body.gd` (wounds and flu) and `sim/systems/woods.gd` (trees seeding) are working examples.
 
 ## Tests
 

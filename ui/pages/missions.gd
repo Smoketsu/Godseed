@@ -3,6 +3,14 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Missions"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "The god"
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	var open: int = sim.state.missions.open.size() # how many
+	return ["%d open" % open if open else "", not Missions.alerts(sim).is_empty()]
 
 
 ## Fills `box` with the page about `sim`. `send` gives an order.

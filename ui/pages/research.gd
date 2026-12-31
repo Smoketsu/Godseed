@@ -3,6 +3,17 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Study"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "Village"
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	var mine: Dictionary = sim.state.research # shorthand
+	if mine.idea:
+		return ["%d%%" % int(100.0 * mine.done.get(mine.idea, 0.0) / Research.needs(sim, mine.idea)), false]
+	var choose := not Research.alerts(sim).is_empty() # whether a desk stands idle
+	return ["Choose one" if choose else "", choose]
 
 
 ## Fills `box` with the page about `sim`. The choice goes through `send`.

@@ -9,6 +9,9 @@ signal asked(what: String, value: String)
 ## A window opened or closed.
 signal toggled(open: bool)
 
+## Groups of pages in the Village window, in order. Each page in ui/pages names its own.
+const AREAS: Array[String] = ["People", "Village", "Beyond", "The god"]
+
 ## World in view. Unit: none. Range: one. Changed by: set once by Main.
 var world: WorldView
 ## Name of the open window. Unit: none. Range: "" for none, "work", "village", "chronicle", "tuning", "report", "menu" or "year". Changed by: open(), close().
@@ -92,36 +95,79 @@ func _scroll(parent: Node, wide: int, high: int) -> VBoxContainer:
 	return out
 
 
-## Fills `inside` with the Village window: a button for each page, then the open page.
+## Opens page `page` of the Village window, whatever is open now.
+func open_page(page: String) -> void:
+	_page = page
+	close()
+	open("village")
+
+
+## Fills `inside` with the Village window: every page in a list on the left, by group, with how it stands; the open page on the right.
 func _fill_village(inside: VBoxContainer) -> void:
-	var tabs := HFlowContainer.new() # the buttons
-	tabs.custom_minimum_size.x = 640
-	inside.add_child(tabs)
-	var body := _scroll(inside, 660, 420) # the open page
+	var sides := Look.row(inside) # list, then page
+	sides.add_theme_constant_override("separation", 14)
+	var high := clampi(int(_root.size.y) - 158, 420, 760) # height of both, in pixels: leaves the bar with the speeds in view
+	var list := _scroll(sides, 236, high) # the pages
+	list.add_theme_constant_override("separation", 2)
+	var body := _scroll(sides, 660, high) # the open page
+	var notes := {} # page -> label that says how it stands
 	var show := func() -> void: # draws the open page again
 		Look.clear(body)
 		load("res://ui/pages/%s.gd" % _page).fill(body, world.sim, func(order: Dictionary) -> void:
 			commanded.emit(order)
 			_again.call_deferred()) # a choice shows at once, and not only when the mouse leaves the page
-		for tab in tabs.get_children():
-			tab.set_pressed_no_signal(tab.get_meta("page") == _page)
+		_show_notes(notes)
 	_again = func() -> void: # the same, if the window is still open
 		if is_instance_valid(body):
 			show.call()
-	for name in Data.SYSTEMS:
-		if ResourceLoader.exists("res://ui/pages/%s.gd" % name):
-			Look.choice(tabs, load("res://ui/pages/%s.gd" % name).TITLE, name == _page, func() -> void:
-				_page = name
-				show.call()).set_meta("page", name)
+	for area in AREAS:
+		Look.label(list, area, Art.GOLD, 13)
+		for name in Data.SYSTEMS:
+			if ResourceLoader.exists("res://ui/pages/%s.gd" % name) and load("res://ui/pages/%s.gd" % name).AREA == area:
+				notes[name] = _page_button(list, name, func() -> void:
+					_page = name
+					body.get_parent().scroll_vertical = 0
+					show.call())
 	show.call()
-	var timer := Timer.new() # keeps it up to date, except while something on it is in use
+	var timer := Timer.new() # keeps it up to date, except while something on the page is in use
 	timer.wait_time = 1.0
 	timer.autostart = true
 	timer.timeout.connect(func() -> void:
 		var focus := get_viewport().gui_get_focus_owner() # what the player is using
 		if not body.get_global_rect().has_point(get_viewport().get_mouse_position()) and (focus == null or not body.is_ancestor_of(focus)):
-			show.call())
+			show.call()
+		else:
+			_show_notes(notes))
 	inside.add_child(timer)
+
+
+## Adds the button of page `page` to `list`. It calls `action`. Returns the label at its right end, for how the page stands.
+func _page_button(list: Node, page: String, action: Callable) -> Label:
+	var button := Look.choice(list, load("res://ui/pages/%s.gd" % page).TITLE, page == _page, action) # the button
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_size_override("font_size", 13)
+	button.custom_minimum_size.y = 24
+	for state in ["normal", "hover", "pressed", "hover_pressed"]: # lower than other buttons, so that every page fits a small screen
+		var low: StyleBox = _root.theme.get_stylebox(state, "Button").duplicate() # the usual look with less space
+		low.content_margin_top = 1
+		low.content_margin_bottom = 1
+		button.add_theme_stylebox_override(state, low)
+	var note := Look.label(button, "", Art.SLATE, 12) # how it stands
+	note.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	note.offset_right = -8
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return note
+
+
+## Lights the open page's button and says beside each page how it stands. `notes` has the label of each page.
+func _show_notes(notes: Dictionary) -> void:
+	for page in notes:
+		var status: Array = load("res://ui/pages/%s.gd" % page).status(world.sim) # words, and whether it needs the player
+		var button: Button = notes[page].get_parent() # the page's button
+		button.set_pressed_no_signal(page == _page)
+		notes[page].text = ("! " if status[1] else "") + status[0]
+		notes[page].add_theme_color_override("font_color", Color.WHITE if page == _page else (Art.EMBER if status[1] else Art.SLATE))
 
 
 ## Fills `inside` with the work grid: one row for each person, one column for each job.

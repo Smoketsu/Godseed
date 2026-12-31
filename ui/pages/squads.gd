@@ -3,6 +3,16 @@ extends RefCounted
 
 ## Name on the page's button.
 const TITLE := "Squads"
+## Group it is listed in. One of Windows.AREAS.
+const AREA := "Beyond"
+
+
+## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
+static func status(sim: Sim) -> Array:
+	if not Squads.enemies(sim).is_empty():
+		return ["Enemies here", true]
+	var up := sim.living().filter(func(p: Person) -> bool: return p.drafted).size() # how many are called up
+	return ["%d called up" % up if up else "", false]
 
 
 ## Fills `box` with the page about `sim`. `send` gives an order.
