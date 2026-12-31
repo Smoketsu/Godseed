@@ -5,13 +5,57 @@ extends RefCounted
 const Rooms_ := preload("res://tests/systems/rooms.gd")
 
 
-## The scripted player gives the cabin of `bot` in `sim` a floor in the second year and rugs when there are hides to spare.
+## Wood the scripted player keeps back before it spends any on comfort. Unit: wood.
+const SPARE := 90
+## Food each person must have before it spends work on comfort. Unit: days.
+const FED := 4.0
+## What the scripted player puts in a hut to make it a type of room, room type -> building kinds.
+const HUTS := {"dining": ["table", "campfire"], "kitchen": ["stove"], "workshop": ["workbench"], "study": ["desk"], "storeroom": ["shelf"]}
+
+
+## From the second year the scripted player `bot` makes life better in `sim`, one job at a time and only in summer, between planting and harvest: floors and rugs where people sleep and eat, then a hut for each type of room.
 func play(sim: Sim, bot: Bot) -> void:
-	if not bot.shelter or sim.day < Sim.DAYS_PER_YEAR or sim.day % Sim.DAYS_PER_SEASON:
+	if not bot.shelter or sim.day < Sim.DAYS_PER_YEAR or sim.season() != 1 or sim.stock("wood") < SPARE or Government.food_days(sim) < FED:
 		return
-	sim.command({"do": "build", "kind": "floor", "cells": Bot.area(bot.cabin + Vector3i(1, 1, 0), bot.size.x - 2, bot.size.y - 2)})
-	if sim.stock("hide") > 8:
-		sim.command({"do": "build", "kind": "rug", "cells": [bot.cabin + Vector3i(2, 2, 0), bot.cabin + Vector3i(5, 4, 0)]})
+	var kinds := {} # first tile of a room -> kinds of building in it
+	for b in sim.buildings.values():
+		if not b.built and b.kind in ["wall", "door", "rug", "table", "campfire", "stove", "workbench", "desk", "shelf", "floor"]:
+			return # one job at a time
+		var room := sim.map.room_of(WorldMap.index(b.cell)) # where it is
+		if room >= 0:
+			kinds[room] = kinds.get(room, []) + [b.kind]
+	var types: Array = sim.state.rooms.types.values() # types of room there are
+	for room in kinds:
+		if "bed" not in kinds[room] and Rooms.kind(sim, room) != "dining":
+			continue
+		var bare := Array(sim.map.all_rooms()[room]).filter(func(i: int) -> bool: return sim.map.floor_at[i] == 0).map(WorldMap.cell_of) # tiles without a floor
+		if not bare.is_empty():
+			sim.command({"do": "build", "kind": "floor", "cells": bare})
+			return
+		if kinds[room].count("rug") < 2 and sim.stock("hide") >= 6:
+			var free := Array(sim.map.all_rooms()[room]).map(WorldMap.cell_of).filter(func(c: Vector3i) -> bool: return sim.why_not_build("rug", c) == "") # tiles for a rug
+			sim.command({"do": "build", "kind": "rug", "cells": free.slice(0, 1)})
+			return
+		for spare in ["table", "desk"]: # one that has a hut of its own now, so the room can be for sleeping only
+			if spare in kinds[room] and "bed" in kinds[room] and ("dining" if spare == "table" else "study") in types:
+				sim.command({"do": "remove", "cells": sim.buildings.values().filter(func(b: Building) -> bool: return b.kind == spare and sim.map.room_of(WorldMap.index(b.cell)) == room).map(func(b: Building) -> Vector3i: return b.cell)})
+	for type in HUTS:
+		if type not in types:
+			_hut(sim, HUTS[type])
+			return
+
+
+## Orders a hut of 4 by 3 tiles inside for `sim` with `kinds` of furniture along the back wall.
+func _hut(sim: Sim, kinds: Array) -> void:
+	var at := Bot.clear_space(sim, 8, 7, func(c: Vector3i) -> bool: return Bot.open_tile(c, sim) and sim.map.terrain[WorldMap.index(c)] != WorldMap.Terrain.SOIL) # a space off the good soil, with a way around so that it blocks no door
+	if at == Vector3i.MAX:
+		return
+	at += Vector3i(1, 1, 0)
+	var door := at + Vector3i(2, 4, 0) # gap in the south wall
+	sim.command({"do": "build", "kind": "wall", "cells": Bot.outline(at, 6, 5).filter(func(c: Vector3i) -> bool: return c != door)})
+	sim.command({"do": "build", "kind": "door", "cells": [door]})
+	for k in kinds.size():
+		sim.command({"do": "build", "kind": kinds[k], "cells": [at + Vector3i(1 + k * 3, 1, 0)]})
 
 
 ## One person with a bed in a closed room that also holds `kinds` of furniture, in a mild world.
@@ -104,3 +148,14 @@ func test_a_save_from_before_comfort_opens_gently(t: SceneTree) -> void:
 	for k in 300:
 		old.step()
 	t.check(old.state.comfort.step == 0 and Comfort.average(old) > -1.0, "an old save took %.1f" % Comfort.average(old))
+
+
+func test_the_scripted_player_builds_each_type_of_room(t: SceneTree) -> void:
+	for type in HUTS:
+		var sim: Sim = t.flat() # a fresh world
+		_hut(sim, HUTS[type])
+		for b in sim.buildings.values():
+			sim.finish_building(b, t.first(sim))
+		sim.map.refresh()
+		var found := sim.map.all_rooms().keys().map(func(room: int) -> String: return Rooms.kind(sim, room)) # types of the rooms there
+		t.check(type in found, "a hut for a %s became %s" % [type, found])
