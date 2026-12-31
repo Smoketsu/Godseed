@@ -75,3 +75,82 @@ func test_the_troubles_of_the_year(t: SceneTree) -> void:
 	mine.trouble = "long_winter"
 	Happenings.new_day(sim)
 	t.check(sim.storm_start > 39.0 and sim.storm_end < 40.0, "there is no second storm")
+
+
+func test_each_land_has_its_own_hard_year(t: SceneTree) -> void:
+	var troubles: Dictionary = Data.more.happenings.own.troubles # every trouble
+	for biome in Data.biomes:
+		t.check(troubles.values().filter(func(info: Dictionary) -> bool: return info.get("land", "") == biome).size() == 1, "%s has no year of its own" % biome)
+	var sim := village(t) # the game
+	for biome in Data.biomes:
+		var seen := {} # troubles that came
+		sim.map.biome = biome
+		for year in range(1, 60):
+			sim.day = year * Sim.DAYS_PER_YEAR
+			Happenings.new_season(sim)
+			seen[sim.state.happenings.trouble] = true
+		t.check(seen.keys().all(func(key: String) -> bool: return troubles[key].get("land", biome) == biome) and seen.keys().any(func(key: String) -> bool: return troubles[key].has("land")), "%s had %s" % [biome, seen.keys()])
+
+
+func test_fire_passes_through_the_trees(t: SceneTree) -> void:
+	var sim: Sim = t.flat(2) # the game
+	for c in Bot.area(t.at(14, -5), 8, 10):
+		sim.map.set_feature(WorldMap.index(c), WorldMap.Feature.TREE)
+	for c in Bot.outline(t.at(23, -5), 4, 10):
+		sim.finish_building(sim._add_building("wall", c), t.first(sim))
+	sim.finish_building(sim._add_building("wall", t.at(3, 3)), t.first(sim))
+	sim.state.happenings.trouble = "forest_fire"
+	for day in range(25, 30):
+		sim.day = day
+		Happenings.new_day(sim)
+	var left := Woods._trees(sim).size() # trees still standing
+	t.check(left < 76 and left > 0, "%d of 80 trees are left" % left)
+	for day in 30:
+		sim.day = 29
+		Happenings.new_day(sim)
+	t.check(sim.tally.get("burnt_down", 0) > 0 and Happenings._walls(sim).any(func(b: Building) -> bool: return b.cell == t.at(3, 3)), "fire took the wrong walls")
+
+
+func test_high_water_reaches_a_tile_farther_each_day(t: SceneTree) -> void:
+	var sim := village(t) # the game
+	for y in 4:
+		sim.map.set_terrain(WorldMap.index(t.at(-13, 6 + y)), WorldMap.Terrain.WATER)
+	sim.drop("berries", 40, t.at(-14, 7))
+	sim.state.happenings.trouble = "flood"
+	var left: Array = [] # crops left after each day
+	for day in range(30, 35):
+		sim.day = day
+		Happenings.new_day(sim)
+		left.append(Happenings._crops(sim).size())
+	t.check(left == [20, 16, 12, 12, 12], "crops left: %s" % [left])
+	t.check(sim.stock("berries") < 40 and sim.stock("turnip") == 100, "it took the wrong food")
+
+
+func test_dust_buries_open_fields(t: SceneTree) -> void:
+	var sim := village(t) # the game
+	sim.state.happenings.trouble = "dust"
+	sim.finish_building(sim._add_building("wall", t.at(-13, 6)), t.first(sim))
+	for day in 40:
+		sim.day = 25
+		Happenings.new_day(sim)
+	var left := Happenings._crops(sim) # what is still there
+	t.check(left.size() == 6 and Happenings._lee(sim, left[0]), "%d crops are left" % left.size())
+	t.check(Happenings.pace(sim, t.first(sim)) < 1.0, "dust slows nobody")
+
+
+func test_wolves_and_bad_air_keep_coming(t: SceneTree) -> void:
+	var sim := village(t) # the game
+	sim.state.happenings.trouble = "wolf_winter"
+	sim.day = 35
+	sim.state.squads.wolves = -1.0
+	Happenings.new_day(sim)
+	t.check(sim.state.squads.wolves > 36.0, "no second pack")
+	sim.state.squads.merge({"wolves": -1.0, "mercy": 40.0}, true)
+	Happenings.new_day(sim)
+	t.check(sim.state.squads.wolves < 0.0, "wolves come although somebody has just died")
+	sim.state.happenings.trouble = "bad_air"
+	for day in range(25, 30):
+		sim.day = day
+		Happenings.new_day(sim)
+	var ill := sim.living().filter(func(p: Person) -> bool: return p.illness.get("kind", "") == "husk").size() # who fell ill
+	t.check(ill > 0, "nobody fell ill")

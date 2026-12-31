@@ -118,10 +118,11 @@ func morning(sim: Sim) -> void:
 		var field := clear_space(sim, 4, 5, soil.bind(sim)) # one more field
 		if field != Vector3i.MAX:
 			sim.command({"do": "zone", "zone": WorldMap.Zone.FIELD, "cells": area(field, 4, 5)})
-	var standing := sim.map.mark_cells(WorldMap.Mark.CHOP).size() * Doer.TREE_WOOD # wood already asked for
+	var gets := func(c: Vector3i) -> bool: return sim.map.spot_beside(sim.doorstep(), c) != Vector3i.MAX # whether anyone can get to the tree on tile `c`
+	var standing := sim.map.mark_cells(WorldMap.Mark.CHOP).keys().filter(func(i: int) -> bool: return gets.call(WorldMap.cell_of(i))).size() * Doer.TREE_WOOD # wood already asked for
 	var want := (150 if sim.season() < 2 else 260) + 80 * annexes # wood to have in store
 	if sim.stock("wood") + standing < want:
-		sim.command({"do": "mark", "mark": WorldMap.Mark.CHOP, "cells": nearest(sim, WorldMap.Feature.TREE, ceili((want - sim.stock("wood") - standing) / 12.0))})
+		sim.command({"do": "mark", "mark": WorldMap.Mark.CHOP, "cells": nearest(sim, WorldMap.Feature.TREE, 200).filter(gets).slice(0, ceili((want - sim.stock("wood") - standing) / 12.0))})
 
 
 ## Gives each system's orders for the day in `sim`, from play() in its test file.

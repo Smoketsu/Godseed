@@ -7,6 +7,8 @@ extends RefCounted
 const FULL := 1.0
 ## Tiles kept clear around anything built or painted. Unit: tiles.
 const CLEAR := 2
+## Trees that seed each day at least, however few stand, so that a thin wood grows back as fast as a thick one. Unit: trees.
+const SEEDING := 1500
 
 
 ## How many trees the map began with, so that forests don't outgrow it.
@@ -19,16 +21,16 @@ static func _trees(sim: Sim) -> Array:
 	return range(WorldMap.AREA, WorldMap.AREA * 2).filter(func(i: int) -> bool: return sim.map.feature[i] == WorldMap.Feature.TREE)
 
 
-## Each tree may seed one beside it, except in winter and close to anything people have made.
+## Trees seed others beside them, except in winter and close to anything people have made. In a thin wood each seeds more often.
 static func new_day(sim: Sim) -> void:
 	var trees := _trees(sim) # where they are now
 	var stream := sim.rng("woods") # random numbers for forests
-	if sim.season() == 3 or trees.size() >= sim.state.woods.trees * FULL:
+	if sim.season() == 3 or trees.is_empty() or trees.size() >= sim.state.woods.trees * FULL:
 		return
-	for i in trees:
+	for k in maxi(trees.size(), SEEDING):
 		if stream.randf() >= sim.tune.tree_reseed:
 			continue
-		var c := WorldMap.cell_of(i) + Vector3i(stream.randi_range(-2, 2), stream.randi_range(-2, 2), 0) # where the seed lands
+		var c := WorldMap.cell_of(trees[k % trees.size()]) + Vector3i(stream.randi_range(-2, 2), stream.randi_range(-2, 2), 0) # where the seed lands
 		if _open(sim, c):
 			sim.map.set_feature(WorldMap.index(c), WorldMap.Feature.TREE)
 
