@@ -443,6 +443,113 @@
      }
     ]
    },
+   "heirloom_offer": {
+    "name": "An offer for {thing}",
+    "about": "heirloom",
+    "after": 1,
+    "text": "Someone from {folk} has seen {thing} on {who}, and can't stop talking about it. They will pay well.",
+    "silent": 1,
+    "options": [
+     {
+      "name": "Sell it",
+      "does": "30 cloth and 30 scrap, and {folk} think better of you by 6. {who} and their friends are hurt. It can be bought or fetched back",
+      "said": "{who} took {thing} off, folded their hands, and said nothing.",
+      "effects": {
+       "heirloom_sold": true,
+       "drop": {
+        "cloth": 30,
+        "scrap": 30
+       },
+       "folk": 6
+      }
+     },
+     {
+      "name": "Say it isn't for sale",
+      "does": "{who} is proud. {folk} think worse of you by 5",
+      "said": "{folk} were told that {thing} belongs to {who}.",
+      "effects": {
+       "folk": -5,
+       "mood": [
+        [
+         "who",
+         "They wouldn't sell {thing}",
+         6,
+         5
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "heirloom_claim": {
+    "name": "Who should have {thing}",
+    "about": "heirloom_claim",
+    "after": 1,
+    "text": "{whom} says {thing} is wasted on {who}, and has said so to everyone but {who}. Now {who} knows.",
+    "silent": 1,
+    "options": [
+     {
+      "name": "Give it to {whom}",
+      "does": "{whom} has it from now on. {who} minds for two seasons",
+      "said": "{who} put {thing} down in front of {whom}, and walked out.",
+      "effects": {
+       "heirloom_given": true,
+       "mood": [
+        [
+         "who",
+         "They gave {thing} away",
+         -10,
+         10
+        ],
+        [
+         "whom",
+         "{thing} is mine now",
+         8,
+         5
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Leave it with {who}",
+      "does": "{whom} minds for a season",
+      "said": "{thing} stayed with {who}.",
+      "effects": {
+       "mood": [
+        [
+         "whom",
+         "{thing} is wasted on {who}",
+         -6,
+         5
+        ]
+       ]
+      }
+     },
+     {
+      "name": "Hang it in the store",
+      "does": "Nobody carries it until you say so on {who}'s card. Both are a little sour, and approval rises by 3",
+      "said": "{thing} was hung up where everyone could see it and nobody could use it.",
+      "effects": {
+       "heirloom_kept": true,
+       "approval": 3,
+       "mood": [
+        [
+         "who",
+         "Nobody gets {thing}",
+         -3,
+         4
+        ],
+        [
+         "whom",
+         "Nobody gets {thing}",
+         -3,
+         4
+        ]
+       ]
+      }
+     }
+    ]
+   },
    "envoy": {
     "name": "Visitors for {god}",
     "about": "god_folk",
@@ -1060,6 +1167,52 @@
       "said": "The village asked for nothing, and {folk} remembered that too.",
       "effects": {
        "folk": 10
+      }
+     }
+    ]
+   },
+   "heirloom_home": {
+    "name": "{thing}, again",
+    "about": "heirloom_lost",
+    "after": 5,
+    "text": "{folk} have had {thing} since it left this village, and it has brought them nothing but arguments. They would part with it.",
+    "silent": 2,
+    "options": [
+     {
+      "name": "Buy it back",
+      "does": "{thing} comes home",
+      "said": "{thing} came home in a sack, with a list of what was wrong with it.",
+      "cost": {
+       "scrap": 20,
+       "cloth": 10
+      },
+      "effects": {
+       "heirloom_home": true
+      }
+     },
+     {
+      "name": "Tell them whose it was",
+      "does": "One time in two they give it back for nothing. If not, {folk} think worse of you by 6",
+      "said": "{who} told {folk} the whole story of {thing}, from the beginning.",
+      "effects": {},
+      "chance": [
+       0.5,
+       {
+        "heirloom_home": true
+       },
+       "They listened to the end, and handed it over.",
+       {
+        "folk": -6
+       },
+       "They said everybody has a story."
+      ]
+     },
+     {
+      "name": "Let them keep it",
+      "does": "{folk} think better of you by 5",
+      "said": "{folk} kept {thing}, and hung it up properly.",
+      "effects": {
+       "folk": 5
       }
      }
     ]
