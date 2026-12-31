@@ -231,6 +231,19 @@ func test_low_wood_sends_farmers_to_the_trees() -> void:
 	check(sim._brain._work(sim, p).get("job") != "chop", "they chop with plenty of wood in store")
 
 
+func test_hungry_people_see_to_the_fields() -> void:
+	var sim := flat(1) # someone who would rather chop
+	var p := first(sim) # them
+	p.priorities = {"farm": 3, "chop": 1}
+	sim.drop("wood", 200, at(9, 9))
+	sim.map.set_zone(WorldMap.index(at(4, 4)), WorldMap.Zone.FIELD)
+	sim.map.set_feature(WorldMap.index(at(12, 12)), WorldMap.Feature.TREE)
+	sim.map.set_mark(WorldMap.index(at(12, 12)), WorldMap.Mark.CHOP)
+	check(sim._brain._work(sim, p).get("job") == "farm", "they chop while the fields lie bare and there is nothing to eat")
+	sim.drop("meal", 40, at(10, 9))
+	check(sim._brain._work(sim, p).get("job") == "chop", "they farm with plenty to eat")
+
+
 func test_fields_are_sown_before_berries_are_picked() -> void:
 	var sim := flat(1) # one farmer
 	var field := WorldMap.index(at(9, 9)) # a bare field tile

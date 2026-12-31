@@ -245,7 +245,14 @@ static func tick(sim: Sim) -> void:
 			sim._doer.stop(sim, c)
 	if sim.tick % 5:
 		return
+	var down := sim.living().filter(func(q: Person) -> bool: return q.fallen and not sim.held.has("t%d" % q.id) and Body.need(sim, q) in ["carry", "treat"]) # the fallen whom nobody is seeing to
 	for p in sim.living():
+		if down and p.drafted and not p.fallen and p.task.get("job", "") in ["fight", "drafted"] and threat(sim, p.cell, NOTICE) == null: # the closest with no enemy near sees to them, or the cold would take them while the fight goes on
+			if Body.patient(sim, p) in down:
+				var plan := Body._help(sim, p, sim._brain) # what they do for them
+				sim._doer.stop(sim, p)
+				sim._brain.begin(sim, p, plan)
+				continue
 		if p.fallen or p.task.get("job", "") in BUSY:
 			if not (p.drafted and p.task.get("job", "") == "drafted" and p.task.steps[0][0] == "hold"):
 				continue

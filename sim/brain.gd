@@ -89,12 +89,19 @@ func begin(sim: Sim, p: Person, plan: Dictionary) -> void:
 
 
 ## The first job `p` can do in `sim`, by priority level and then in the order of data/jobs.json.
-## When there is hardly wood for the fires, or for one if they are all out, everyone who chops at all does that first, or farming would keep them busy until they froze.
+## What keeps everyone alive comes first for all who do that job at all, or their other jobs would keep them busy until they froze or starved:
+## felling when there is hardly wood for the fires, or for one if they are all out, and fieldwork when food is short. Those who would rather cook go on cooking.
 func _work(sim: Sim, p: Person) -> Dictionary:
-	if p.priorities.get("chop", 0) > 0 and sim.stock("wood") < maxf(sim.fuel_a_day(), sim.tune.fuel_per_day) * Sim.LOW_WOOD and false not in Systems.ask("can_work", [sim, p, "chop"]):
-		var fell := _job_chop(sim, p) # a marked tree
-		if not fell.is_empty():
-			return fell
+	var pressing: Array[String] = [] # jobs that can't wait
+	if sim.stock("wood") < maxf(sim.fuel_a_day(), sim.tune.fuel_per_day) * Sim.LOW_WOOD:
+		pressing.append("chop")
+	if sim.season() != 3 and Government.food_days(sim) < Sim.LOW_FOOD and p.priorities.get("cook", 0) != 1:
+		pressing.append("farm")
+	for job in pressing:
+		if p.priorities.get(job, 0) > 0 and false not in Systems.ask("can_work", [sim, p, job]):
+			var plan: Dictionary = _job_chop(sim, p) if job == "chop" else _job_farm(sim, p) # a marked tree, or the fields
+			if not plan.is_empty():
+				return plan
 	for level in LEVELS:
 		for job in Data.jobs:
 			if p.priorities.get(job, 0) == level and false not in Systems.ask("can_work", [sim, p, job]):
@@ -390,7 +397,7 @@ func _job_farm(sim: Sim, p: Person) -> Dictionary:
 	var ripe := _nearest_cell(sim, p, fields, false, func(i: int) -> bool: return map.feature[i] == WorldMap.Feature.CROP and map.growth[i] >= 1.0) # ready to pull up
 	if ripe >= 0:
 		return _tile_task("farm", "Harvesting", "harvest", ripe)
-	if sim.season() != 3 and sim.outdoor >= 3.0: # before berries, as there are always more of those and the fields would stay bare
+	if sim.outdoor >= 3.0 and (sim.season() < 2 or (sim.season() == 2 and sim.day % Sim.DAYS_PER_SEASON < 2)): # what is sown later in autumn freezes before it is ripe. Before berries, as there are always more of those and the fields would stay bare
 		var empty := _nearest_cell(sim, p, fields, false, func(i: int) -> bool: return map.feature[i] == WorldMap.Feature.NONE and map.building_at[i] == 0) # ready to sow
 		if empty >= 0:
 			return _tile_task("farm", "Sowing", "sow", empty)

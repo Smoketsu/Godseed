@@ -50,6 +50,20 @@ func test_a_spear_beats_a_wolf_and_bare_hands_lose(t: SceneTree) -> void:
 	t.check(bare[1] >= 5, "with bare hands only %s of 8 went down" % bare[1])
 
 
+func test_the_called_up_carry_in_the_fallen(t: SceneTree) -> void:
+	var sim: Sim = t.flat(3) # one down, one beside them, one farther off
+	sim.finish_building(sim._add_building("bed", t.at(8, 3)), t.first(sim))
+	for p in sim.living():
+		sim.command({"do": "squad", "person": p.id, "squad": 2})
+	sim.command({"do": "march", "squad": 2, "cells": [t.at(12, 6)]})
+	sim.add_creature("wolf", t.at(30, 30)).think_at = 99999 # the fight goes on elsewhere
+	var p: Person = t.first(sim) # who falls
+	p.condition = 0.2
+	p.warmth = 0.5
+	sim.tune.comfort_temp = 30.0 # so that it's cold for them
+	t.check(t.until(sim, 200, func() -> bool: return Body.in_bed(p)), "they were left lying while the others held their post")
+
+
 func test_a_squad_goes_attacks_holds_and_stands_down(t: SceneTree) -> void:
 	var sim: Sim = t.flat(3) # three people with spears
 	sim.step()

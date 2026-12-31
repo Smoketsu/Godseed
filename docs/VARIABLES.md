@@ -371,6 +371,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TALK` | Fewest of the newest spoken lines kept for the Chronicle. | lines | lines | Fixed |
 | `WINTER_FOOD` | Food for each mouth that a village should have by winter: the season itself, and two days of spring before anything ripens. | days | days | Fixed |
 | `LOW_WOOD` | Wood for fewer days than this is an emergency: a warning shows, and people chop marked trees before other work. | days | days | Fixed |
+| `LOW_FOOD` | With food for fewer days than this, people see to the fields before other work. | days | days | Fixed |
 | `MAX_PINS` | Most living people the player can pin. | people | people | Fixed |
 | `FELLOW_OPINION` | How much founders like each other after walking here together. | opinion points | opinion points | Fixed |
 | `KIN_OPINION` | How much family like each other at the start. | opinion points | opinion points | Fixed |
@@ -524,6 +525,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `GET_UP` | Health at which they get up again. | share | share | Fixed |
 | `BED_WOUNDS` | Total size of wounds above which someone goes to bed. | share of one part | share of one part | Fixed |
 | `BED_HEALTH` | Health below which someone with wounds goes to bed. | share | share | Fixed |
+| `FREEZING` | Warmth below which someone who has fallen is carried indoors before anyone treats them. | share of full warmth | share of full warmth | Fixed |
+| `SHIVERS` | Warmth from which someone can be counted on to help others, not only themselves. | share of full warmth | share of full warmth | Fixed |
 | `DOWN` | How fast someone who has fallen and lies still bleeds, so there is time to carry them in once the fight is over. | share of a standing person's bleeding | share of a standing person's bleeding | Fixed |
 | `CLOTS` | How much of the bleeding stops by itself in a day. | share of a fully open wound | share of a fully open wound | Fixed |
 | `BAD_HARM` | Health lost in a day to a wound as large as its part that has gone bad. | share | share | Fixed |
