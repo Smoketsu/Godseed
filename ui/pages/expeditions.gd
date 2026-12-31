@@ -12,6 +12,11 @@ static var _place: String = "town"
 static var _people: Array = []
 
 
+## Plans a party to `place` from now on; the World map asks for this.
+static func choose(place: String) -> void:
+	_place = place
+
+
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
 static func status(sim: Sim) -> Array:
 	var asks := not Expeditions.alerts(sim).is_empty() # whether the party waits for an answer
@@ -51,12 +56,12 @@ static func _plan(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	for key in Expeditions.places():
 		var place: Dictionary = Expeditions.places()[key] # one place
 		var line := Look.row(box) # button beside words
-		var choose := func() -> void: # picks this place
-			_place = key
+		var here := func() -> void: # picks this place
+			choose(key)
 			again.call()
-		var button := Look.choice(line, place.name.left(1).to_upper() + place.name.substr(1), key == _place, choose) # its button
+		var button := Look.choice(line, place.name.left(1).to_upper() + place.name.substr(1), key == _place, here) # its button
 		button.custom_minimum_size.x = 190
-		Look.label(line, "%d days. %s" % [place.days, place.text], Art.BONE if key == _place else Art.SLATE, 13, 420)
+		Look.label(line, "%d days. %s" % [Country.days(sim, key), place.text], Art.BONE if key == _place else Art.SLATE, 13, 420)
 	Look.label(box, "Who goes?", Art.GOLD, 15)
 	var faces := HFlowContainer.new() # everyone who could
 	box.add_child(faces)
@@ -73,4 +78,4 @@ static func _plan(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	Look.button(line, "Set out", func() -> void:
 		send.call({"do": "expedition", "place": _place, "people": _people.duplicate()})
 		again.call()).disabled = refusal != ""
-	Look.label(line, refusal if refusal else "They take about %d meals' worth of food." % ceili(Expeditions.food_for(_place, _people.size()) / Factions.worth("meal")), Art.SLATE, 13)
+	Look.label(line, refusal if refusal else "They take about %d meals' worth of food." % ceili(Expeditions.food_for(sim, _place, _people.size()) / Factions.worth("meal")), Art.SLATE, 13)

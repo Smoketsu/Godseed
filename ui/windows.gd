@@ -148,7 +148,7 @@ func _page_button(list: Node, page: String, action: Callable) -> Label:
 	var button := Look.choice(list, load("res://ui/pages/%s.gd" % page).TITLE, page == _page, action) # the button
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.add_theme_font_size_override("font_size", 13)
-	button.custom_minimum_size.y = 24
+	button.custom_minimum_size.y = 23
 	for state in ["normal", "hover", "pressed", "hover_pressed"]: # lower than other buttons, so that every page fits a small screen
 		var low: StyleBox = _root.theme.get_stylebox(state, "Button").duplicate() # the usual look with less space
 		low.content_margin_top = 1

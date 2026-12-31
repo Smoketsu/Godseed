@@ -4,6 +4,17 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### A world map
+
+| Change | Why | Variables affected |
+|---|---|---|
+| The Village window has a World map page: the country around the village, the four settlements, the five places for expeditions, and the lands between them. It is made from the seed, so every game has its own, and it is saved with the game | Nate: "I'd also like to see a world map with other settlements and targets for expeditions" | `sim/systems/country.gd`, `data/more/country.json`, `ui/pages/country.gd` (new); `lands`, `spots` (new, saved); `SIZE` 25 by 13 cells, `PATCHES` 22, `WATER` 0.38 |
+| Clicking a place says what is there, how long the way is and which lands it leads through. A button opens the Trade or Expeditions page with that place chosen, and food can be sent as a gift at once | A map to act on, and not only to look at | `choose()` (new, on both pages) |
+| A trip takes two to five days, by how far the place is in this game and how slow the lands on the way are. Before, each place took the same time in every game. Food for the trip follows. People already away come home on the day they were going to | So that where things lie matters | `Country.days()` (new), `REACH` 2.5 and `PACE` 3.2 cells a day, `ROUND` 1.6, `DAYS` 2 to 5, `slow` for each land; `days` in the data now says how far away a place is put; `food_for()` takes `sim` |
+| Parties, caravans and raiders show on the map while they are on the road. Raiders show once someone has seen them, and only if they come from one of the four settlements | The same | `Country.travellers()` (new) |
+| Rows in the list of pages are 23 pixels high, not 24 | So that one more page fits a small screen | row height in `_page_button()` |
+| Worlds from older saves get a map when they are opened | So that no game has to be started again | `Country.start()` |
+
 ### Different lands
 
 | Change | Why | Variables affected |
