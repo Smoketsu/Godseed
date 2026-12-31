@@ -12,6 +12,7 @@ extends RefCounted
 ##     rule, approval, trust, faith, god_opinion    points added; trust is a share, and god_opinion is that of `who`
 ##     folk, other, worst, folk_KEY                 relation points with those factions; worst is whoever hates the village most
 ##     hurt [[role, kind of wound, size, cause], ...], sick_guest (an illness), habit (1 to praise, -1 to scold)
+##     heirloom_sold, heirloom_given (to `whom`), heirloom_kept (in the store), heirloom_home (comes back from the faction that has it)
 ##     end_feud (what ended it), step_down, wed, join (the guest stays), return (the one who left is back), raid
 ##     and those of Happenings.do_effect()
 ##   chance   [share, effects, said, other effects, other said]: the first pair that often, else the second
@@ -19,7 +20,7 @@ extends RefCounted
 ## sim.state.matters holds
 ##   due    day the next one comes, -1 for none this season
 ##   open   the one waiting for an answer, or empty: key, until (day it lapses), who, whom (person IDs, or 0), folk, other (factions, or ""),
-##          habit (a situation, see GodMind), guest (someone from outside as plain data, or empty), past (ID of the event or person it goes back to, or 0)
+##          habit (a situation, see GodMind), heirloom (its ID, or 0), guest (someone from outside as plain data, or empty), past (ID of the event or person it goes back to, or 0)
 ##          and words (what fills the text)
 ##   last   keys of the last REST, which don't come again yet
 ##   used   IDs of the past events and prisoners already picked up, each of which comes back once
@@ -111,11 +112,13 @@ static func _any(sim: Sim, from: Array) -> Variant:
 ##   anyone, leader, god                  a grown person; the leader; a grown person, once the god has hatched
 ##   feud, couple                         the two who began a feud; two partners who have had no wedding
 ##   habit                                a bad habit of the god, and whoever likes it least
+##   heirloom, heirloom_claim             whoever carries an heirloom, and a faction; the same, and someone else who might
+##   heirloom_lost                        a grown person, and the faction that has an heirloom of the village's
 ##   stranger, runaway                    someone from outside; the same, from one of the factions
 ##   folk, folks, god_folk                a faction that still talks to the village; two of them; one, once the god has hatched
 ##   freed, worked, banished, banished_child, gift, refused, grave    someone or something from the past, at least AGO days old
 static func cast(sim: Sim, about: String) -> Dictionary:
-	var out := {"who": 0, "whom": 0, "folk": "", "other": "", "habit": "", "guest": {}, "past": 0, "words": {}} # the matter
+	var out := {"who": 0, "whom": 0, "folk": "", "other": "", "habit": "", "heirloom": 0, "guest": {}, "past": 0, "words": {}} # the matter
 	var who: Person = null # the first person
 	var whom: Person = null # the second
 	var guest: Person = null # whoever comes from outside
@@ -144,6 +147,20 @@ static func cast(sim: Sim, about: String) -> Dictionary:
 		"couple":
 			who = _any(sim, sim.living().filter(func(p: Person) -> bool: return Families.partner(sim, p) != null and Families.partner(sim, p).here() and not p.more.get("matters", {}).get("wed", false)))
 			whom = Families.partner(sim, who) if who else null
+		"heirloom", "heirloom_claim", "heirloom_lost":
+			var lost := about == "heirloom_lost" # whether it is one that is far away
+			var id: Variant = _any(sim, Heirlooms.list(sim).keys().filter(func(one: int) -> bool: return Factions.list().has(Heirlooms.list(sim)[one].place) if lost else _carried(sim, one))) # which one
+			if id:
+				var one: Dictionary = Heirlooms.list(sim)[id] # its entry
+				out.heirloom = id
+				out.words.thing = one.name
+				who = _any(sim, Government.adults(sim)) if lost else sim.people[one.owner]
+				if lost:
+					out.folk = one.place
+				elif about == "heirloom_claim":
+					whom = _any(sim, Government.adults(sim).filter(func(p: Person) -> bool: return p != who and Heirlooms._free(sim, p, Data.items[one.kind].slot)))
+					if whom == null:
+						return {}
 		"folk", "folks", "stranger", "runaway":
 			who = _any(sim, Government.adults(sim))
 		"freed", "worked":
@@ -192,7 +209,7 @@ static func cast(sim: Sim, about: String) -> Dictionary:
 				out.words.how = event.what
 	if who == null:
 		return {}
-	if about in ["folk", "folks", "god_folk", "runaway"]:
+	if about in ["folk", "folks", "god_folk", "runaway", "heirloom"]:
 		if folks.size() < (2 if about == "folks" else 1):
 			return {}
 		folks = Founding.shuffled(sim.rng("matters"), folks)
@@ -225,12 +242,22 @@ static func _before(sim: Sim, kinds: Array, test: Callable) -> Dictionary:
 	return found if found else {}
 
 
-## True while everyone `matter` is about is still here.
+## True if whoever owns heirloom `id` is here and carries it.
+static func _carried(sim: Sim, id: int) -> bool:
+	var one: Dictionary = Heirlooms.list(sim)[id] # its entry
+	var p: Person = sim.people.get(one.owner) # whose it is
+	return p != null and p.here() and p.gear.get(Data.items[one.kind].slot, {}).get("heirloom", 0) == id
+
+
+## True while everyone `matter` is about is still here, and the heirloom it is about is where it was.
 static func _stands(sim: Sim, matter: Dictionary) -> bool:
+	var id: int = matter.get("heirloom", 0) # none in a save from before heirlooms
+	if id and not (Heirlooms.list(sim)[id].place == matter.folk if list()[matter.key].about == "heirloom_lost" else _carried(sim, id) and Heirlooms.list(sim)[id].owner == matter.who):
+		return false
 	return [matter.who, matter.whom].all(func(id: int) -> bool: return id == 0 or sim.people[id].here())
 
 
-## A matter lapses once someone it is about has died, left or gone on a trip.
+## A matter lapses once someone it is about has died, left or gone on a trip, or its heirloom is elsewhere.
 static func update(sim: Sim) -> void:
 	var matter: Dictionary = sim.state.matters.open # shorthand
 	if not matter.is_empty() and not _stands(sim, matter):
@@ -355,6 +382,24 @@ static func _do(sim: Sim, matter: Dictionary, effect: String, size: Variant, why
 		"wed":
 			who.more.matters = {"wed": true}
 			sim.people[matter.whom].more.matters = {"wed": true}
+		"heirloom_sold", "heirloom_given":
+			var one: Dictionary = Heirlooms.list(sim)[matter.heirloom] # its entry
+			var slot: String = Data.items[one.kind].slot # where they carry it
+			var gear: Dictionary = who.gear[slot] # the thing itself
+			who.gear.erase(slot)
+			if effect == "heirloom_sold":
+				Heirlooms.sold(sim, matter.heirloom, matter.folk)
+			else:
+				var whom: Person = sim.people[matter.whom] # who has it now
+				Craft.leave(sim, who, gear)
+				one.owner = whom.id
+				one.owners.append(whom.id)
+				Heirlooms.tell(sim, matter.heirloom, "The village took it from %s and gave it to %s" % [who.name, whom.name])
+				sim.note("heirloom_passed", whom, null, one.name)
+		"heirloom_kept":
+			Heirlooms.command(sim, {"do": "heirloom", "id": matter.heirloom, "kept": true})
+		"heirloom_home":
+			Factions.bring(sim, Heirlooms._key(Heirlooms.list(sim)[matter.heirloom], matter.heirloom), 1, Migrants.edge(sim))
 		"join":
 			var p := Person.new() # whoever stays
 			p.from_dict(matter.guest)

@@ -34,6 +34,11 @@ func village(t: SceneTree) -> Sim:
 	sim._die(people[6], "the cold")
 	for way in ["freed", "worked"]:
 		sim.state.matters.held.append({"id": sim.new_id(), "name": "Someone " + way, "age": 30, "look": people[0].look, "from": "sealed", "way": way, "day": 30})
+	for one in ["kept", "sold"]: # one that is carried, and one that has left the village
+		var p: Person = people[0 if one == "kept" else 1] # whose it is
+		p.gear.weapon = {"kind": "spear", "wear": 0.0, "heirloom": Heirlooms.name_it(sim, "spear", "raid", {"owner": p.name}, 0, p.id, "For the test")}
+	Heirlooms.sold(sim, people[1].gear.weapon.heirloom, "sealed")
+	people[1].gear.erase("weapon")
 	sim.day = 125
 	return sim
 
@@ -99,6 +104,25 @@ func test_answers_change_the_village(t: SceneTree) -> void:
 	sim.state.matters.due = -1
 	Matters.new_day(sim)
 	t.check(sim.state.matters.open.is_empty(), "it waits forever")
+
+
+func test_answers_move_heirlooms(t: SceneTree) -> void:
+	for case in [["heirloom_offer", 0], ["heirloom_claim", 0], ["heirloom_claim", 2], ["heirloom_home", 0]]: # [matter, answer]
+		var sim := village(t) # a fresh village
+		var where := "%s, answer %d: " % case # shown with each problem
+		t.check(Matters.open(sim, case[0]), where + "it can't come up")
+		var matter: Dictionary = sim.state.matters.open # what came up
+		var one: Dictionary = Heirlooms.list(sim)[matter.heirloom] # the heirloom
+		sim.command({"do": "decide", "option": case[1]})
+		var right: bool = {"heirloom_offer": one.place == matter.folk and sim.stock("cloth") == 330, "heirloom_claim": one.place == "" and (one.owner == matter.whom if case[1] == 0 else one.kept), "heirloom_home": one.place == ""}[case[0]] # whether it went where it should
+		t.check(right, where + "%s" % one)
+		Heirlooms.new_day(sim)
+		t.check(one.place != "gone", where + "it is lost")
+	var other := village(t) # one where it is lost before the answer
+	Matters.open(other, "heirloom_offer")
+	other.people[other.state.matters.open.who].gear.erase("weapon")
+	Matters.update(other)
+	t.check(other.state.matters.open.is_empty(), "an heirloom nobody has can be sold")
 
 
 func test_a_prisoner_let_go_is_remembered(t: SceneTree) -> void:
