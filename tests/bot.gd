@@ -50,9 +50,9 @@ static func open_tile(c: Vector3i, sim: Sim) -> bool:
 	return sim.why_not_build("wall", c) == "" and sim.map.zone[WorldMap.index(c)] == 0 and sim.map.feature[WorldMap.index(c)] != WorldMap.Feature.TREE and WorldMap.distance(c, sim.egg.cell) > 3.0
 
 
-## True if tile `c` in `sim` is free and good for a field.
+## True if tile `c` in `sim` is free and good for a field, and has rested.
 static func soil(c: Vector3i, sim: Sim) -> bool:
-	return open_tile(c, sim) and sim.map.terrain[WorldMap.index(c)] == WorldMap.Terrain.SOIL
+	return open_tile(c, sim) and sim.map.terrain[WorldMap.index(c)] == WorldMap.Terrain.SOIL and sim.map.tired.get(WorldMap.index(c), 0.0) < 0.2
 
 
 ## One more cabin with eight beds and a fire in `sim`, for a village that grew.
@@ -106,6 +106,9 @@ func morning(sim: Sim) -> void:
 		sim.command({"do": "meals", "count": mouths * 4})
 	if sim.stock("meal") + sim.stock("turnip") + sim.stock("berries") < mouths * 10:
 		sim.command({"do": "mark", "mark": WorldMap.Mark.PICK, "cells": nearest(sim, WorldMap.Feature.BUSH, 8)})
+	var fields := sim.map.zone_cells(WorldMap.Zone.FIELD) # field tiles
+	if sim.season() == 0 and sim.day % Sim.DAYS_PER_SEASON == 0: # let the worst of them rest
+		sim.command({"do": "zone", "zone": 0, "cells": fields.keys().filter(func(i: int) -> bool: return sim.map.tired.get(i, 0.0) > 0.4).map(WorldMap.cell_of)})
 	if sim.season() == 0 and sim.map.zone_cells(WorldMap.Zone.FIELD).size() < mouths * 7: # a village that grew needs more land
 		var field := clear_space(sim, 4, 5, soil.bind(sim)) # one more field
 		if field != Vector3i.MAX:

@@ -938,6 +938,25 @@ func test_the_player_is_told_of_a_fire_nobody_can_reach() -> void:
 	check(blocked.call(), "nobody said that it is walled in: %s" % [sim.alerts()])
 
 
+func test_a_field_tires_and_rests() -> void:
+	var sim := flat(1) # one farmer
+	var i := WorldMap.index(at(6, 6)) # a field tile
+	sim.map.terrain[i] = WorldMap.Terrain.SOIL
+	var grown := func(tired: float) -> float: # how far a new crop gets in a day
+		sim.map.set_feature(i, WorldMap.Feature.NONE)
+		sim.map.set_feature(i, WorldMap.Feature.CROP, 0.0)
+		sim.map.tired[i] = tired
+		sim.map.grow(1.0, 15.0, 3.0, 6.0, func(_i: int) -> float: return 1.0)
+		return sim.map.growth[i]
+	check(is_equal_approx(grown.call(0.5), grown.call(0.0) * 0.5), "tired soil grows as fast as fresh")
+	for k in 9:
+		sim.map.tire(i, 0.1)
+	check(is_equal_approx(sim.map.tired[i], WorldMap.TIRED_MOST), "it tired to %s" % sim.map.tired[i])
+	sim.map.set_feature(i, WorldMap.Feature.NONE)
+	sim.map.grow(20.0, -5.0, 3.0, 6.0, func(_i: int) -> float: return 1.0)
+	check(not sim.map.tired.has(i), "it didn't rest over a winter year")
+
+
 func test_talk_is_in_the_chronicle_and_not_over_their_heads() -> void:
 	var sim := flat(2) # two people
 	var p := first(sim) # who starts

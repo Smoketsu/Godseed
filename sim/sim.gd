@@ -269,7 +269,7 @@ func step() -> void:
 		_update_weather()
 		_update_fires()
 		_update_rooms()
-		map.grow(SLOW / day_ticks(), outdoor, tune.crop_days, func(i: int) -> float: return Systems.times("grows", [self, i]))
+		map.grow(SLOW / day_ticks(), outdoor, tune.crop_days, tune.bush_days, func(i: int) -> float: return Systems.times("grows", [self, i]))
 		_spoil()
 		_update_egg()
 		_socialise()
@@ -1199,6 +1199,9 @@ func alerts() -> Array[String]:
 	var wood_days := (stock("wood") + map.mark_cells(WorldMap.Mark.CHOP).size() * Doer.TREE_WOOD) / maxf(burning, 1.0) # how long the wood lasts, with the trees marked
 	if burning > 0.0 and wood_days < (WINTER_WOOD if season() == 2 else 2.0):
 		out.append("Winter is coming and there is wood for %d days. Mark trees to chop" % int(wood_days) if season() == 2 else "Less than two days of wood left. Mark trees to chop")
+	var fields := map.zone_cells(WorldMap.Zone.FIELD) # field tiles
+	if season() == 0 and not fields.is_empty() and fields.keys().reduce(func(sum: float, i: int) -> float: return sum + map.tired.get(i, 0.0), 0.0) > fields.size() * 0.3:
+		out.append("The fields are tired. Mark new ones, and clear the old ones to let them rest")
 	if season() == 2 and map.all_rooms().keys().all(func(r: int) -> bool: return WorldMap.cell_of(r).z != 0):
 		out.append("Winter is coming and there is no closed room")
 	return out
