@@ -7,13 +7,15 @@ const Rooms_ := preload("res://tests/systems/rooms.gd")
 
 ## Wood the scripted player keeps back before it spends any on comfort. Unit: wood.
 const SPARE := 90
+## Food each person must have before it spends work on comfort. Unit: days.
+const FED := 4.0
 ## What the scripted player puts in a hut to make it a type of room, room type -> building kinds.
 const HUTS := {"dining": ["table", "campfire"], "kitchen": ["stove"], "workshop": ["workbench"], "study": ["desk"], "storeroom": ["shelf"]}
 
 
 ## From the second year the scripted player `bot` makes life better in `sim`, one job at a time and never in winter: floors and rugs where people sleep and eat, then a hut for each type of room.
 func play(sim: Sim, bot: Bot) -> void:
-	if not bot.shelter or sim.day < Sim.DAYS_PER_YEAR or sim.season() == 3 or sim.stock("wood") < SPARE:
+	if not bot.shelter or sim.day < Sim.DAYS_PER_YEAR or sim.season() == 3 or sim.stock("wood") < SPARE or Government.food_days(sim) < FED:
 		return
 	var kinds := {} # first tile of a room -> kinds of building in it
 	for b in sim.buildings.values():
