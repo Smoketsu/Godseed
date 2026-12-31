@@ -80,7 +80,7 @@ static func _about(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	var place: Dictionary = Expeditions.places()[_at] # what is there
 	Look.label(box, place.text, Art.BONE, 14, 620)
 	var been: int = sim.state.expeditions.visited.get(_at, 0) # times someone came back
-	Look.label(box, "Two people usually bring back %s. %s" % [Trade.words(place.finds), "Nobody has been there yet." if been == 0 else "Been there %s." % ("once" if been == 1 else "%d times" % been)], Art.SLATE, 13, 620)
+	Look.label(box, "Two people usually bring back %s%s%s. %s" % [Trade.words(place.finds), ", and writings to study" if place.study else "", ". Someone may come home with them" if place.has("recruit") else "", "Nobody has been there yet." if been == 0 else "Been there %s." % ("once" if been == 1 else "%d times" % been)], Art.SLATE, 13, 620)
 
 
 ## Adds a button named `text` to `map` just under cell `c`, in `colour`. It calls `pick` with `key`.
