@@ -96,7 +96,7 @@ static func strength(sim: Sim, from: String) -> int:
 	var people := sim.living().size() # how many live here
 	var wealth: float = Data.items.keys().reduce(func(sum: float, kind: String) -> float: return sum + (sim.stock(kind) if Data.items[kind].has("slot") or Data.items[kind].food > 0 else 0), 0.0) # what is worth taking, in pieces
 	var count := 3.0 + maxf(0.0, floorf(float(sim.day) / Sim.DAYS_PER_YEAR) - 1.0) + maxf(0.0, people - 8.0) / 3.0 + minf(2.0, wealth / 800.0) * (1.0 if sim.state.raids.party > 1 else 0.0) # raiders
-	return clampi(roundi(count * (1.25 if from else 1.0) * sim.tune.raid_strength), 1, 16)
+	return clampi(roundi(count * (1.25 if from else 1.0) * sim.tune.raid_strength * sim.map.land().raiders), 1, 16)
 
 
 ## True if a finished watchtower stands.

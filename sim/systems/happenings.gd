@@ -65,7 +65,10 @@ static func new_season(sim: Sim) -> void:
 	if sim.day < Sim.DAYS_PER_YEAR:
 		return
 	if sim.season() == 0:
-		var choices: Array = Data.more.happenings.own.troubles.keys().filter(func(key: String) -> bool: return key != mine.before and (key != "rats" or Government.food_days(sim) > RAT_DAYS)) # what may come
+		var choices: Array = Data.more.happenings.own.troubles.keys().filter(func(key: String) -> bool: return key != mine.before and sim.map.land().troubles.get(key, 1) > 0 and (key != "rats" or Government.food_days(sim) > RAT_DAYS)) # what may come
+		for key in choices.duplicate(): # the land makes some likelier than others
+			for k in int(sim.map.land().troubles.get(key, 1)) - 1:
+				choices.append(key)
 		mine.trouble = choices[stream.randi() % choices.size()]
 		mine.before = mine.trouble
 	if mine.trouble and sim.season() == strikes(mine.trouble) - 1:
@@ -203,25 +206,30 @@ static func _gnaw(sim: Sim) -> void:
 			sim.remove_item(item, mini(item.count - item.reserved, ceili(item.count * share * (0.5 if sim.on_shelf(item.cell) or item.cell.z < 0 else 1.0))))
 
 
-## Degrees added to the air: a warm or cold spell, and a long winter.
+## Degrees added to the air: the land, a warm or cold spell, and a long winter.
 static func weather(sim: Sim) -> float:
 	if not sim.state.has("happenings"): # a new game asks before anything has begun
-		return 0.0
+		return sim.map.land().degrees
 	var spell: Array = sim.state.happenings.weather # the last one
-	return (spell[0] if sim.tick < spell[1] else 0.0) + (LONG_WINTER if troubled(sim, "long_winter") else 0.0)
+	return sim.map.land().degrees + (spell[0] if sim.tick < spell[1] else 0.0) + (LONG_WINTER if troubled(sim, "long_winter") else 0.0)
 
 
-## A dry summer slows the crop on tile `i` unless water is near or people know irrigation.
+## A dry summer, or a dry land, slows the crop on tile `i`.
 static func grows(sim: Sim, i: int) -> float:
-	if not troubled(sim, "dry_summer") or Research.knows(sim, "irrigation"):
-		return 1.0
+	return DRY if (troubled(sim, "dry_summer") or sim.map.feature[i] == WorldMap.Feature.CROP) and parched(sim, i) else 1.0
+
+
+## True if a crop on tile `i` would lack water now: a dry summer or a dry land, with no water near, and nobody who knows irrigation.
+static func parched(sim: Sim, i: int) -> bool:
+	if not (troubled(sim, "dry_summer") or sim.map.land().dry) or Research.knows(sim, "irrigation"):
+		return false
 	var c := WorldMap.cell_of(i) # the tile
 	for y in range(-NEAR_WATER, NEAR_WATER + 1):
 		for x in range(-NEAR_WATER, NEAR_WATER + 1):
 			var near := c + Vector3i(x, y, 0) # a tile close by
 			if WorldMap.inside(near) and sim.map.terrain[WorldMap.index(near)] == WorldMap.Terrain.WATER:
-				return 1.0
-	return DRY
+				return false
+	return true
 
 
 ## Keeps the year's trouble in sight from its announcement to its end.

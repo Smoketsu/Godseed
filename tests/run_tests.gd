@@ -99,6 +99,59 @@ func test_every_start_is_playable() -> void:
 		check(trees.size() >= 5, "seed %d: only %d of the nearest 20 trees can be reached" % [seed_value, trees.size()])
 
 
+func test_every_land_is_playable() -> void:
+	for biome in Data.biomes:
+		for seed_value in range(1, 21):
+			var sim := Sim.start(seed_value, 8, biome) # one start
+			var where := "%s, seed %d: " % [biome, seed_value] # shown with each problem
+			var door := sim.doorstep() # the middle of the settlement
+			check(sim.living().all(func(p: Person) -> bool: return sim.map.can_reach(p.cell, door)), where + "someone starts cut off")
+			for want in [[WorldMap.Feature.TREE, 20, 10], [WorldMap.Feature.BUSH, 25, 15], [WorldMap.Feature.RUIN, 10, 5]]: # what the first days need, how many to look at and how many must be in reach
+				var near := Bot.nearest(sim, want[0], want[1]).filter(func(c: Vector3i) -> bool: return sim.map.spot_beside(door, c) != Vector3i.MAX) # those in reach
+				check(near.size() >= want[2], where + "only %d of the nearest %d of feature %d can be reached" % [near.size(), want[1], want[0]])
+			for test in [Bot.soil.bind(sim), Bot.open_tile.bind(sim)]: # a field, and a cabin
+				var spot := Bot.clear_space(sim, 4, 5, test) if test.get_method() == &"soil" else Bot.clear_space(sim, 9, 7, test) # where it fits
+				check(spot != Vector3i.MAX and sim.map.can_reach(door, spot), where + "no room in reach for a %s" % ("field" if test.get_method() == &"soil" else "cabin"))
+			var ground := range(WorldMap.AREA, WorldMap.AREA * 2).map(WorldMap.cell_of).filter(sim.map.can_stand) # tiles to stand on
+			var reached := ground.filter(func(c: Vector3i) -> bool: return sim.map.can_reach(door, c)).size() # those in reach
+			check(reached > ground.size() * 0.7, where + "only %d of %d tiles can be reached" % [reached, ground.size()])
+
+
+func test_lands_differ() -> void:
+	var count := {} # land -> [trees, ruins, water, rock] on the ground
+	for biome in Data.biomes:
+		var sim := Sim.start(1, 8, biome) # one map of each, from the same seed
+		var ground := sim.map.terrain.slice(WorldMap.AREA, WorldMap.AREA * 2) # its ground
+		var grows := sim.map.feature.slice(WorldMap.AREA, WorldMap.AREA * 2) # what stands on it
+		count[biome] = [grows.count(WorldMap.Feature.TREE), grows.count(WorldMap.Feature.RUIN), ground.count(WorldMap.Terrain.WATER), ground.count(WorldMap.Terrain.ROCK)]
+		check(is_equal_approx(sim.outdoor - Sim.start(1).outdoor, Data.biomes[biome].degrees), "%s has the wrong weather" % biome)
+		for trouble in Data.biomes[biome].troubles:
+			check(Data.more.happenings.own.troubles.has(trouble), "%s names an unknown trouble, %s" % [biome, trouble])
+	check(count.marsh[2] > count.forest[2] * 3, "the marsh isn't wet: %s" % count)
+	check(count.hills[0] < count.forest[0] * 0.5 and count.hills[3] > count.forest[3], "the hills aren't bare: %s" % count)
+	check(count.city[1] > count.forest[1] * 3, "the city has few ruins: %s" % count)
+	check(count.heights[3] > count.city[3] * 2, "the heights have little rock: %s" % count)
+
+
+func test_crops_in_dry_hills_need_water() -> void:
+	var sim := flat() # grass, with a pool in one corner
+	sim.map.biome = "hills"
+	sim.map.set_terrain(WorldMap.index(at(-14, 6)), WorldMap.Terrain.WATER)
+	for c in [at(-12, 6), at(12, 6)]:
+		sim.map.set_feature(WorldMap.index(c), WorldMap.Feature.CROP)
+	check(Happenings.grows(sim, WorldMap.index(at(-12, 6))) == 1.0, "a crop beside water is slowed")
+	check(Happenings.grows(sim, WorldMap.index(at(12, 6))) == Happenings.DRY, "a crop far from water isn't slowed")
+
+
+func test_saves_from_before_lands_are_forests() -> void:
+	var data := Sim.start(1).snapshot() # made to look like an older save
+	data.map.erase("biome")
+	var sim := Sim.restore(data) # the opened save
+	check(sim.map.biome == "forest" and sim.fingerprint() == Sim.start(1).fingerprint(), "the older save changed")
+	var marsh := Sim.start(1, 8, "marsh") # a save from another land
+	check(Sim.restore(marsh.snapshot()).map.biome == "marsh", "a save forgot its land")
+
+
 func test_same_seed_and_commands_give_same_result() -> void:
 	var prints: Array = [] # one fingerprint from each run
 	for run in 2:

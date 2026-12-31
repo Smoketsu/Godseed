@@ -50,9 +50,9 @@ static func open_tile(c: Vector3i, sim: Sim) -> bool:
 	return sim.why_not_build("wall", c) == "" and sim.map.zone[WorldMap.index(c)] == 0 and sim.map.feature[WorldMap.index(c)] != WorldMap.Feature.TREE and WorldMap.distance(c, sim.egg.cell) > 3.0
 
 
-## True if tile `c` in `sim` is free and good for a field, and has rested.
+## True if tile `c` in `sim` is free and good for a field, has rested and isn't short of water.
 static func soil(c: Vector3i, sim: Sim) -> bool:
-	return open_tile(c, sim) and sim.map.terrain[WorldMap.index(c)] == WorldMap.Terrain.SOIL and sim.map.tired.get(WorldMap.index(c), 0.0) < 0.2
+	return open_tile(c, sim) and sim.map.terrain[WorldMap.index(c)] == WorldMap.Terrain.SOIL and sim.map.tired.get(WorldMap.index(c), 0.0) < 0.2 and not Happenings.parched(sim, WorldMap.index(c))
 
 
 ## One more cabin with eight beds and a fire in `sim`, and a store, for a village that grew.

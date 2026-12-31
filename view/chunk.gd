@@ -32,7 +32,7 @@ func _draw_ground(c: Vector3i, at: Vector2) -> void:
 		Art.draw(self, Art.FLOOR, at)
 	else:
 		match map.terrain[i]:
-			WorldMap.Terrain.GRASS: Art.draw(self, Art.GRASS + mini(sim.season(), 2 if map.room_of(i) >= 0 else 3) * 2 + odd, at)
+			WorldMap.Terrain.GRASS: Art.draw(self, Art.GRASS + mini(sim.season(), 2 if map.room_of(i) >= 0 else 3) * 2 + odd, at, Color(map.land().grass) if sim.season() < 3 else Color.WHITE)
 			WorldMap.Terrain.SOIL: Art.draw(self, Art.SOIL + odd, at)
 			WorldMap.Terrain.ASH: Art.draw(self, Art.ASH + odd, at)
 			WorldMap.Terrain.STONY: Art.draw(self, Art.STONY, at, Color(0.85, 0.85, 0.88))
@@ -90,7 +90,7 @@ func _draw_things(c: Vector3i, at: Vector2) -> void:
 	var i := WorldMap.index(c) # the tile
 	match map.feature[i]:
 		WorldMap.Feature.TREE:
-			draw_texture_rect_region(Art.ATLAS, Rect2(at + Vector2(0, -8), Vector2(16, 24)), Rect2(sim.season() * 16, 112, 16, 24))
+			draw_texture_rect_region(Art.ATLAS, Rect2(at + Vector2(0, -8), Vector2(16, 24)), Rect2(sim.season() * 16, 112, 16, 24), Color(map.land().trees) if sim.season() < 3 else Color.WHITE)
 		WorldMap.Feature.BUSH:
 			Art.draw(self, Art.BUSH_RIPE if map.growth[i] >= 1.0 else Art.BUSH, at)
 		WorldMap.Feature.RUIN:
