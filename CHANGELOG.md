@@ -13,6 +13,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Fires, stoves and shelves can stand in any room. Furniture for two types makes a mixed room, which gives nothing extra and takes nothing away | A bedroom needs a fire in winter, and the first cabin of an older game must not get worse | `side`, `least`, `most` (new, in each type), `MIXED` |
 | Pointing at a room says what it is and what that gives. The Village window has a Rooms page with every type | So the types can be found without reading this | `title()`, `about()` (new) |
 | Someone eating remembers which table | To know which room they ate in | step `eat` now holds the table's ID, not true |
+
 ### A new layout for the Village window
 
 | Change | Why | Variables affected |
