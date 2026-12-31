@@ -30,6 +30,12 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | No words over people's heads. Two people talking share a wordless bubble that goes back and forth, and singers have a note. What anyone says is in the Chronicle, which can show or hide talk | Nate: "Just put a indistinct speech bubble when two people are speaking and only record what they say in the chronicle" | `Sim.talk`, `TALK` 400 lines, `say_to`, `say_new`, `_chronicle` (new) |
 | What you read about the ground follows the mouse, so there is no need to click, and it sits 24 pixels clear of the row of colonists, however tall that is. It hides while a card is open in the same corner. Buildings are told about the same way, and clicking one still opens its panel with buttons | Nate: "The info thing is too close to the bottom bar … needs to update on mouse over, not on click" | `GROUND_GAP` 24 pixels, `_ground`, `_ground_tile` (new) |
 
+### Building the browser version
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A newer push stops the older build of the same branch | Two merges a minute apart: the older build finished last and put the older game back on the live page | `concurrency` (new, in `web.yml`) |
+
 ### A god too big for the village (Milestone 3)
 
 | Change | Why | Variables affected |
