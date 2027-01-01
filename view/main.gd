@@ -139,9 +139,15 @@ func _morning() -> void:
 			windows.open("year")
 
 
-## A new game from `seed_value`, in the land chosen in the menu or else one that goes with the seed.
+## A new game from `seed_value`, in the land and with the egg chosen in the menu, or else those that go with the seed.
 func _new(seed_value: int) -> Sim:
-	return Sim.start(seed_value, 8, windows.land if windows.land else WorldMap.chance_land(seed_value))
+	return Sim.start(seed_value, 8, windows.land if windows.land else WorldMap.chance_land(seed_value), _form(seed_value))
+
+
+
+## The form chosen in the menu for the next god, or else the one that goes with `seed_value`.
+func _form(seed_value: int) -> String:
+	return windows.form if windows.form else Forms.chance(seed_value)
 
 
 ## Does what a window asked for: `what` is the request and `value` its name, seed, folder or note.
@@ -156,7 +162,8 @@ func _do(what: String, value: String) -> void:
 			give({"do": "hatch"})
 		"again":
 			var old := Ruins.legacy(sim) # what is left of this village
-			play(Sim.start(randi() % 1000000, 8, old.biome))
+			var next := randi() % 1000000 # seed of the new game
+			play(Sim.start(next, 8, old.biome, _form(next)))
 			Ruins.remember(sim, old)
 			Reports.checkpoint(sim)
 			hud.tell("The same country, years later. The old village is on the World map. Press Space to begin.")

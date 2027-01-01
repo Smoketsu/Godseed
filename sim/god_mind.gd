@@ -206,7 +206,7 @@ static func think(sim: Sim, g: God) -> void:
 	var mind: GDScript = GodMind # this script, so that its functions can be called by name
 	var best := {} # best chance so far
 	var best_score := LEAST # its score
-	for act in Data.god.acts:
+	for act in Forms.acts(sim):
 		if sim.tick < g.act_at.get(act, 0) or (g.hunger < STARVING and act not in EATS + AT_ONCE):
 			continue
 		var option: Dictionary = mind.call("_try_" + act, sim, g) if act not in ["fetch", "come"] else {} # a chance to do it
@@ -238,7 +238,7 @@ static func weigh(g: God, option: Dictionary) -> Dictionary:
 
 ## Starts doing `option`, and settles the reason its thought bubble shows. `ordered` is true when the player pointed.
 static func start(sim: Sim, g: God, option: Dictionary, ordered: bool = false) -> void:
-	var info: Dictionary = Data.god.acts.get(option.act, {}) # the action
+	var info: Dictionary = Forms.acts(sim).get(option.act, {}) # the action
 	var plan := Brain.task(option.act, info.get("label", "Looking around"), option.steps, option.get("keys", []), option.get("promised", [])) # the task
 	plan.ordered = ordered
 	sim._brain.begin(sim, g, plan)
@@ -247,14 +247,14 @@ static func start(sim: Sim, g: God, option: Dictionary, ordered: bool = false) -
 		return
 	g.act_at[option.act] = sim.tick + sim.ticks(info.rest)
 	if ordered:
-		g.doing.why = Data.god.acts.come.thought
+		g.doing.why = Forms.acts(sim).come.thought
 	else:
-		g.doing.why = _why(g, option)
+		g.doing.why = _why(sim, g, option)
 
 
 ## The main reason for `option` in a few words: whichever of need, habit and temperament counts most.
-static func _why(g: God, option: Dictionary) -> String:
-	var info: Dictionary = Data.god.acts[option.act] # the action
+static func _why(sim: Sim, g: God, option: Dictionary) -> String:
+	var info: Dictionary = Forms.acts(sim)[option.act] # the action
 	var parts := weigh(g, option) # what speaks for it
 	if parts.habit > maxf(parts.need, parts.temper) and g.habits[option.key].by:
 		var by: String = g.habits[option.key].by # who taught it
@@ -316,14 +316,14 @@ static func lesson_now(sim: Sim, g: God) -> Dictionary:
 	if not last.is_empty() and sim.tick - last.tick < JUST_NOW:
 		return last
 	var act: String = g.doing.get("act", "") if not g.task.is_empty() else "" # what it is busy with
-	if act and Data.god.acts[act].deed and not g.doing.has("judged") and g.task.steps.slice(g.task.at).any(func(step: Array) -> bool: return step[0] in ["deed", "bring"]):
-		return {"plan": true, "key": g.doing.key, "text": Data.god.acts[act].label.left(1).to_lower() + Data.god.acts[act].label.substr(1), "tick": sim.tick}
+	if act and Forms.acts(sim)[act].deed and not g.doing.has("judged") and g.task.steps.slice(g.task.at).any(func(step: Array) -> bool: return step[0] in ["deed", "bring"]):
+		return {"plan": true, "key": g.doing.key, "text": Forms.acts(sim)[act].label.left(1).to_lower() + Forms.acts(sim)[act].label.substr(1), "tick": sim.tick}
 	return last
 
 
 ## It has just done `act` in situation `key` to `who` (or nobody). `what` fills {what} in the words. People react, and it may know it was wrong.
 static func did(sim: Sim, g: God, act: String, key: String, who: Person = null, what: String = "") -> void:
-	var info: Dictionary = Data.god.acts[act] # the action
+	var info: Dictionary = Forms.acts(sim)[act] # the action
 	if info.deed == "":
 		return
 	var keeper := sim.being(g.caretaker) # who looks after it
@@ -354,7 +354,7 @@ static func _witness(sim: Sim, g: God, act: String) -> Person:
 	for p in sim.living():
 		if p.cell.z == g.cell.z and WorldMap.distance(p.cell, g.cell) < SEES and p.awake() and (best == null or WorldMap.distance(p.cell, g.cell) < WorldMap.distance(best.cell, g.cell)):
 			best = p
-	return best if Data.god.acts[act].has("feel") else null
+	return best if Forms.acts(sim)[act].has("feel") else null
 
 
 ## `judge` thinks better or worse of it for the action described by `info`, says so, and teaches it a little. `words` fills their words.
@@ -380,8 +380,8 @@ static func feels(p: Person, points: int, why: String) -> void:
 ## Watches event `kind`, done by `who` to `whom`, and may learn to do the same.
 static func watch(sim: Sim, kind: String, who: Person, whom: Person) -> void:
 	var g := sim.god # shorthand
-	for act in Data.god.acts:
-		var from: String = Data.god.acts[act].get("copies", {}).get(kind.trim_suffix("_first"), "") # whose act it copies: "who" or "whom"
+	for act in Forms.acts(sim):
+		var from: String = Forms.acts(sim)[act].get("copies", {}).get(kind.trim_suffix("_first"), "") # whose act it copies: "who" or "whom"
 		var teacher := who if from == "who" else (whom if from == "whom" else null) # the one it watches
 		if teacher and teacher != g and teacher.cell.z == g.cell.z and WorldMap.distance(teacher.cell, g.cell) < SEES and not g.task.get("job", "").begins_with("sleep_"):
 			_copy(sim, g, act, teacher, 1.0)
@@ -391,8 +391,8 @@ static func watch(sim: Sim, kind: String, who: Person, whom: Person) -> void:
 static func _copy_work(sim: Sim, g: God, keeper: Person) -> void:
 	if keeper.cell.z != g.cell.z or WorldMap.distance(keeper.cell, g.cell) > SEES or not keeper.path.is_empty():
 		return
-	for act in Data.god.acts:
-		if keeper.task.get("job", "") in Data.god.acts[act].get("jobs", []):
+	for act in Forms.acts(sim):
+		if keeper.task.get("job", "") in Forms.acts(sim)[act].get("jobs", []):
 			_copy(sim, g, act, keeper, 0.4)
 
 
@@ -405,7 +405,7 @@ static func _copy(sim: Sim, g: God, act: String, teacher: Person, weight: float)
 	lesson(sim, g, key, 1.0, sim.tune.god_copy_rate * weight * (1.0 if teacher.id == g.caretaker else 0.35), teacher.name)
 	if before < 0.15 and g.habits[key].value >= 0.15:
 		sim.tally.copied = sim.tally.get("copied", 0) + 1
-		sim.note("god_copied", g, teacher, Data.god.acts[act].name.left(1).to_lower() + Data.god.acts[act].name.substr(1))
+		sim.note("god_copied", g, teacher, Forms.acts(sim)[act].name.left(1).to_lower() + Forms.acts(sim)[act].name.substr(1))
 
 
 ## What it shows without any panel: "calm", "wary", "hungry", "playful", "guilty", "afraid", "angry", "proud", or "asleep".
@@ -417,13 +417,13 @@ static func pose(sim: Sim) -> String:
 	if act in ["cower", "flee"] or (g.safety < 0.4 and act not in ["fight", "guard", "fume", "tantrum"]):
 		return "afraid"
 	if act in ["growl", "howl", "fight", "guard", "fume", "tantrum"]:
-		return Data.god.acts[act].pose
+		return Forms.acts(sim)[act].pose
 	if sim.tick < g.guilty_until or act in ["own_up", "slink"]:
 		return "guilty"
 	if sim.tick < g.proud_until:
 		return "proud"
-	if act and Data.god.acts[act].pose != "calm":
-		return Data.god.acts[act].pose
+	if act and Forms.acts(sim)[act].pose != "calm":
+		return Forms.acts(sim)[act].pose
 	if g.hunger < 0.35:
 		return "hungry"
 	if g.trust < LOW or not g.order.is_empty():
@@ -882,12 +882,12 @@ static func can_go(sim: Sim, c: Vector3i) -> bool:
 ## Situation `key` in words, such as "Gets people to play with it (Tov)".
 static func habit_name(sim: Sim, key: String) -> String:
 	var tags := key.split("|") # its four tags
-	for act in Data.god.acts:
-		var same: Array = Data.god.acts[act].tags # the action's own tags
+	for act in Forms.acts(sim):
+		var same: Array = Forms.acts(sim)[act].tags # the action's own tags
 		if tags[0] == same[0] and tags[2] == same[2] and tags[3] == same[3] and (tags[1] == same[1] or tags[1].begins_with("p")):
 			var about := sim.being(int(tags[1].substr(1))) if tags[1] != same[1] else null # who it is about
 			if about or tags[1] == same[1]:
-				return Data.god.acts[act].name + (" (%s)" % about.name if about else "")
+				return Forms.acts(sim)[act].name + (" (%s)" % about.name if about else "")
 	return key
 
 

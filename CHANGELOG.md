@@ -4,6 +4,14 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### The form of the god: groundwork (Milestone 7)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A game knows which form its god has. It is set with the egg, kept through death and rebirth, and is a canine in every older save | The plan adds a slime and a serpent beside the canine | `Sim.god_form` "canine" (new), `Sim.start(…, form)`, `Forms.chance()` |
+| What differs between forms is data: names, actions and sentences, each written as a change from the canine | So that a new form is mostly a new entry in one file | `sim/systems/forms.gd` (new), `data/more/forms.json` (new): `name`, `text`, `acts`, `skips`, `words` |
+| The menu lets you choose the egg beside the land, once there is more than one form | Nothing to choose yet: only the canine is in | `Windows.form` "" (new) |
+
 ### Old acts: more revolts, grandchildren, and a repair
 
 | Change | Why | Variables affected |
