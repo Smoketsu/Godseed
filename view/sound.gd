@@ -166,7 +166,7 @@ func _click() -> void:
 
 ## N turns all sound off and on. `event` is the key.
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_pressed() and not event.is_echo() and event.physical_keycode == KEY_N and not event.is_command_or_control_pressed():
+	if event.is_pressed() and not event.is_echo() and Settings.action(event.physical_keycode) == "sound" and not event.is_command_or_control_pressed():
 		turn_off(not is_off())
 		world.told.emit("Sound is off. Press N to turn it on." if is_off() else "Sound is on.")
 

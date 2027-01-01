@@ -56,6 +56,8 @@ with sync_playwright() as play:
     page.goto(address + "index.icon.png")  # leave it, so that it can't write over the save
     page.evaluate(PUT, [FOLDER, base64.b64encode(SAVE.read_bytes()).decode()])
     open_game(page)
+    page.keyboard.press("Enter")  # Continue
+    page.wait_for_timeout(1000)
     if SPEED != "0":
         page.keyboard.press(SPEED)
     page.wait_for_timeout(SECONDS * 1000)

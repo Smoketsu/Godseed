@@ -31,6 +31,8 @@ static var prayers: Dictionary = read("prayers")
 static var events: Dictionary = read("events")
 ## The egg's lessons in order. Unit: none. Range: data/lessons.json. Changed by: editing that file.
 static var lessons: Array = read("lessons")
+## Difficulties of a new game, key -> name, text and "tune": tuning variable -> what its start value is multiplied by. Unit: none. Range: data/difficulties.json. Changed by: editing that file.
+static var difficulties: Dictionary = read("difficulties")
 ## Tuning variables, key -> start value, limits, unit and meaning. Unit: none. Range: data/tuning.json. Changed by: editing that file.
 static var tuning: Dictionary = read("tuning")
 

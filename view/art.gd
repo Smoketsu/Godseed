@@ -41,10 +41,10 @@ const SLATE := Color("7d8098")
 const BONE := Color("ded6c4")
 ## Highlights.
 const GOLD := Color("f6c45e")
-## Warnings.
-const EMBER := Color("e67a36")
-## Good news.
-const LEAF := Color("8fae62")
+## Warnings. Unit: colour. Range: one of two. Changed by: Settings.apply(), for colours that colour-blind players can tell apart.
+static var EMBER := Color("e67a36")
+## Good news. Unit: colour. Range: one of two. Changed by: Settings.apply().
+static var LEAF := Color("8fae62")
 ## Cold and water.
 const FROST := Color("9fbcd8")
 

@@ -1,10 +1,12 @@
 # Godseed
 
-Half colony sim, half creature-raising sim. Eight refugees settle beside an egg, and you keep them alive through one year. Then it hatches, and you raise what comes out. This is **Milestone 2, the hatchling**, small prayers included.
+Half colony sim, half creature-raising sim. Eight refugees settle beside an egg, and you keep them alive through one year. Then it hatches, and you raise what comes out. It is on the way to its first release; the newest changes are in the [change log](CHANGELOG.md).
 
 ## Play it
 
 **In a browser:** https://smoketsu.github.io/Godseed/ on a computer with a mouse and keyboard. Every change to `main` that passes the tests is published there by `.github/workflows/web.yml`. Saves stay in that browser, and F2 also downloads the report as a zip.
+
+**On Windows:** unzip [Godseed-Windows.zip](https://smoketsu.github.io/Godseed/Godseed-Windows.zip) and start `Godseed.exe`. It isn't signed, so Windows may warn that it doesn't know the program; **More info**, then **Run anyway** starts it. To move a game between the browser and Windows, open **Load**: each saved game can be taken out as a file, and a file can be added.
 
 **In Godot:**
 
@@ -33,7 +35,13 @@ You start paused with 100 wood and about a day of food. A good first morning: a 
 | **F2** | **Report**: save this moment with a note |
 | Esc | Put the tool away; menu with save, load and replays |
 
-The game autosaves every morning and when you quit.
+The game autosaves every morning and when you quit. Every key above except Esc, F1 and F2 can be changed.
+
+## Settings
+
+The title screen and the menu (Esc) open the Settings: sound levels, window size, text size, colours for those who can't tell red from green, less flickering and trembling, keys, and what the game does by itself when something serious happens. **What the game may contain** lists everything that can be turned off: each dark act, the flesh vats, lasting injuries, revolts and blood. Those choices hold for every new game; in a game that is already running, the tuning panel (F1) changes them. `ui/settings.gd` keeps them in `user://settings.cfg`.
+
+A new game can be gentle, as designed or harsh. That changes raids, illness and hard years and nothing else; the numbers are in `data/difficulties.json`.
 
 ## Reports
 
@@ -41,7 +49,7 @@ A report is a folder holding `report.txt` (your note, everyone's state, tuning c
 
 ## Lands
 
-A new game is set in a forest, a marsh, dry hills, cold heights or a dead city. Choose one in the Esc menu, or leave it to the seed. Each land makes its map in its own way and has something plentiful and something hard. They are in `data/biomes.json`, where a new land needs no code; `sim/map_maker.gd` makes the maps, and its top explains every value.
+A new game is set in a forest, a marsh, dry hills, cold heights or a dead city. Choose one on the page for a new game, or leave it to the seed. Each land makes its map in its own way and has something plentiful and something hard. They are in `data/biomes.json`, where a new land needs no code; `sim/map_maker.gd` makes the maps, and its top explains every value.
 
 ## People
 
@@ -199,4 +207,3 @@ One test fails if any variable has no explanation.
 - **Trees block people** as well as the house-sized god, so forests must be cut to pass.
 - **A big god** needs ways three tiles wide when it is horse-sized and five when it is house-sized, and can't use doors. Select it, or pick something to build, and the ground it doesn't fit on turns red. When it badly wants food, company or room and can't get there, it whines for half a day and then pushes through the weakest thing in its way. It breaks nothing for two days after it grows, or after you open an older game with a big god in it.
 - **Finished floors** can't be taken up yet.
-- There is no sound yet.
