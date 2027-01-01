@@ -329,7 +329,6 @@ func _draw_god() -> void:
 	if sim.god_form == "serpent":
 		_draw_body(at, size)
 	Art.draw_god(_actors, at, pose, left, size, Forms.look(sim))
-	Art.draw_god(_actors, at, pose, left, size, Forms.look(sim))
 	if g.carry_count > 0:
 		_actors.draw_texture_rect_region(Art.ATLAS, Rect2(at + Vector2(-13 if left else 3, -13), Vector2(10, 10)), Art.region(Art.item_place(g.carry_kind)))
 
