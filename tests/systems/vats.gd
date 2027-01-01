@@ -5,7 +5,7 @@ extends RefCounted
 const Dark := preload("res://tests/systems/deeds.gd")
 
 
-## The scripted player's orders each morning in `sim`: every second village seals the husk, and the others build a vat, keep it full and take in whoever wakes. `_bot` is the player.
+## The scripted player's orders each morning in `sim`: every second village seals the husk, and the others build a vat, keep it full, sacrifice who sleeps in it and take in whoever wakes. `_bot` is the player.
 func play(sim: Sim, _bot: Bot) -> void:
 	if not Vats.open(sim) and Vats.all(sim).is_empty():
 		return
@@ -13,8 +13,7 @@ func play(sim: Sim, _bot: Bot) -> void:
 		sim.command({"do": "vats_seal"})
 		return
 	for c in Vats.all(sim):
-		if not Vats.asleep(c):
-			sim.command({"do": "vatborn", "id": c.id})
+		sim.command({"do": "deed", "act": "sacrifice", "person": c.id} if Vats.asleep(c) else {"do": "vatborn", "id": c.id})
 	if Research.knows(sim, "vats") and not sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "vat"):
 		sim.command({"do": "build", "kind": "vat", "cells": [sim.map.nearest_where(sim.egg.cell, 20, func(c: Vector3i) -> bool: return sim.why_not_build("vat", c) == "" and sim.map.room_of(WorldMap.index(c)) < 0)]})
 	for b in Vats.vats(sim):

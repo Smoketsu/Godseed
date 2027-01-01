@@ -90,6 +90,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `expect_wealth` | How much wealth it takes before people expect more. Higher keeps them content for longer. | multiplier | 0.2 to 5.0 | 1.0 |
 | `comfort_mood` | How much comfort above or below what people expect moves their mood. 0 turns it off. | multiplier | 0.0 to 3.0 | 1.0 |
 | `lasting_injuries` | How often a bad enough wound costs a finger, a hand, an eye or a foot for good. 0 turns that off. | multiplier | 0.0 to 3.0 | 1.0 |
+| `allow_vats` | Whether the flesh vats are in the game at all. 0 means they are never found, and any there are stop working. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `matter_rate` | Chance that something comes up in a season that the player has to decide, from the second year. From the sixth year it is certain. | chance per season | 0.0 to 1.0 | 0.75 |
 
 ## sim/brain.gd
@@ -1112,6 +1113,29 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `FOND` | Opinion that makes a friend here. | opinion points | opinion points | Fixed |
 | `BORED` | Days of the same work that bore a quick study. | days | days | Fixed |
 | `DOUBTS` | Devotion below which someone distrusts the godtouched. | share | share | Fixed |
+
+## sim/systems/vats.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `FINDS` | Chance that a party finds the husk, by the kind of place it went to. | share of trips | share of trips | Fixed |
+| `DIGS` | Chance that it turns up under a ruin that someone clears. | share of ruins | share of ruins | Fixed |
+| `ICHOR` | Ichor that one vatborn takes. | ichor | ichor | Fixed |
+| `GROWS` | Time one takes to grow. | days | days | Fixed |
+| `NAMED` | The vatborn from which one says a name. | vatborn grown | vatborn grown | Fixed |
+| `WAKES` | Chance in a day that one wakes after that. | share | share | Fixed |
+| `WAITS` | How long someone awake waits for an answer before they walk off. | days | days | Fixed |
+| `DISLIKE` | What each step of "known" does to everyone's mood while the vats are in use. | mood points | mood points | Fixed |
+| `HARM` | How much of a dark act's harm to the village's rule is left when it is done to a vatborn, for each step of "known". | share | share | Fixed |
+| `EASIER` | How much more willing people are to do it to one, when it does no harm at all. | share of willingness | share of willingness | Fixed |
+| `FACES` | Step of "known" from which whoever sees it holds it against whoever did it. |  |  | Fixed |
+| `MARK` | The Mark of someone who wakes and is taken in. | Mark points | Mark points | Fixed |
+| `AGES` | Youngest and oldest they can be. | years. Never lower the first | years. Never lower the first | Fixed |
+| `LEFT` | Share that is left of what they could do, and of what they and others felt. | share | share | Fixed |
+| `RULE` | Rule from growing one, taking one in, and sealing or shutting the vats. | rule points | rule points | Fixed |
+| `PLEASED` | What the Sealed and the Last Oath think of a husk sealed untouched, and of vats shut after they were used. | relation points | relation points | Fixed |
+| `RELIEF` | The mood that sealing it untouched leaves, and shutting the vats. | mood points | mood points | Fixed |
+| `FEELS` | How long people feel that, and mind a family grave that was opened. | days | days | Fixed |
 
 ## sim/systems/vows.gd
 
