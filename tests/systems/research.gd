@@ -29,7 +29,7 @@ func test_an_idea_is_studied_at_a_desk(t: SceneTree) -> void:
 	t.check(sim.state.research.done.bows >= 16.0, "changing over lost the work")
 	sim.tune.study_work = 0.1
 	t.check(t.until(sim, 3000, func() -> bool: return Research.knows(sim, "bows")), "it was never finished")
-	t.check(sim.alerts().has("Choose what to study (V)"), "nobody asked what comes next")
+	t.check(sim.alerts().has("The desk stands idle. Choose what to study"), "nobody asked what comes next")
 	sim.command({"do": "study", "idea": "bows"})
 	t.check(sim.state.research.idea == "", "they study what they know")
 	var loaded := Sim.restore(bytes_to_var(var_to_bytes(sim.snapshot()))) # the same, saved and loaded

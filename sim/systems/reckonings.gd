@@ -504,10 +504,10 @@ static func warnings(sim: Sim) -> Array:
 	var p: Person = sim.people[revolt.who] # who leads it
 	var wrong := wrong_of(sim, revolt.wrong) # what it is about
 	if revolt.fight:
-		return ["The village is fighting over %s" % words(wrong)]
+		return ["The village is fighting over %s. The Customs page says what can still be done" % words(wrong)]
 	if sim.day >= revolt.due:
 		return []
-	return ["%s is gathering people over %s. %d would follow, and it takes %d. They come in %d days" % [p.name, words(wrong), revolt.with.size(), crowd(sim) - 1, revolt.due - sim.day]]
+	return ["%s is gathering people over %s. %d would follow, and it takes %d. They come in %d days. Answer them on the Customs page" % [p.name, words(wrong), revolt.with.size(), crowd(sim) - 1, revolt.due - sim.day]]
 
 
 ## What `p` remembers and where it came from, on the Thoughts tab. `tab` is the open tab.

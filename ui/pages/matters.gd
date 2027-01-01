@@ -5,6 +5,13 @@ extends RefCounted
 const TITLE := "Decisions"
 ## Group it is listed in. One of Windows.AREAS.
 const AREA := "Village"
+## What the page is for, in one line.
+const ABOUT := "Questions that wait for your answer, and what you decided before."
+
+
+## Whether the page is listed for a new player yet: once there is one, or the first year is over. `sim` is the game.
+static func matters(sim: Sim) -> bool:
+	return not sim.state.matters.open.is_empty() or Ruins.lived(sim) >= Sim.DAYS_PER_YEAR
 
 
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.

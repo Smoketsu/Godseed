@@ -1,0 +1,17 @@
+[
+ {"id": "fire", "title": "First night", "goal": "Build a campfire within four tiles of the egg", "help": "It warms the egg and the people, and they cook on it.", "way": {"group": "Build", "tool": "Campfire", "near": "egg"}},
+ {"id": "wood", "title": "First night", "goal": "Mark ten trees to be chopped", "help": "Drag over them. Fires and buildings need wood all year.", "way": {"group": "Marks", "tool": "Chop trees", "near": "tree"}},
+ {"id": "store", "title": "First meals", "goal": "Lay out a storage zone, 5 by 5 tiles", "help": "People carry what they find there, so that others can use it.", "way": {"group": "Zones", "tool": "Storage"}},
+ {"id": "berries", "title": "First meals", "goal": "Mark twenty berry bushes to be picked", "help": "There is a day of food at the start. Bushes bear fruit again and again until the frost.", "way": {"group": "Marks", "tool": "Pick berries", "near": "bush"}},
+ {"id": "field", "title": "First meals", "goal": "Lay out fields of 80 tiles in all", "help": "Ten tiles for each person see the village through the winter. Brown soil grows turnips fastest.", "way": {"group": "Zones", "tool": "Field", "near": "soil"}},
+ {"id": "begin", "title": "First night", "goal": "Let time pass", "help": "Space pauses again. You can give orders while the game is paused.", "way": {"speed": 1}},
+ {"id": "gap", "title": "Four walls", "goal": "Close the gap in the walls", "help": "The walls stand, but no room is closed. Look for a missing tile, also at the corners.", "way": {"group": "Build", "tool": "Wooden wall", "near": "door"}},
+ {"id": "walls", "title": "Four walls", "goal": "Build walls all round a place for everyone, with a door", "help": "9 by 7 tiles holds eight beds and a fire. The first storm can kill people who have no walls.", "way": {"group": "Build", "tool": "Wooden wall"}},
+ {"id": "hearth", "title": "Four walls", "goal": "Build a campfire inside the room", "help": "A closed room keeps its heat.", "way": {"group": "Build", "tool": "Campfire", "near": "room"}},
+ {"id": "beds", "title": "Four walls", "goal": "Build a bed for everyone", "help": "People rest and heal better in a bed, and best where it is warm.", "way": {"group": "Build", "tool": "Bed", "near": "room"}},
+ {"id": "ruins", "title": "A stove", "goal": "Mark a few ruins to be taken apart", "help": "They hold the stone and scrap that a stove is made of.", "way": {"group": "Marks", "tool": "Dig and salvage", "near": "ruin"}},
+ {"id": "stove", "title": "A stove", "goal": "Build a stove in the room", "help": "It cooks faster than a campfire, and meals feed more than raw food.", "way": {"group": "Build", "tool": "Stove", "near": "room"}},
+ {"id": "bench", "title": "Coats and bandages", "goal": "Build a workbench", "help": "People make coats, bandages and spears there. Wolves and raiders come before the year is out.", "way": {"group": "Build", "tool": "Workbench"}},
+ {"id": "keep", "title": "Coats and bandages", "goal": "Say how many bandages, spears and coats to keep", "help": "Six bandages, two spears and a coat to begin with, on the Crafting page. People hunt for hides by themselves.", "way": {"page": "craft"}},
+ {"id": "squad", "title": "Coats and bandages", "goal": "Put whoever carries a spear in a squad", "help": "When wolves or raiders come, call the squad up under Orders and point at them.", "way": {"page": "squads"}}
+]

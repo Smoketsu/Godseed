@@ -96,4 +96,4 @@ static func spoils(sim: Sim, _item: Item) -> float:
 static func alerts(sim: Sim) -> Array:
 	if sim.state.research.idea != "" or Data.more.research.own.ideas.keys().all(func(key: String) -> bool: return knows(sim, key) or waits_for(sim, key) == key) or not sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "desk" and b.built):
 		return []
-	return ["Choose what to study (V)"]
+	return ["The desk stands idle. Choose what to study"]

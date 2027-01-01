@@ -132,11 +132,11 @@ static func alerts(sim: Sim) -> Array:
 	for zone in ROOM:
 		var has := sim.map.zone_cells(zone).size() # tiles marked
 		if has and has < needs(sim, zone):
-			out.append("%s has outgrown its %s: %d of %d tiles" % [sim.god.name, NAMES[zone], has, needs(sim, zone)])
+			out.append(["%s has outgrown its %s: %d of %d tiles. Mark more under Zones" % [sim.god.name, NAMES[zone], has, needs(sim, zone)], {"group": "Zones", "tool": NAMES[zone].capitalize()}])
 		elif has and place(sim, zone) == Vector3i.MAX:
-			out.append("%s can't get to its %s" % [sim.god.name, NAMES[zone]])
+			out.append(["%s can't get to its %s. Clear a wider way, or mark another" % [sim.god.name, NAMES[zone]], {"person": sim.god.id}])
 		elif has == 0 and zone == WorldMap.Zone.DEN and Growing.size(sim) > 0:
-			out.append("%s has no den, so it sleeps where it likes. Mark one of %d tiles under Zones" % [sim.god.name, needs(sim, zone)])
+			out.append(["%s has no den, so it sleeps where it likes. Mark one of %d tiles under Zones" % [sim.god.name, needs(sim, zone)], {"group": "Zones", "tool": "Den"}])
 	return out
 
 

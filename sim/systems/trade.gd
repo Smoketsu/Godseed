@@ -285,4 +285,4 @@ static func words(load: Dictionary) -> String:
 
 ## Says that a trader is here.
 static func alerts(sim: Sim) -> Array:
-	return ["A trader from %s is here (V)" % list()[sim.state.trade.trader].name] if sim.state.trade.trader else []
+	return ["A trader from %s is here. See what they buy and sell" % list()[sim.state.trade.trader].name] if sim.state.trade.trader else []

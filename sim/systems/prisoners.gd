@@ -484,9 +484,9 @@ static func alerts(sim: Sim) -> Array:
 	var out: Array = [] # the warnings
 	for c in all(sim):
 		if c.more.prisoner.state == "down":
-			out.append("%s, a raider, is bleeding and could be taken prisoner" % c.name)
+			out.append(["%s, a raider, is bleeding and could be taken prisoner. Mark a closed room with a bed as a prison" % c.name, {"group": "Orders", "tool": "Prison"}])
 		elif held(c) and c.hunger <= 0.0:
-			out.append("%s is starving in the cell" % c.name)
+			out.append(["%s is starving in the cell. Have food in store, and someone free to bring it" % c.name, {"person": c.id}])
 		elif held(c) and c.more.prisoner.way == "hold":
-			out.append("%s is locked up. Click them to say what becomes of them" % c.name)
+			out.append(["%s is locked up. Say what becomes of them" % c.name, {"person": c.id}])
 	return out

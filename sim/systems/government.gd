@@ -272,7 +272,7 @@ static func mood(sim: Sim, p: Person) -> Array:
 
 ## Warns before people start to leave.
 static func alerts(sim: Sim) -> Array:
-	return ["People are ready to leave (V)"] if sim.state.government.approval < UNREST else []
+	return ["People are ready to leave. The Government page says why"] if sim.state.government.approval < UNREST else []
 
 
 ## Says that `p` leads or is confined, on the Work tab. `tab` is the open tab.

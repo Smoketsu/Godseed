@@ -205,4 +205,4 @@ static func remember(sim: Sim, old: Dictionary) -> void:
 static func alerts(sim: Sim) -> Array:
 	if not empty(sim):
 		return []
-	return ["Nobody is left. The Menu has the whole story, and a way to begin again"] if sim.state.ruins.over else ["Nobody lives here. Let time pass: someone may come"]
+	return [["Nobody is left. The Menu has the whole story, and a way to begin again", {"window": "menu"}]] if sim.state.ruins.over else [["Nobody lives here. Let time pass: someone may come", {"speed": 1}]]

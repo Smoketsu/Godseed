@@ -5,6 +5,13 @@ extends RefCounted
 const TITLE := "Health"
 ## Group it is listed in. One of Windows.AREAS.
 const AREA := "People"
+## What the page is for, in one line.
+const ABOUT := "Who is hurt or ill, how bad it is, and who looks after them."
+
+
+## Whether the page is listed for a new player yet: once somebody is hurt or ill, or has died. `sim` is the game.
+static func matters(sim: Sim) -> bool:
+	return sim.people.values().any(func(p: Person) -> bool: return not p.wounds.is_empty() or not p.illness.is_empty() or not p.alive)
 
 
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.

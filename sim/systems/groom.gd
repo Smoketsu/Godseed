@@ -123,8 +123,8 @@ static func alerts(sim: Sim) -> Array:
 	if sim.god == null or crew(sim) == 0:
 		return []
 	if due(sim) and not ladder(sim):
-		return ["Nobody can reach %s's back to groom it. Keep a ladder in store, on the Crafting page" % sim.god.name]
-	return ["%s has sores. It takes %d people at once to groom it: raise Egg in their work" % [sim.god.name, crew(sim)]] if sim.state.groom.sores >= HURTS else []
+		return [["Nobody can reach %s's back to groom it. Keep a ladder in store, on the Crafting page" % sim.god.name, {"page": "craft"}]]
+	return [["%s has sores. It takes %d people at once to groom it: raise Egg in their work" % [sim.god.name, crew(sim)], {"window": "work"}]] if sim.state.groom.sores >= HURTS else []
 
 
 ## Its coat, for its panel. `_g` is the god.

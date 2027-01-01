@@ -254,7 +254,7 @@ static func alerts(sim: Sim) -> Array:
 	if sim.god == null or want.is_empty():
 		return []
 	var hours := (pushes_at(sim) - sim.tick) / sim.ticks(1.0 / 24.0) as float # until it has had enough
-	return ["%s %s. %s" % [sim.god.name, Data.more.giant.own.wants[want.why], "There is no way through" if want.has("hopeless") else ("It is about to push through" if hours <= 0.0 else "Clear a way %d tiles wide, or it will push through in %d hours" % [WIDTHS[Growing.size(sim)], ceili(hours)])]]
+	return [["%s %s. %s" % [sim.god.name, Data.more.giant.own.wants[want.why], "There is no way through. Cut trees or take something down" if want.has("hopeless") else ("It is about to push through" if hours <= 0.0 else "Clear a way %d tiles wide, or it will push through in %d hours" % [WIDTHS[Growing.size(sim)], ceili(hours)])], {"person": sim.god.id}]]
 
 
 ## How much room it needs, for its panel.

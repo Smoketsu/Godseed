@@ -5,6 +5,13 @@ extends RefCounted
 const TITLE := "Families"
 ## Group it is listed in. One of Windows.AREAS.
 const AREA := "People"
+## What the page is for, in one line.
+const ABOUT := "Who lives with whom, whose children they are, and who is growing old."
+
+
+## Whether the page is listed for a new player yet: once the first year is over. `sim` is the game.
+static func matters(sim: Sim) -> bool:
+	return Ruins.lived(sim) >= Sim.DAYS_PER_YEAR
 
 
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.

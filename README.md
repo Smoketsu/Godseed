@@ -37,6 +37,10 @@ You start paused with 100 wood and about a day of food. A good first morning: a 
 
 The game autosaves every morning and when you quit. Every key above except Esc, F1 and F2 can be changed.
 
+## The first year
+
+A new game shows one goal at a time on the left, points at the button or the place it means with a gold frame or ring, and moves on when it is done. Every warning says what to do; click a goal or a warning to go there. Pages of the Village window appear as they start to matter. **Guide for new players** in the Settings turns all of this off. The goals are in `data/guide.json` and what counts as done is in `ui/guide.gd`.
+
 ## Settings
 
 The title screen and the menu (Esc) open the Settings: sound levels, window size, text size, colours for those who can't tell red from green, less flickering and trembling, keys, and what the game does by itself when something serious happens. **What the game may contain** lists everything that can be turned off: each dark act, the flesh vats, lasting injuries, revolts and blood. Those choices hold for every new game; in a game that is already running, the tuning panel (F1) changes them. `ui/settings.gd` keeps them in `user://settings.cfg`.

@@ -5,6 +5,13 @@ extends RefCounted
 const TITLE := "Squads"
 ## Group it is listed in. One of Windows.AREAS.
 const AREA := "Beyond"
+## What the page is for, in one line.
+const ABOUT := "Who fights, with what and beside whom. Call a squad up under Orders."
+
+
+## Whether the page is listed for a new player yet: once there is something to fight or to fight with. `sim` is the game.
+static func matters(sim: Sim) -> bool:
+	return Ruins.lived(sim) >= Sim.DAYS_PER_SEASON * 2 or sim.state.squads.howled or sim.living().any(func(p: Person) -> bool: return p.gear.has("weapon")) or not Squads.enemies(sim).is_empty()
 
 
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.

@@ -4,6 +4,18 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### A first year that teaches (Milestone 7, part 2)
+
+A scripted newcomer who does only what the goals and warnings say lived through the first winter in 15 of 15 games (five lands, three seeds each). With the first wording of the goals 10 of 15 games lost half or more of their people, nearly all to hunger, so they now ask for 80 field tiles and twenty bushes.
+
+| Change | Why | Variables affected |
+|---|---|---|
+| One goal at a time, from the first campfire to spears and coats, with a gold frame around the button and a ring around the place it means. It goes away when done | The plan. Before, all lessons were listed at once and only the egg's own needs were explained | `data/guide.json` (new), `Data.guide`, `ui/guide.gd` (new): `now()`, `open()`, `place()`, `TOO_LATE`; `Hud._goal`, `_near`, `_pointer`, `_ring` (new) |
+| Every warning says what to do about it, and clicking it goes there: to a person, a tile, a tool, a page or a window | The plan | `Sim.warnings()` (new), `Hud.go()`, `_tool_named()` (new); `alerts()` of a system may give [line, way] |
+| Pages of the Village window appear when they start to matter, and each says in one line what it is for | The plan. Twenty-one pages on the first day were too many | `matters()` and `ABOUT` on every page (new) |
+| All of this can be turned off: "Guide for new players" in the Settings | For returning players | `play/guide` in `ui/settings.gd` |
+| Long lists of warnings scroll, and no longer run under the commands | Seen at 1280 by 720 | `Hud._fit_lessons()`, `_lessons_area`, `_commands_box`, `LESSONS_WIDTH` 250 pixels (new) |
+
 ### Title screen, new game and settings (Milestone 7, parts 2 and 3)
 
 | Change | Why | Variables affected |

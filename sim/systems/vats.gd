@@ -318,9 +318,9 @@ static func mood(sim: Sim, _p: Person) -> Array:
 static func notices(sim: Sim) -> Array:
 	var out: Array = [] # the warnings
 	if all(sim).any(func(c: Creature) -> bool: return not asleep(c)):
-		out.append("Someone in the vats is awake (V)")
+		out.append("Someone in the vats is awake. Decide on the Rule page what becomes of them")
 	if open(sim) and sim.day - sim.state.vats.found < 3 and sim.state.vats.used.is_empty():
-		out.append("Something warm was found in a husk (V)")
+		out.append("Something warm was found in a husk. The Rule page says what you can do with it")
 	return out
 
 

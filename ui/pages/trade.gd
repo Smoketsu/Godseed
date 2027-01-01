@@ -5,6 +5,8 @@ extends RefCounted
 const TITLE := "Trade"
 ## Group of the page's button in the list of pages.
 const AREA := "Beyond"
+## What the page is for, in one line.
+const ABOUT := "What the four settlements buy and sell, and sending goods to them."
 ## Width of each half of the bargain. Unit: pixels.
 const HALF := 316
 
@@ -18,6 +20,11 @@ static var _buy: Dictionary = {}
 static var _sell: Dictionary = {}
 ## IDs of the people chosen for a caravan. Unit: person ID. Range: any number; one to three can go. Changed by: the player.
 static var _people: Array = []
+
+
+## Whether the page is listed for a new player yet: once the first season is over, or a trader came. `sim` is the game.
+static func matters(sim: Sim) -> bool:
+	return Ruins.lived(sim) >= Sim.DAYS_PER_SEASON or sim.state.trade.trader != ""
 
 
 ## What to show beside the page's name about `sim`: some words, and whether they need the player.

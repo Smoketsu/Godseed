@@ -314,7 +314,7 @@ static func mood(sim: Sim, p: Person) -> Array:
 static func warnings(sim: Sim) -> Array:
 	var own: Dictionary = sim.state.mortal # shorthand
 	if sim.god and own.warned:
-		return ["%s is %s: %d%% health. %s" % [sim.god.name, "close to death" if own.warned == 2 else "badly hurt", roundi(sim.god.condition * 100), "Keep enemies away from it" if Squads.threat(sim, sim.god.cell, Squads.NOTICE) else ("It is starving" if sim.god.hunger <= 0.0 else "Give people Heal and Egg work so they nurse it")]]
+		return [["%s is %s: %d%% health. %s" % [sim.god.name, "close to death" if own.warned == 2 else "badly hurt", roundi(sim.god.condition * 100), "Keep enemies away from it" if Squads.threat(sim, sim.god.cell, Squads.NOTICE) else ("It is starving" if sim.god.hunger <= 0.0 else "Give people Treat and Egg work so they nurse it")], {"person": sim.god.id}]]
 	if own.phase == "egg" and own.choice == "":
 		return ["%s left an egg. Decide whether to hatch it" % own.dead[-1][1]]
 	return []

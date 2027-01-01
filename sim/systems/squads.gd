@@ -456,12 +456,12 @@ static func alerts(sim: Sim) -> Array:
 		var kinds := {} # name -> how many
 		for c in foes:
 			kinds[Data.creatures[c.kind].many] = kinds.get(Data.creatures[c.kind].many, 0) + 1
-		out.append("%s here. Call up a squad under Orders" % " and ".join(kinds.keys().map(func(name: String) -> String: return "%d %s" % [kinds[name], name])))
+		out.append(["%s here. Call up a squad under Orders" % " and ".join(kinds.keys().map(func(name: String) -> String: return "%d %s" % [kinds[name], name])), {"group": "Orders", "person": foes[0].id}])
 	elif sim.state.squads.wolves > 0.0 and sim.state.squads.howled:
-		out.append("Wolves are near. They will come by tomorrow night")
+		out.append("Wolves are near. They will come by tomorrow night. Have a squad with spears ready")
 	var up := sim.living().filter(func(p: Person) -> bool: return p.drafted) # who is called up
 	if foes.is_empty() and not up.is_empty():
-		out.append("Called up, and doing no work: %s" % sim._names(up))
+		out.append(["Called up, and doing no work: %s. Stand them down under Orders" % sim._names(up), {"group": "Orders"}])
 	return out
 
 

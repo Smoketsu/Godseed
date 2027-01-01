@@ -5,6 +5,13 @@ extends RefCounted
 const TITLE := "Newcomers"
 ## Group it is listed in. One of Windows.AREAS.
 const AREA := "People"
+## What the page is for, in one line.
+const ABOUT := "People who ask to stay. Say yes or no before they walk on."
+
+
+## Whether the page is listed for a new player yet: once somebody asks, or the first year is over. `sim` is the game.
+static func matters(sim: Sim) -> bool:
+	return not sim.state.migrants.group.is_empty() or Ruins.lived(sim) >= Sim.DAYS_PER_YEAR
 
 
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.

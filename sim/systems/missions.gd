@@ -259,7 +259,7 @@ static func can_work(_sim: Sim, p: Person, job: String) -> bool:
 
 ## Warns on the last day of a mission.
 static func alerts(sim: Sim) -> Array:
-	return sim.state.missions.open.filter(func(one: Dictionary) -> bool: return one.day <= sim.day + 1 and not away_for(sim, one.kind)).map(func(one: Dictionary) -> String: return "%s: a mission is about to run out" % Data.more.missions.own.kinds[one.kind].name)
+	return sim.state.missions.open.filter(func(one: Dictionary) -> bool: return one.day <= sim.day + 1 and not away_for(sim, one.kind)).map(func(one: Dictionary) -> String: return "%s: this mission is about to run out. See what is left to do" % Data.more.missions.own.kinds[one.kind].name)
 
 
 ## Says that `p` is Godbitter, or what they prayed for. `tab` is the open tab of their card.

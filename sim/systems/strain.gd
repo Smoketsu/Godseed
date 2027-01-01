@@ -223,7 +223,7 @@ static func alerts(sim: Sim) -> Array:
 	var near := sim.living().filter(func(p: Person) -> bool: return p.more.has("strain") and not p.more.strain.broke) # who is close to breaking
 	if near.is_empty():
 		return []
-	return ["%s close to breaking down: %s. A friend can talk to them, and so can Calm" % [near[0].name + " is" if near.size() == 1 else "%s are" % sim._names(near), near[0].more.strain.why]]
+	return [["%s close to breaking down: %s. A friend can talk to them, and so can Calm" % [near[0].name + " is" if near.size() == 1 else "%s are" % sim._names(near), near[0].more.strain.why], {"person": near[0].id}]]
 
 
 ## Why `p` is under strain, on the Thoughts tab of their card. `tab` is the open tab.

@@ -24,6 +24,8 @@ const TABS := {"work": "Work", "gear": "Gear", "thoughts": "Thoughts", "ties": "
 const CARD_BODY := Vector2i(388, 270)
 ## Pages of the hatchling's panel, key -> [button, hint].
 const GOD_PAGES := {"hand": ["Hand", "Praise it, scold it, feed it, and see what it needs"], "body": ["Body", "How old and how big it is, and what that means"], "learned": ["Learned", "Its habits, and who it likes"]}
+## Width of the warnings and the goal on the left. Unit: pixels.
+const LESSONS_WIDTH := 250
 ## Width of one colonist in that row. Unit: pixels.
 const CARD := 58
 ## Width of the open group of tools. Unit: pixels.
@@ -85,6 +87,18 @@ var _ground_tile := Vector3i.MAX
 var _lessons := VBoxContainer.new()
 ## Frame of the lessons and warnings. Unit: none. Range: one. Changed by: _show_lessons().
 var _lessons_frame := PanelContainer.new()
+## Lets them scroll when there are more than fit above the commands. Unit: none. Range: one. Changed by: never.
+var _lessons_area := ScrollContainer.new()
+## The goal on screen; see _next_goal(). Unit: none. Range: an entry of data/guide.json, data/lessons.json or the care steps, or empty. Changed by: _show_lessons().
+var _goal: Dictionary = {}
+## The place on the map that the goal means. Unit: tiles. Range: any tile, or Vector3i.MAX for none. Changed by: _show_lessons().
+var _near := Vector3i.MAX
+## Draws the ring around the place the goal means, under every panel. Unit: none. Range: one. Changed by: never.
+var _ring := Control.new()
+## Draws the frame around the button the goal points at. Unit: none. Range: one. Changed by: never.
+var _pointer := Control.new()
+## Frame of the commands at the bottom left. Unit: none. Range: one. Changed by: set once by _build_bottom().
+var _commands_box: PanelContainer
 ## Second row of tools. Unit: none. Range: one. Changed by: _open_tools().
 var _tools := HFlowContainer.new()
 ## Frame of the second row of tools. Unit: none. Range: one. Changed by: _open_tools().
@@ -131,9 +145,16 @@ func _ready() -> void:
 	root.theme = Look.theme()
 	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(root)
+	root.add_child(_ring)
 	_build_top()
 	_build_sides()
 	_build_bottom()
+	root.add_child(_pointer)
+	for over in [_ring, _pointer]:
+		over.set_anchors_preset(Control.PRESET_FULL_RECT)
+		over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pointer.draw.connect(_draw_pointer)
+	_ring.draw.connect(_draw_ring)
 	root.add_child(_news)
 	_place(_news, Control.PRESET_CENTER_TOP, 8)
 	_news.offset_top = 60
@@ -205,7 +226,10 @@ func _build_sides() -> void:
 	root.add_child(_lessons_frame)
 	_place(_lessons_frame, Control.PRESET_TOP_LEFT, 8)
 	_lessons_frame.offset_top = 52
-	_lessons_frame.add_child(_lessons)
+	_lessons_area.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_lessons_area.add_child(_lessons)
+	_lessons_frame.add_child(_lessons_area)
+	_lessons.minimum_size_changed.connect(_fit_lessons)
 	root.add_child(_inspector_frame)
 	_place(_inspector_frame, Control.PRESET_BOTTOM_RIGHT, 8)
 	root.add_child(_ground)
@@ -252,6 +276,7 @@ func _build_bottom() -> void:
 	var frame := PanelContainer.new() # frame of the commands
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	column.add_child(frame)
+	_commands_box = frame
 	var grid := GridContainer.new() # the commands, two to a row
 	grid.columns = 2
 	frame.add_child(grid)
@@ -375,6 +400,8 @@ func tell(text: String) -> void:
 
 ## Refreshes numbers a few times a second. `delta` is seconds since the last frame.
 func _process(delta: float) -> void:
+	_pointer.queue_redraw()
+	_ring.queue_redraw()
 	_message_left -= delta
 	if _message_left <= 0.0:
 		_message.text = ""
@@ -582,48 +609,127 @@ func _state(p: Person) -> Array:
 	return ["Well", Art.LEAF]
 
 
-## Shows warnings, then the egg's lessons with the next one explained. After it hatches, the first steps of raising it take their place.
+## The goal to show now, as an entry with words and a "way", or an empty dictionary: the first year's, then the first steps of raising the hatchling.
+func _next_goal() -> Dictionary:
+	var sim := world.sim # shorthand
+	if not Settings.of("play", "guide") or Mortal.gone(sim) or sim.living().is_empty():
+		return {}
+	if sim.god == null:
+		return Guide.now(sim)
+	for step in Data.god.care:
+		if not sim.tally.has("copied" if step.id == "copied" else "hand_" + step.id):
+			var out: Dictionary = step.duplicate() # the step, pointing at the god
+			out.way = {"person": sim.god.id}
+			return out
+	return {}
+
+
+## Shows warnings, then the one goal to reach now. Clicking either leads to where something can be done about it.
 func _show_lessons() -> void:
 	var sim := world.sim # shorthand
-	var alerts := sim.alerts() # warnings now
-	var steps: Array = Data.god.care if sim.god else Data.lessons # what to learn
-	var finished := steps.filter(func(step: Dictionary) -> bool: return sim.tally.has("copied" if step.id == "copied" else "hand_" + step.id) if sim.god else sim.egg.lessons.has(step.id)) # what is done
-	var key := str(alerts) + str(finished.size()) + str(sim.god != null) # what the panel depends on
+	var warnings := sim.warnings() # what is wrong now, each with a way
+	_goal = _next_goal()
+	_near = Guide.place(sim, _goal.way.near) if _goal.get("way", {}).has("near") else Vector3i.MAX
+	var key := str(warnings) + str(_goal) # what the panel depends on
 	if key == _lessons_key:
 		return
 	_lessons_key = key
 	Look.clear(_lessons)
-	var pages := {} # warning -> page of the Village window about it
-	for pair in Systems.having("alerts"):
-		if ResourceLoader.exists("res://ui/pages/%s.gd" % pair[0]):
-			for line in pair[1].alerts(sim):
-				pages[line] = pair[0]
-	for line in alerts:
-		if not pages.has(line):
-			Look.label(_lessons, line, Art.EMBER, 14, 250)
-			continue
-		var link := Look.button(_lessons, line, func() -> void: page_asked.emit(pages[line]), "Click to open its page") # opens the page
-		link.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		link.custom_minimum_size.x = 250
-		link.add_theme_color_override("font_color", Art.EMBER)
-	var over := (sim.god != null and finished.size() == steps.size()) or Mortal.gone(sim) # nothing left to explain
-	_lessons_frame.visible = not (over and alerts.is_empty())
-	if over:
-		return
-	Look.label(_lessons, "Raising %s" % sim.god.name if sim.god else "The egg's first year", Art.GOLD, 15)
-	var next_shown := false # true once the next lesson is explained
-	for lesson in steps:
-		var done: bool = lesson in finished # whether it is finished
-		if done:
-			Look.label(_lessons, "✓ " + lesson.title, Art.LEAF)
-		if done:
-			continue
-		Look.label(_lessons, lesson.title, Art.SLATE if next_shown else Art.BONE)
-		if not next_shown:
-			next_shown = true
-			Look.label(_lessons, lesson.goal, Art.BONE, 13, 250)
-			Look.label(_lessons, lesson.help, Art.SLATE, 12, 250)
+	for one in warnings:
+		_link(one[0], one[1], Art.EMBER, 14)
+	_lessons_frame.visible = not (warnings.is_empty() and _goal.is_empty())
+	if not _goal.is_empty():
+		Look.label(_lessons, _goal.title, Art.GOLD, 15)
+		if _goal.has("way"):
+			_link(_goal.goal, _goal.way, Art.BONE, 14)
+		else:
+			Look.label(_lessons, _goal.goal, Art.BONE, 14, LESSONS_WIDTH)
+		Look.label(_lessons, _goal.help, Art.SLATE, 12, LESSONS_WIDTH)
+	_fit_lessons()
+
+
+## Makes the panel of warnings as high as they are, but no higher than the room above the commands.
+func _fit_lessons() -> void:
+	var room := root.size.y - _lessons_frame.offset_top - _commands_box.size.y - 40 # pixels between its top and the commands, less the edges
+	_lessons_area.custom_minimum_size.y = minf(_lessons.get_combined_minimum_size().y, room)
+	_lessons_frame.reset_size()
+
+
+## Adds a button reading `words` in `colour` at `points` size to the lessons. It leads along `way`.
+func _link(words: String, way: Dictionary, colour: Color, points: int) -> void:
+	var link := Look.button(_lessons, words, go.bind(way), "Click to go there") # the button
+	link.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	link.custom_minimum_size.x = LESSONS_WIDTH
+	link.add_theme_font_size_override("font_size", roundi(points * Look.text))
+	link.add_theme_color_override("font_color", colour)
+
+
+## Takes the player along `way`, to where something can be done; see ui/guide.gd for what a way holds.
+func go(way: Dictionary) -> void:
+	if way.has("person") and world.sim.being(way.person):
+		world.look_at_person(way.person)
+	if way.has("near") or way.has("cell"):
+		var c: Vector3i = way.cell if way.has("cell") else Guide.place(world.sim, way.near) # the tile it is about
+		if c != Vector3i.MAX:
+			world.look_at_tile(c)
+	if way.has("group"):
+		if _tools_open != way.group:
+			_open_tools(way.group)
+		var button := _tool_named(way.get("tool", "")) # the tool it is about
+		if button and not button.get_meta("tool").has("now"): # an order that acts at once is left to the player
+			world.set_tool(button.get_meta("tool"))
+	if way.has("page"):
+		page_asked.emit(way.page)
+	if way.has("window"):
+		window_asked.emit(way.window)
+	if way.has("speed"):
+		speed_chosen.emit(way.speed)
+
+
+## The button of tool `name` in the open group, or null.
+func _tool_named(name: String) -> Button:
+	for child in _tools.get_children():
+		if child.text.to_lower() == name.to_lower():
+			return child
+	return null
+
+
+## The button that the goal on screen points at, or null if it points at none or the player has just used it.
+func _pointed() -> Control:
+	var way: Dictionary = _goal.get("way", {}) # where it leads
+	if way.has("group"):
+		if _tools_open != way.group:
+			return _commands[way.group]
+		var button := _tool_named(way.tool) # the tool to take
+		return null if button == null or button.button_pressed else button
+	if way.has("page"):
+		return _opens.village
+	if way.has("speed"):
+		return _speeds[int(way.speed)]
+	if way.has("person") and picked.get("person", 0) != way.person and _people.has(way.person):
+		return _people[way.person].button
+	return null
+
+
+## The colour of what points: gold that comes and goes, or stays when the player chose no flickering.
+func _beat() -> Color:
+	return Color(Art.GOLD, 1.0 if Settings.of("screen", "calm") else 0.75 + 0.25 * sin(Time.get_ticks_msec() / 250.0))
+
+
+## Draws a gold frame around the button the goal points at.
+func _draw_pointer() -> void:
+	var button := _pointed() # what to press
+	if button and button.is_visible_in_tree():
+		_pointer.draw_rect(button.get_global_rect().grow(4), _beat(), false, 3.0)
+
+
+## Draws a ring on the map around the place the goal means.
+func _draw_ring() -> void:
+	if not _goal.is_empty() and _near != Vector3i.MAX and _near.z == world.layer:
+		var at := world.to_screen(WorldView.tile_middle(_near)) # middle of the ring
+		var wide := 4.5 if _goal.way.near == "egg" else 1.0 # its radius in tiles
+		_ring.draw_arc(at, world.to_screen(WorldView.tile_middle(_near) + Vector2(wide * Art.TILE, 0)).x - at.x, 0.0, TAU, 48, _beat(), 2.0)
 
 
 ## Shows the picked person, tile or egg.

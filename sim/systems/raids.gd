@@ -273,4 +273,4 @@ static func trod(sim: Sim, c: Creature) -> void:
 
 ## Warns of raiders on the way.
 static func alerts(sim: Sim) -> Array:
-	return ["%s are coming. They will be here %s" % [_who(sim.state.raids.from), "within a day" if tower(sim) else "very soon"]] if sim.state.raids.next > 0.0 and sim.state.raids.seen else []
+	return [["%s are coming. They will be here %s. Call up a squad under Orders" % [_who(sim.state.raids.from), "within a day" if tower(sim) else "very soon"], {"group": "Orders", "tool": "Call up squad 1"}]] if sim.state.raids.next > 0.0 and sim.state.raids.seen else []
