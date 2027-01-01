@@ -9,6 +9,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Change | Why | Variables affected |
 |---|---|---|
 | Newcomers are 42 at most, and the young find partners before the old do | In one fifteen-year test game eight couples formed and all were too old for children. Only half the games saw a founder's grandchild | `NEWCOMERS_OLD` 42 (was 50), `Families.new_day()` |
+| People become a couple at a lower opinion of each other | Couples formed so late that their children had no time to have children | `Families.FOND` 18 (was 25) |
 
 ### Customs and old acts (Milestone 6, part 5)
 

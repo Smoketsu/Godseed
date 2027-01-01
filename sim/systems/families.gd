@@ -14,7 +14,7 @@ const HELPS := 6
 ## What children do. Keys of data/jobs.json.
 const LIGHT := ["tend", "cook", "farm", "haul", "clean", "study"]
 ## Opinion two people need of each other to become a couple. Unit: opinion points.
-const FOND := 25
+const FOND := 18
 ## Most years between partners. Unit: years.
 const GAP := 15
 ## Age after which nobody has children. Unit: years.
