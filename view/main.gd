@@ -17,6 +17,10 @@ var world := WorldView.new()
 var hud := Hud.new()
 ## The larger windows. Unit: none. Range: one. Changed by: never.
 var windows := Windows.new()
+## Whether there is a game to go on with; the world behind the title screen of a first visit is none. Unit: none. Range: true or false. Changed by: _ready(), _leave_title().
+var playing: bool = false
+## The screen before the game. Unit: none. Range: one. Changed by: never.
+var title := Title.new()
 ## How fast the game runs here, for the report. Unit: none. Range: one. Changed by: _process(), _tick(), play().
 var pace := Pace.new()
 ## Everything heard. Unit: none. Range: one. Changed by: never.
@@ -40,6 +44,7 @@ var _chosen: JavaScriptObject
 ## Builds the screen, then continues the newest autosave or starts a new game.
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
+	Settings.apply(get_window())
 	sound.world = world
 	add_child(sound) # first, so that it hears every button added after it
 	add_child(world)
@@ -53,6 +58,7 @@ func _ready() -> void:
 	hud.world = world
 	windows.world = world
 	add_child(hud)
+	add_child(title)
 	add_child(windows)
 	world.commanded.connect(give)
 	hud.commanded.connect(give)
@@ -61,10 +67,12 @@ func _ready() -> void:
 	hud.window_asked.connect(windows.open)
 	hud.page_asked.connect(windows.open_page)
 	windows.asked.connect(_do)
+	title.asked.connect(_do)
 	windows.toggled.connect(func(_open: bool) -> void: hud.show_window(windows.current))
 	var saved := Reports.load_game(AUTOSAVE) # game to continue
 	play(saved if saved else _new(randi() % 1000000))
-	hud.tell("Welcome back. The game is paused." if saved else "Eight people, one egg. %s Press Space to begin." % sim.map.land().about)
+	playing = saved != null
+	_show_title()
 	if "measure" in OS.get_cmdline_user_args():
 		_measure()
 
@@ -84,6 +92,20 @@ func play(game: Sim) -> void:
 	hud.show_people()
 	hud.skip_news()
 	set_speed(0)
+
+
+## Shows the title screen over the game, which waits.
+func _show_title() -> void:
+	set_speed(0)
+	hud.visible = false
+	title.show_start("%s, %s" % [Sim.date(sim.day), sim.map.land().name.to_lower()] if playing and not sim.state.ruins.over else "")
+
+
+## Leaves the title screen for the game.
+func _leave_title() -> void:
+	playing = true
+	title.visible = false
+	hud.visible = true
 
 
 ## Sets the speed to `value`; -1 switches between paused and the last speed.
@@ -135,8 +157,8 @@ func _tick() -> void:
 	var began := Time.get_ticks_usec() # when this tick began
 	sim.step()
 	pace.tick((Time.get_ticks_usec() - began) / 1000.0, sim.tick)
-	if sim.state.squads.alarm == sim.tick and speed > 1: # an attack begins
-		set_speed(1)
+	if sim.state.squads.alarm == sim.tick and Settings.serious(speed) != speed: # an attack begins
+		set_speed(Settings.serious(speed))
 	if sim.state.ruins.over and not ended:
 		ended = true
 		set_speed(0)
@@ -163,23 +185,46 @@ func _autosave(data: Dictionary) -> void:
 		hud.tell("The autosave failed. Is the disk full?")
 
 
-## A new game from `seed_value`, in the land and with the egg chosen in the menu, or else those that go with the seed.
+## A new game from `seed_value`, as chosen on the title screen, or else as goes with the seed.
 func _new(seed_value: int) -> Sim:
-	return Sim.start(seed_value, 8, windows.land if windows.land else WorldMap.chance_land(seed_value), _form(seed_value))
+	var out := Sim.start(seed_value, 8, Title.chosen.land if Title.chosen.land else WorldMap.chance_land(seed_value), _form(seed_value)) # the game
+	Settings.begin(out)
+	return out
 
 
-## The form chosen in the menu for the next god, or else the one that goes with `seed_value`.
+## The form chosen on the title screen for the next god, or else the one that goes with `seed_value`.
 func _form(seed_value: int) -> String:
-	return windows.form if windows.form else Forms.chance(seed_value)
+	return Title.chosen.form if Title.chosen.form else Forms.chance(seed_value)
 
 
 ## Does what a window asked for: `what` is the request and `value` its name, seed, folder or note.
 func _do(what: String, value: String) -> void:
 	match what:
+		"continue":
+			_leave_title()
+			hud.tell("Welcome back. Press Space to go on.")
+		"back":
+			_show_title()
+		"title":
+			windows.close()
+			_keep(AUTOSAVE)
+			_show_title()
+			if value == "new":
+				title.show_new()
+		"window":
+			windows.open(value)
+		"look":
+			var before := Look.text # size of the text until now
+			Settings.apply(get_window())
+			Look.rescale(hud.root, Look.text / before)
+			hud.show_people()
+			if title.visible:
+				_show_title()
 		"new":
 			_keep(PREVIOUS)
+			_leave_title()
 			play(_new(int(value) if value.is_valid_int() else (hash(value) if value else randi() % 1000000)))
-			hud.tell("World %d, %s. Press Space to begin." % [sim.world_seed, sim.map.land().name.to_lower()])
+			hud.tell("Eight people, one egg. %s Press Space to begin." % sim.map.land().about)
 		"new_hatched":
 			_do("new", value)
 			give({"do": "hatch"})
@@ -187,6 +232,7 @@ func _do(what: String, value: String) -> void:
 			var old := Ruins.legacy(sim) # what is left of this village
 			var next := randi() % 1000000 # seed of the new game
 			play(Sim.start(next, 8, old.biome, _form(next)))
+			Settings.begin(sim)
 			Ruins.remember(sim, old)
 			Reports.checkpoint(sim)
 			hud.tell("The same country, years later. The old village is on the World map. Press Space to begin.")
@@ -196,6 +242,7 @@ func _do(what: String, value: String) -> void:
 			var loaded := Reports.load_game(value) # the saved game
 			if loaded:
 				_keep(PREVIOUS)
+				_leave_title()
 				play(loaded)
 				hud.tell("Loaded %s. Press Space to go on." % value)
 			else:
@@ -215,7 +262,7 @@ func _do(what: String, value: String) -> void:
 
 ## Saves the game being played as `name`, unless it is a replay or is over.
 func _keep(name: String) -> void:
-	if replay == null and not sim.state.ruins.over:
+	if playing and replay == null and not sim.state.ruins.over:
 		Reports.save_game(sim, name)
 
 
@@ -226,6 +273,7 @@ func _replay(name: String) -> void:
 	if again == null or again.sim == null:
 		hud.tell("That report is damaged or from a newer version.")
 		return
+	_leave_title()
 	play(again.sim)
 	replay = again
 	windows.replaying = true
@@ -272,11 +320,12 @@ func _brought_in(file: String, bytes: PackedByteArray) -> void:
 		return
 	hud.tell("Added the save \"%s\"." % name)
 	windows.close() # opening an open window closes it
-	windows.open("menu") # with the new save in its list
+	windows.open("load") # with the new save in its list
 
 
 ## Plays the newest autosave at full speed for half a minute, saves a report and quits. Started with  Godseed.exe -- measure  to test a build.
 func _measure() -> void:
+	_leave_title()
 	await get_tree().create_timer(3.0).timeout # past the slow first frames
 	pace.clear()
 	set_speed(6)

@@ -4,7 +4,7 @@ extends CanvasLayer
 
 ## The player gave a command to the simulation.
 signal commanded(order: Dictionary)
-## The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "take_out" (name of a save to download), "bring_in" (a save file to add), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit".
+## The player asked for something Main does: "title" ("new" for its new-game page), "look" (the choices about the screen changed), "save" (name), "load" (name), "take_out" (name of a save to download), "bring_in" (a save file to add), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit".
 signal asked(what: String, value: String)
 ## A window opened or closed.
 signal toggled(open: bool)
@@ -17,14 +17,12 @@ const PAGE := 120
 ## World in view. Unit: none. Range: one. Changed by: set once by Main.
 var world: WorldView
 
-## Name of the open window. Unit: none. Range: "" for none, "work", "village", "chronicle", "tuning", "report", "menu", "year" or "last". Changed by: open(), close().
+## Name of the open window. Unit: none. Range: "" for none, "work", "village", "chronicle", "tuning", "report", "menu", "load", "settings", "contains", "credits", "year" or "last". Changed by: open(), close().
 var current: String = ""
 ## True while a report is being replayed. Unit: none. Range: true or false. Changed by: Main.
 var replaying: bool = false
-## Land for the next new game. Unit: none. Range: a key of data/biomes.json, or "" to leave it to the seed. Changed by: the menu.
-var land: String = ""
-## Form of the god in the next new game. Unit: none. Range: a key of "forms" in data/more/forms.json, or "" to leave it to the seed. Changed by: the menu.
-var form: String = ""
+## Action waiting for its new key. Unit: none. Range: one of Settings.KEYS, or "". Changed by: the settings page, _input().
+var _binding: String = ""
 
 ## Full-screen parent of the window. Unit: none. Range: one. Changed by: never.
 var _root := Control.new()
@@ -62,7 +60,7 @@ func open(name: String) -> void:
 	var inside := VBoxContainer.new() # the window's contents
 	_frame.add_child(inside)
 	var top := Look.row(inside) # title and close button
-	var title := Look.label(top, {"work": "Work", "village": "The village", "chronicle": "The Chronicle", "tuning": "Tuning", "report": "Report this moment", "menu": "Godseed", "year": "A year at the crater", "last": "The last page"}[name], Art.GOLD, 20) # window title
+	var title := Look.label(top, {"work": "Work", "village": "The village", "chronicle": "The Chronicle", "tuning": "Tuning", "report": "Report this moment", "menu": "Godseed", "load": "Load a game", "settings": "Settings", "contains": "What the game may contain", "credits": "Credits", "year": "A year at the crater", "last": "The last page"}[name], Art.GOLD, 20) # window title
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Look.button(top, "Close", close, "Esc")
 	call("_fill_" + name, inside)
@@ -83,8 +81,15 @@ func close() -> void:
 	toggled.emit(false)
 
 
-## Closes the window on Esc. `event` is any key press that a text box didn't use.
+## Takes the new key for an action, or closes the window on Esc. `event` is any key press that a text box didn't use.
 func _input(event: InputEvent) -> void:
+	if _binding and event is InputEventKey and event.pressed:
+		if event.physical_keycode != KEY_ESCAPE: # which always closes things
+			Settings.bind(_binding, event.physical_keycode)
+		_binding = ""
+		_reopen("settings")
+		get_viewport().set_input_as_handled()
+		return
 	if current != "" and event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
 		close()
 		get_viewport().set_input_as_handled()
@@ -152,7 +157,7 @@ func _fill_village(inside: VBoxContainer) -> void:
 func _page_button(list: Node, page: String, action: Callable) -> Label:
 	var button := Look.choice(list, load("res://ui/pages/%s.gd" % page).TITLE, page == _page, action) # the button
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_font_size_override("font_size", roundi(13 * Look.text))
 	button.custom_minimum_size.y = 22
 	for state in ["normal", "hover", "pressed", "hover_pressed"]: # lower than other buttons, so that every page fits a small screen
 		var low: StyleBox = _root.theme.get_stylebox(state, "Button").duplicate() # the usual look with less space
@@ -372,7 +377,7 @@ func _fill_report(inside: VBoxContainer) -> void:
 	box.grab_focus.call_deferred()
 
 
-## Fills `inside` with saving, loading, replays and new games.
+## Fills `inside` with saving, and the ways to other games and to the settings.
 func _fill_menu(inside: VBoxContainer) -> void:
 	if world.sim.state.ruins.over:
 		Look.button(inside, "The last page", open.bind("last"), "How it all went, and a new game in the same country")
@@ -384,34 +389,22 @@ func _fill_menu(inside: VBoxContainer) -> void:
 	Look.button(line, "Save", func() -> void:
 		asked.emit("save", save_name.text)
 		close(), "A save with the same name is replaced").disabled = replaying
-	line = Look.row(inside)
-	var seed_box := LineEdit.new() # seed of the new world
-	seed_box.custom_minimum_size.x = 250
-	seed_box.placeholder_text = "Seed (leave empty for a random world)"
-	line.add_child(seed_box)
-	Look.button(line, "New game", func() -> void:
-		close()
-		asked.emit("new", seed_box.text), "The current game is kept as \"Previous game\"")
-	Look.button(line, "New game, already hatched", func() -> void:
-		close()
-		asked.emit("new_hatched", seed_box.text), "Skips the egg. The hatchling is there from the first morning, but so is the first year's work: food, shelter and the winter are still ahead")
-	line = Look.row(inside) # lands to choose from
-	Look.label(line, "Land", Art.GOLD)
-	var about := Look.label(inside, _about_land(), Art.BONE, 13, 440) # what the chosen one is like
-	about.custom_minimum_size.y = 58 # room for the longest, so nothing moves when another is chosen
-	var buttons := {} # land -> its button
-	for key in [""] + Data.biomes.keys():
-		buttons[key] = Look.choice(line, Data.biomes[key].name if key else "Any", key == land, func() -> void:
-			land = key
-			about.text = _about_land()
-			for other in buttons:
-				buttons[other].set_pressed_no_signal(other == land))
-	if Forms.all().size() > 1:
-		_choose_form(inside)
-	var list := _scroll(inside, 440, 230) # saves and reports
-	Look.label(list, "Load a game", Art.GOLD, 15)
+	Look.button(inside, "Load a game", open.bind("load"))
+	Look.button(inside, "New game", func() -> void: asked.emit("title", "new"), "You choose first. This game is kept as \"Previous game\"")
+	Look.button(inside, "Settings", open.bind("settings"))
+	Look.button(inside, "Title screen", func() -> void: asked.emit("title", ""))
+	Look.label(inside, "World %d, %s." % [world.sim.world_seed, world.sim.map.land().name.to_lower()], Art.SLATE, 13)
+	if OS.has_feature("web"):
+		Look.label(inside, "Saves stay in this browser. The game saves itself each morning, so save here before you close the tab.", Art.SLATE, 13, 320)
+		return
+	Look.button(inside, "Quit", func() -> void: asked.emit("quit", ""), "The game is autosaved first")
+
+
+## Fills `inside` with the saves and the reports that can be replayed.
+func _fill_load(inside: VBoxContainer) -> void:
+	var list := _scroll(inside, 440, 380) # saves and reports
 	for save in Reports.save_names():
-		line = Look.row(list) # one save
+		var line := Look.row(list) # one save
 		var opens := Look.button(line, save, func() -> void: # the button that loads it
 			close()
 			asked.emit("load", save))
@@ -426,7 +419,7 @@ func _fill_menu(inside: VBoxContainer) -> void:
 	else:
 		Look.button(list, "Open the saves folder", func() -> void:
 			DirAccess.make_dir_recursive_absolute(Reports.SAVES)
-			OS.shell_show_in_file_manager(ProjectSettings.globalize_path(Reports.SAVES)), "Put a save downloaded from the browser version here, and open this menu again")
+			OS.shell_show_in_file_manager(ProjectSettings.globalize_path(Reports.SAVES)), "Put a save downloaded from the browser version here, and open this page again")
 	Look.label(list, "Replay a report", Art.GOLD, 15)
 	for report in Reports.report_names():
 		Look.button(list, report, func() -> void:
@@ -434,39 +427,107 @@ func _fill_menu(inside: VBoxContainer) -> void:
 			asked.emit("replay", report), "Plays up to a day before the report, exactly as it went").alignment = HORIZONTAL_ALIGNMENT_LEFT
 	if Reports.report_names().is_empty():
 		Look.label(list, "No reports yet. Press F2 to make one.", Art.SLATE)
-	if OS.has_feature("web"):
-		Look.label(inside, "Saves stay in this browser. The game saves itself each morning, so save here before you close the tab.", Art.SLATE, 13, 440)
-		return
-	Look.button(inside, "Quit", func() -> void: asked.emit("quit", ""), "The game is autosaved first")
 
 
-## What the land chosen for the next new game is like, in words.
-func _about_land() -> String:
-	if land == "":
-		return "The seed decides. You are in world %d, %s." % [world.sim.world_seed, world.sim.map.land().name.to_lower()]
-	var info: Dictionary = Data.biomes[land] # the land
-	return "%s\nPlenty of %s.\nHard: %s." % [info.about, info.plenty, info.hard]
+## Fills `inside` with the player's own choices.
+func _fill_settings(inside: VBoxContainer) -> void:
+	var list := _scroll(inside, 560, 480) # all of them
+	Look.label(list, "Sound", Art.GOLD, 15)
+	for kind in Sound.KINDS:
+		var line := Look.row(list) # one level
+		Look.label(line, kind).custom_minimum_size.x = 200
+		var slider := HSlider.new() # the level
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.value = Sound.level(kind)
+		slider.custom_minimum_size.x = 260
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.value_changed.connect(func(value: float) -> void: Sound.set_level(kind, value))
+		line.add_child(slider)
+	Look.label(list, "Screen", Art.GOLD, 15)
+	if not OS.has_feature("web"):
+		_setting(list, "Whole screen", "screen", "full", {"On": true, "Off": false})
+		var sizes := {} # words -> width
+		for width in Settings.SIZES:
+			@warning_ignore("integer_division")
+			sizes["%d × %d" % [width, width * 9 / 16]] = width
+		_setting(list, "Window", "screen", "size", sizes)
+	_setting(list, "Text", "screen", "text", Settings.TEXTS)
+	_setting(list, "Good and bad in blue and orange", "screen", "safe", {"On": true, "Off": false}, "Instead of green and orange, for players who are colour-blind")
+	_setting(list, "Flickering and trembling", "screen", "calm", {"On": false, "Off": true}, "Of fires, and of the egg and the god when they are afraid")
+	Look.label(list, "Play", Art.GOLD, 15)
+	_setting(list, "At an attack or a death", "play", "serious", {"Pause": "pause", "Normal speed": "slow", "Go on": "nothing"})
+	_setting(list, "Guide for new players", "play", "guide", {"On": true, "Off": false}, "Goals for the first year, and pages that appear when they start to matter")
+	Look.button(list, "What the game may contain", open.bind("contains"), "Dark acts, blood, the vats, lasting injuries and revolts")
+	Look.label(list, "Keys", Art.GOLD, 15)
+	Look.label(list, "Click one, then press the key it should have. What had that key gets the old one.", Art.SLATE, 13, 540)
+	var grid := GridContainer.new() # action and key, two to a line
+	grid.columns = 4
+	list.add_child(grid)
+	for action in Settings.KEYS:
+		Look.label(grid, Settings.KEYS[action][0], Art.BONE, 13).custom_minimum_size.x = 140
+		var button := Look.choice(grid, Settings.key_name(action), action == _binding, func() -> void: # its key
+			_binding = action
+			_reopen("settings"))
+		button.custom_minimum_size.x = 100
+		if action == _binding:
+			button.text = "Press a key"
 
 
+## Adds a row to `list` for the choice `key` in `section` of the Settings, called `words`. `values` holds what can be chosen, words -> value. `hint` shows on hover.
+func _setting(list: Node, words: String, section: String, key: String, values: Dictionary, hint: String = "") -> void:
+	var line := Look.row(list) # one choice
+	var name := Look.label(line, words) # what it is about
+	name.custom_minimum_size.x = 200
+	name.tooltip_text = hint
+	name.mouse_filter = Control.MOUSE_FILTER_PASS
+	for text in values:
+		Look.choice(line, text, Settings.of(section, key) == values[text], func() -> void:
+			Settings.put(section, key, values[text])
+			if section == "screen":
+				asked.emit("look", "")
+			_reopen("settings"), hint)
 
-## Adds the forms the egg can have to `inside`, to choose from for the next new game.
-func _choose_form(inside: VBoxContainer) -> void:
-	var line := Look.row(inside) # the forms
-	Look.label(line, "Egg", Art.GOLD)
-	var about := Look.label(inside, _about_form(), Art.BONE, 13, 440) # what the chosen one is like
-	about.custom_minimum_size.y = 58 # room for the longest, so nothing moves when another is chosen
-	var buttons := {} # form -> its button
-	for key in [""] + Forms.all().keys():
-		buttons[key] = Look.choice(line, Forms.all()[key].name if key else "Any", key == form, func() -> void:
-			form = key
-			about.text = _about_form()
-			for other in buttons:
-				buttons[other].set_pressed_no_signal(other == form))
+
+## Draws window `name` again where it was scrolled to.
+func _reopen(name: String) -> void:
+	var at := 0 # how far down it was
+	for area in _frame.find_children("*", "ScrollContainer", true, false):
+		at = area.scroll_vertical
+	close()
+	open(name)
+	await get_tree().process_frame # the page has its height from the next frame
+	if _frame:
+		for area in _frame.find_children("*", "ScrollContainer", true, false):
+			area.scroll_vertical = at
 
 
-## What the form chosen for the next new game is like.
-func _about_form() -> String:
-	return Forms.all()[form].text if form else "The seed decides what hatches."
+## Fills `inside` with everything that can be left out of the game.
+func _fill_contains(inside: VBoxContainer) -> void:
+	Look.label(inside, "What is off never happens, in this game and in new ones. Nobody under 16 is ever chosen for a dark act, and there is no sexual violence.", Art.BONE, 14, 480)
+	_toggle(inside, "Wounds shown on people", Settings.of("screen", "blood"), func(on: bool) -> void: Settings.put("screen", "blood", on))
+	for key in Settings.ACTS:
+		_toggle(inside, Settings.ACTS[key], world.sim.tune[key] > 0.0, func(on: bool) -> void:
+			Settings.put("tune", key, float(on))
+			commanded.emit({"do": "tune", "name": key, "value": float(on)}))
+
+
+## Adds a row called `words` to `parent` with On and Off. `on` says which is lit, and `change` is called with the new one.
+func _toggle(parent: Node, words: String, on: bool, change: Callable) -> void:
+	var line := Look.row(parent) # one choice
+	Look.label(line, words).custom_minimum_size.x = 300
+	for value in [true, false]:
+		Look.choice(line, "On" if value else "Off", on == value, func() -> void:
+			change.call(value)
+			_reopen("contains"))
+
+
+## Fills `inside` with who made what.
+func _fill_credits(inside: VBoxContainer) -> void:
+	var list := _scroll(inside, 560, 440) # all of it
+	for line in ["Godseed was designed with Nate and built by Claude.", "Its pictures, sounds and music are made by scripts in the project.", "The symbols in the menus have a licence of their own, which comes with them in the project's folder \"fonts\".", "It runs on the Godot Engine:"]:
+		Look.label(list, line, Art.BONE, 14, 540)
+	Look.label(list, Engine.get_license_text(), Art.SLATE, 12, 540)
 
 
 ## Fills `inside` with how the first year went.

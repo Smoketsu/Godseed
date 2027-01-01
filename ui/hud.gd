@@ -20,8 +20,6 @@ const STRIP := 78
 const GROUND_GAP := 24
 ## Tabs of a colonist's card, key -> name on the button. Systems add lines to them by key.
 const TABS := {"work": "Work", "gear": "Gear", "thoughts": "Thoughts", "ties": "Relationships", "history": "History", "health": "Health"}
-## Colours for lines from systems, tone -> colour.
-const TONES := {"good": Art.LEAF, "bad": Art.EMBER, "plain": Art.BONE, "title": Art.GOLD, "quiet": Art.SLATE}
 ## Width and height of the open tab. Unit: pixels.
 const CARD_BODY := Vector2i(388, 270)
 ## Pages of the hatchling's panel, key -> [button, hint].
@@ -166,7 +164,7 @@ func _place(panel: Control, preset: int, gap: int) -> void:
 func _build_top() -> void:
 	var bar := Look.row(_panel(Control.PRESET_TOP_WIDE, 0)) # the bar
 	_date = Look.label(bar, "", Art.GOLD)
-	_date.custom_minimum_size.x = 300
+	_date.custom_minimum_size.x = 250
 	for value in [0, 1, 3, 6]:
 		_speeds[value] = Look.button(bar, "Pause" if value == 0 else "%d×" % value, func() -> void: speed_chosen.emit(value), {0: "Space", 1: "Key 1", 3: "Key 2", 6: "Key 3"}[value])
 		_speeds[value].toggle_mode = true
@@ -450,14 +448,21 @@ func _announce() -> void:
 			_obituaries.append(event.who)
 		elif event.kind == "hatch":
 			_pinned_news.append(event.text + " It learns from your hand, and from whoever it follows. Click it, or its picture below, to see what it is thinking.")
-			speed_chosen.emit(1)
+			_slow()
 			world.look_at_person(event.who)
 		elif [event.who, event.whom].any(func(id: int) -> bool: return sim.people.has(id) and sim.people[id].pinned):
 			_pinned_news.append(event.text)
-	if quiet and not _obituaries.is_empty() and world.speed > 1.0:
-		speed_chosen.emit(1)
+	if quiet and not _obituaries.is_empty():
+		_slow()
 	if _obituaries.size() + _pinned_news.size() != before:
 		_show_news()
+
+
+## Something serious happened: slows or stops the game, as the player chose.
+func _slow() -> void:
+	var now := Settings.serious(int(world.speed)) # the speed it should have
+	if now != int(world.speed):
+		speed_chosen.emit(now)
 
 
 ## Shows the oldest obituary still unread, else the last five lines of news about pinned people, else nothing.
@@ -535,7 +540,7 @@ func show_people() -> void:
 		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
 		button.add_child(inside)
-		var picture := Portrait.new(p, 1.5) # their face
+		var picture := Portrait.new(p, 1.5 if Look.text == 1.0 else 1.2) # their face, smaller beside large text
 		picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		inside.add_child(picture)
 		var name := Look.label(inside, p.name, Art.GOLD if p.pinned or p is God else Art.BONE, 12) # who it is
@@ -654,7 +659,7 @@ func _inspect() -> void:
 		Look.label(_inspector, p.task.get("label", "Watching"), Art.BONE, 13, 250)
 		Look.bar(_inspector, p.condition, Look.health_colour(p.condition), 170)
 		for line in Systems.lines("creature_lines", [world.sim, p]):
-			Look.label(_inspector, line[0], TONES[line[1]], 13, 250)
+			Look.label(_inspector, line[0], Look.tone(line[1]), 13, 250)
 		_show_asks(_inspector, Systems.lines("creature_buttons", [world.sim, p]))
 	elif p:
 		_inspect_person(p)
@@ -703,7 +708,7 @@ func _inspect_person(p: Person) -> void:
 		var tab := Look.choice(tabs, TABS[name], name == _tab, func() -> void: # its button
 			_tab = name
 			refresh())
-		tab.add_theme_font_size_override("font_size", 12)
+		tab.add_theme_font_size_override("font_size", roundi(12 * Look.text))
 	var strip := PanelContainer.new() # the health summary
 	strip.add_theme_stylebox_override("panel", Look.box(Art.INK, Color("55546e"), 5))
 	side.add_child(strip)
@@ -741,7 +746,7 @@ func _fill_card(p: Person) -> void:
 		Look.label(_card_strip, "Dead", Art.EMBER, 13)
 	call("_tab_" + _tab, p)
 	for line in Systems.lines("person_lines", [world.sim, p, _tab]):
-		Look.label(_card_body, line[0], TONES[line[1]], 13, CARD_BODY.x)
+		Look.label(_card_body, line[0], Look.tone(line[1]), 13, CARD_BODY.x)
 	if p.here():
 		_show_asks(_card_body, Systems.lines("person_buttons", [world.sim, p, _tab]))
 
@@ -884,7 +889,7 @@ func _inspect_god(g: God) -> void:
 		return
 	if _god_page == "body":
 		for line in Systems.lines("god_lines", [sim, g]):
-			Look.label(_inspector, line[0], TONES[line[1]], 13, 270)
+			Look.label(_inspector, line[0], Look.tone(line[1]), 13, 270)
 		return
 	var thought := GodMind.thought(sim) # its reason
 	Look.label(_inspector, g.task.get("label", "Looking around") + (": \"%s\"" % thought if thought else ""), Art.BONE, 14, 270)
@@ -903,7 +908,7 @@ func _inspect_god(g: God) -> void:
 		Look.label(needs, need[0], Art.GOLD if need[0] == "Trust" else Art.BONE, 13).custom_minimum_size.x = 62
 		Look.bar(needs, need[1], Look.health_colour(need[1]), 66)
 	for line in Deeds.trust_lines(sim, g):
-		Look.label(_inspector, line[0], TONES[line[1]], 13, 270)
+		Look.label(_inspector, line[0], Look.tone(line[1]), 13, 270)
 	_show_asks(_inspector, Systems.lines("god_buttons", [sim, g]))
 
 
@@ -911,7 +916,7 @@ func _inspect_god(g: God) -> void:
 func _show_learned(g: God) -> void:
 	var sim := world.sim # shorthand
 	for line in Vows.lines(sim):
-		Look.label(_inspector, line[0], TONES[line[1]], 13, 270)
+		Look.label(_inspector, line[0], Look.tone(line[1]), 13, 270)
 	var best := GodMind.top_habits(g, 7) # its strongest habits
 	Look.label(_inspector, "What it has learned", Art.GOLD, 13)
 	if best.is_empty():
@@ -1009,42 +1014,44 @@ func _tell_building(inside: Control, b: Building) -> void:
 	if b.owner > 0:
 		Look.label(inside, "%s's bed" % world.sim.people[b.owner].name, Art.BONE, 13)
 	for line in Systems.lines("building_lines", [world.sim, b]):
-		Look.label(inside, line[0], TONES[line[1]], 13, 270)
+		Look.label(inside, line[0], Look.tone(line[1]), 13, 270)
 
 
 ## Key shortcuts for tools and windows. `event` is a key press no window used.
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.pressed or event.echo:
+	if not visible or not event.pressed or event.echo:
 		return
-	match event.physical_keycode:
-		KEY_B: _open_tools("Build")
-		KEY_Z: _open_tools("Zones")
-		KEY_M: _open_tools("Marks")
-		KEY_O: _open_tools("Orders")
-		KEY_X: world.set_tool({"do": "remove", "drag": "fill"})
-		KEY_C: world.set_tool({"do": "cancel", "drag": "fill"})
-		KEY_E: use_hand("stroke")
-		KEY_Q: use_hand("slap")
-		KEY_F: use_hand("feed")
-		KEY_R: use_hand("hold")
-		KEY_G: use_hand("point")
-		KEY_T: use_hand("throw")
-		KEY_P: window_asked.emit("work")
-		KEY_V: window_asked.emit("village")
-		KEY_H: window_asked.emit("chronicle")
-		KEY_F1: window_asked.emit("tuning")
-		KEY_F2: window_asked.emit("report")
-		KEY_TAB: world.set_layer(world.layer + 1 if world.layer < 1 else -1)
-		KEY_SPACE: speed_chosen.emit(-1)
-		KEY_1: speed_chosen.emit(1)
-		KEY_2: speed_chosen.emit(3)
-		KEY_3: speed_chosen.emit(6)
-		KEY_ESCAPE:
-			if not world.tool.is_empty():
-				world.set_tool({})
-			elif _tools_open != "":
-				_open_tools(_tools_open)
-			else:
-				window_asked.emit("menu")
+	if event.physical_keycode == KEY_ESCAPE:
+		if not world.tool.is_empty():
+			world.set_tool({})
+		elif _tools_open != "":
+			_open_tools(_tools_open)
+		else:
+			window_asked.emit("menu")
+		get_viewport().set_input_as_handled()
+		return
+	match Settings.action(event.physical_keycode):
+		"build": _open_tools("Build")
+		"zones": _open_tools("Zones")
+		"marks": _open_tools("Marks")
+		"orders": _open_tools("Orders")
+		"remove": world.set_tool({"do": "remove", "drag": "fill"})
+		"clear": world.set_tool({"do": "cancel", "drag": "fill"})
+		"stroke": use_hand("stroke")
+		"slap": use_hand("slap")
+		"feed": use_hand("feed")
+		"hold": use_hand("hold")
+		"point": use_hand("point")
+		"throw": use_hand("throw")
+		"work": window_asked.emit("work")
+		"village": window_asked.emit("village")
+		"chronicle": window_asked.emit("chronicle")
+		"tuning": window_asked.emit("tuning")
+		"report": window_asked.emit("report")
+		"layer": world.set_layer(world.layer + 1 if world.layer < 1 else -1)
+		"pause": speed_chosen.emit(-1)
+		"speed_1": speed_chosen.emit(1)
+		"speed_3": speed_chosen.emit(3)
+		"speed_6": speed_chosen.emit(6)
 		_: return
 	get_viewport().set_input_as_handled()

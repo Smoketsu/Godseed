@@ -931,6 +931,71 @@ func test_deaths_stay_on_screen() -> void:
 	world.free()
 
 
+## Runs `check_it` with the player's settings at their start values, and puts the real ones back afterwards.
+func with_settings(check_it: Callable) -> void:
+	var kept := FileAccess.get_file_as_bytes(Sound.SETTINGS) if FileAccess.file_exists(Sound.SETTINGS) else PackedByteArray() # the file as it was
+	DirAccess.remove_absolute(Sound.SETTINGS)
+	Settings.load_all()
+	await check_it.call()
+	DirAccess.remove_absolute(Sound.SETTINGS)
+	if not kept.is_empty():
+		FileAccess.open(Sound.SETTINGS, FileAccess.WRITE).store_buffer(kept)
+	Settings.load_all()
+
+
+func test_settings_are_kept_and_reach_a_new_game() -> void:
+	await with_settings(func() -> void:
+		var sim := Sim.start(1) # a game with everything as designed
+		var plain := sim.tune.duplicate() # its rules
+		Settings.begin(sim)
+		check(sim.tune == plain, "the rules changed without a choice")
+		Settings.put("tune", "allow_vats", 0.0)
+		Settings.put("play", "hard", "gentle")
+		Sound.set_level("Music", 0.5)
+		Settings.put("screen", "calm", true)
+		Settings.load_all()
+		Settings.begin(sim)
+		check(sim.tune.allow_vats == 0.0 and sim.tune.raids < plain.raids and Settings.of("screen", "calm"), "a choice was lost")
+		check(Sound.level("Music") == 0.5, "the sound level was lost")
+		for key in Data.difficulties:
+			for name in Data.difficulties[key].tune:
+				check(Data.tuning.has(name), "%s changes %s, which doesn't exist" % [key, name])
+		for name in Settings.ACTS:
+			check(Data.tuning.has(name), "%s can't be turned off" % name))
+
+
+func test_keys_can_be_changed() -> void:
+	await with_settings(func() -> void:
+		check(Settings.action(KEY_E) == "stroke" and Settings.words("Stroke it (E)") == "Stroke it (E)", "the first keys are wrong")
+		Settings.bind("stroke", KEY_B)
+		check(Settings.action(KEY_B) == "stroke" and Settings.action(KEY_E) == "build", "the two keys didn't change places")
+		check(Settings.words("Stroke it (E), or F1: rules") == "Stroke it (B), or F1: rules", Settings.words("Stroke it (E), or F1: rules"))
+		var used := Settings.KEYS.keys().map(func(name: String) -> int: return Settings.key(name)) # every key
+		for code in used:
+			check(used.count(code) == 1, "%s does two things" % OS.get_keycode_string(code)))
+
+
+func test_a_serious_moment_slows_the_game_as_chosen() -> void:
+	await with_settings(func() -> void:
+		check(Settings.serious(6) == 1 and Settings.serious(0) == 0, "it doesn't slow down")
+		Settings.put("play", "serious", "pause")
+		check(Settings.serious(6) == 0, "it doesn't pause")
+		Settings.put("play", "serious", "nothing")
+		check(Settings.serious(6) == 6, "it slows down anyway"))
+
+
+func test_an_easy_country_has_easy_years() -> void:
+	var hard := [0, 0] # years with a trouble, when hard_years is 1 and when it is 0
+	for k in 2:
+		for seed_value in 6:
+			var sim := Sim.start(seed_value + 1) # one country
+			sim.tune.hard_years = 1.0 - k
+			sim.day = Sim.DAYS_PER_YEAR
+			Happenings.new_season(sim)
+			hard[k] += int(sim.state.happenings.trouble != "")
+	check(hard == [6, 0], "years with a trouble: %s" % [hard])
+
+
 func test_the_screen_is_laid_out_without_overlaps() -> void:
 	var screen := SubViewport.new() # the smallest screen the game is drawn at
 	screen.size = Vector2i(1280, 720)

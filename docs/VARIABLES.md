@@ -60,6 +60,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `raid_strength` | How many raiders come. | multiplier | 0.0 to 4.0 | 1.0 |
 | `newcomer_rate` | Chance that people come and ask to stay in a season, outside winter and from the second year. It falls to nothing between 12 and 20 people. | chance per season | 0.0 to 1.0 | 0.85 |
 | `study_work` | How much work every idea takes at the desk. | multiplier | 0.1 to 5.0 | 1.0 |
+| `hard_years` | Chance each year, from the second, that one season of it is hard, such as a long winter or a flood. Above 1, long winters are also that much colder. | chance, or multiplier above 1 | 0.0 to 2.0 | 1.0 |
 | `event_rate` | Chance that something out of the ordinary happens in a season, good or bad. | chance per season | 0.0 to 1.0 | 0.85 |
 | `trader_rate` | Chance that a trader visits in a season, if any faction is friendly enough to send one. | chance per season | 0.0 to 1.0 | 0.9 |
 | `robbers` | Chance that someone who goes to trade alone and unarmed is robbed on the way home. More people and weapons lower it. | chance | 0.0 to 1.0 | 0.3 |
@@ -146,6 +147,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `prayers` | Small prayers: what people ask for and in which words. | none | data/prayers.json | editing that file. |
 | `events` | Event templates, key -> text and whether it enters the Chronicle. | none | data/events.json | editing that file. |
 | `lessons` | The egg's lessons in order. | none | data/lessons.json | editing that file. |
+| `difficulties` | Difficulties of a new game, key -> name, text and "tune": tuning variable -> what its start value is multiplied by. | none | data/difficulties.json | editing that file. |
 | `tuning` | Tuning variables, key -> start value, limits, unit and meaning. | none | data/tuning.json | editing that file. |
 
 ## sim/doer.gd
@@ -1378,8 +1380,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SLATE` | Lines and quiet text. |  |  | Fixed |
 | `BONE` | Ordinary text. |  |  | Fixed |
 | `GOLD` | Highlights. |  |  | Fixed |
-| `EMBER` | Warnings. |  |  | Fixed |
-| `LEAF` | Good news. |  |  | Fixed |
+| `EMBER` | Warnings. | colour | one of two | Settings.apply(), for colours that colour-blind players can tell apart. |
+| `LEAF` | Good news. | colour | one of two | Settings.apply(). |
 | `FROST` | Cold and water. |  |  | Fixed |
 
 ## view/chunk.gd
@@ -1402,6 +1404,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `world` | The world on screen. | none | one | never. |
 | `hud` | The menus around it. | none | one | never. |
 | `windows` | The larger windows. | none | one | never. |
+| `playing` | Whether there is a game to go on with; the world behind the title screen of a first visit is none. | none | true or false | _ready(), _leave_title(). |
+| `title` | The screen before the game. | none | one | never. |
 | `pace` | How fast the game runs here, for the report. | none | one | _process(), _tick(), play(). |
 | `sound` | Everything heard. | none | one | never. |
 | `owed` | Ticks owed to the simulation. | ticks | 0 upward | real time and speed. |
@@ -1516,7 +1520,6 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `STRIP` | Height of the row of colonists. | pixels | pixels | Fixed |
 | `GROUND_GAP` | Space between the row of colonists and what is written about the ground. | pixels | pixels | Fixed |
 | `TABS` | Tabs of a colonist's card, key -> name on the button. Systems add lines to them by key. |  |  | Fixed |
-| `TONES` | Colours for lines from systems, tone -> colour. |  |  | Fixed |
 | `CARD_BODY` | Width and height of the open tab. | pixels | pixels | Fixed |
 | `GOD_PAGES` | Pages of the hatchling's panel, key -> [button, hint]. |  |  | Fixed |
 | `CARD` | Width of one colonist in that row. | pixels | pixels | Fixed |
@@ -1567,6 +1570,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_people_key` | IDs the people list was last built from, in order, with pins. | none | any text | show_people(). |
 | `_lessons_key` | Text the lessons panel was last built from, so it is rebuilt only on change. | none | any text | _show_lessons(). |
 
+## ui/look.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `text` | Size of all text. | multiplier | one of Settings.TEXTS | Settings.apply(). |
+
 ## ui/portrait.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -1574,20 +1583,41 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `person` | Person shown. | none | anyone | set once. |
 | `zoom` | How many times larger than in the world. | multiplier | 1 to 4 | set once. |
 
+## ui/settings.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `START` | Start value of every choice, section -> key -> value: screen  full (whole screen), size (width of the window), text (size of the text, as a multiplier), safe (colours that colour-blind players can tell apart), calm (no flickering and trembling), blood (wounds show on people) play    serious (what an attack or a death does to the game's speed: "pause", "slow" or "nothing"), guide (goals and pages appear step by step), told (the note on what the game contains has been read), hard (difficulty of the next new game) keys    action -> key code, see KEYS tune    tuning variable -> value in each new game, for what may be left out, see ACTS |  |  | Fixed |
+| `KEYS` | Actions with a key, action -> [words, its first key]. |  |  | Fixed |
+| `ACTS` | What can be left out of the game, tuning variable -> words. 1 keeps it and 0 leaves it out. |  |  | Fixed |
+| `SIZES` | Widths of the window that can be chosen; the height follows. | pixels | pixels | Fixed |
+| `TEXTS` | Sizes of the text that can be chosen. | multiplier | multiplier | Fixed |
+| `_now` | Choices that differ from START, section -> key -> value. | see START | read from the file when first asked for | put(), load_all(). |
+| `_actions` | Key -> action, for the keys now in use. | key codes | one for each of KEYS | load_all(), bind(). |
+
+## ui/title.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `asked` | The player wants something: "continue", "new" (seed, already hatched or not), "window" (name of a window to open) or "quit". |  |  | Fixed |
+| `_veil` | Covers the world and the clicks meant for it. | none | one | never. |
+| `_box` | What is on it now. | none | one | show_start(), show_note(), show_new(). |
+| `_seed` | Seed typed for the new game. | none | any text, "" for a random one | typing. |
+| `chosen` | Choices for the next new game: "land" and "form", keys of their data or "" to leave them to the seed. The difficulty is among the Settings. | none | see there | the new-game page. |
+
 ## ui/windows.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `commanded` | The player gave a command to the simulation. |  |  | Fixed |
-| `asked` | The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "take_out" (name of a save to download), "bring_in" (a save file to add), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit". |  |  | Fixed |
+| `asked` | The player asked for something Main does: "title" ("new" for its new-game page), "look" (the choices about the screen changed), "save" (name), "load" (name), "take_out" (name of a save to download), "bring_in" (a save file to add), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit". |  |  | Fixed |
 | `toggled` | A window opened or closed. |  |  | Fixed |
 | `AREAS` | Groups of pages in the Village window, in order. Each page in ui/pages names its own. |  |  | Fixed |
 | `PAGE` | Entries of the Chronicle shown at first, and added by its button. Showing all of a long game at once stopped the picture. | entries | entries | Fixed |
 | `world` | World in view. | none | one | set once by Main. |
-| `current` | Name of the open window. | none | "" for none, "work", "village", "chronicle", "tuning", "report", "menu", "year" or "last" | open(), close(). |
+| `current` | Name of the open window. | none | "" for none, "work", "village", "chronicle", "tuning", "report", "menu", "load", "settings", "contains", "credits", "year" or "last" | open(), close(). |
 | `replaying` | True while a report is being replayed. | none | true or false | Main. |
-| `land` | Land for the next new game. | none | a key of data/biomes.json, or "" to leave it to the seed | the menu. |
-| `form` | Form of the god in the next new game. | none | a key of "forms" in data/more/forms.json, or "" to leave it to the seed | the menu. |
+| `_binding` | Action waiting for its new key. | none | one of Settings.KEYS, or "" | the settings page, _input(). |
 | `_root` | Full-screen parent of the window. | none | one | never. |
 | `_frame` | Frame of the open window. | none | one, or null when closed | open(), close(). |
 | `_again` | Draws the open page of the Village window again. | none | a function, or nothing before one was open | _fill_village(). |

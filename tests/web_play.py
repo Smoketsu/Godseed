@@ -90,6 +90,10 @@ with sync_playwright() as play:
     began = time.time()  # when loading began
     open_game(page, address)
     print(f"loaded in {time.time() - began - 5:.1f} s")
+    page.screenshot(path=OUT / "title.png")
+    for _ in range(3):  # New game, then the note on what it contains, then Begin
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(1500)
     first = report(page, "first", "before play")  # report on the untouched game
     assert tick(first) == 0, "the game did not start paused"
 
@@ -126,6 +130,8 @@ with sync_playwright() as play:
     print(f"the autosave was waited for {time.time() - until + SAVE_WAIT:.0f} s")
     print("kept in the browser:", [key for key in kept if "saves" in str(key)])
     open_game(page, address)
+    page.keyboard.press("Enter")  # Continue
+    page.wait_for_timeout(1500)
     again = report(page, "again", "after reload")  # report on the game that comes back
     seeds = [re.search(r"seed (\d+)", text).group(1) for text in (played, again)]  # world before and after
     print(f"after reloading: tick {tick(again)}, seeds {seeds}")
