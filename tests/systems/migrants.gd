@@ -2,13 +2,13 @@ extends RefCounted
 ## Tests of newcomers. `t` is the test runner, tests/run_tests.gd.
 
 
-## The scripted player lets people in while there is food for them, up to Migrants.FULL, and gives each a bed: five more in the cabin of `bot`, then up to nine more cabins for eight each. `sim` is the game.
+## The scripted player lets people in while there is food for them, up to Migrants.FULL, and always up to eight, and gives each a bed: five more in the cabin of `bot`, then up to nine more cabins for eight each. `sim` is the game.
 func play(sim: Sim, bot: Bot) -> void:
 	var beds := sim.buildings.values().filter(func(b: Building) -> bool: return b.kind == "bed").size() # planned or built
 	if not sim.state.migrants.group.is_empty():
 		var size: int = sim.residents().size() + sim.state.migrants.group.size() # people if they stay
 		var food := sim.stock("meal") * 0.6 + sim.stock("turnip") * 0.22 + sim.stock("berries") * 0.18 # days of food for one person
-		sim.command({"do": "newcomers", "welcome": size <= Migrants.FULL and (size <= beds + 5 or not bot.shelter) and food > (size + (Growing.appetite(sim) if sim.god else 0.0)) * (Sim.WINTER_FOOD if sim.season() == 2 else 3.0)}) # with winter ahead they must all last through it
+		sim.command({"do": "newcomers", "welcome": size <= 8 or size <= Migrants.FULL and (size <= beds + 5 or not bot.shelter) and food > (size + (Growing.appetite(sim) if sim.god else 0.0)) * (Sim.WINTER_FOOD if sim.season() == 2 else 3.0)}) # with winter ahead they must all last through it
 	var want := mini(5, sim.residents().size() - 8) # beds beyond the first eight
 	if bot.shelter and sim.residents().size() > 10 + 8 * bot.annexes and bot.annexes < 9 and sim.season() < 2 and sim.stock("wood") > 60:
 		bot.annex(sim)

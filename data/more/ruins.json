@@ -1,0 +1,14 @@
+{
+ "own": {
+  "grow": [["bush", 2], ["tree", 1]],
+  "lasts": ["grave", "stone_wall", "shrine", "stairs_down", "stairs_up", "floor"]
+ },
+ "events": {
+  "alone": {"text": "{what}", "notable": true},
+  "overgrown": {"text": "Another season without anyone. {what}", "notable": true},
+  "wanderers": {"text": "{what}", "notable": true},
+  "welcome": {"text": "{egg} came out to meet them with food, and put it down where they could see it.", "notable": true},
+  "unwelcome": {"text": "{egg} was waiting between the graves. It didn't move, and it didn't look away.", "notable": true},
+  "the_end": {"text": "The god is dead, and nobody is left to warm what it became.", "notable": true}
+ }
+}

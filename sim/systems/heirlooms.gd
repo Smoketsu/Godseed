@@ -82,6 +82,14 @@ static func crafted(sim: Sim, p: Person, kind: String) -> int:
 	return id
 
 
+## Adds an heirloom from an earlier game, `one`, to the list of this one, far from home and without an owner. Returns its ID.
+static func adopt(sim: Sim, one: Dictionary) -> int:
+	var id: int = sim.state.heirlooms.next # its ID
+	sim.state.heirlooms.next += 1
+	list(sim)[id] = {"kind": one.kind, "name": one.name, "maker": 0, "owner": 0, "owners": [], "story": one.story.duplicate(true), "place": "road", "kept": false, "quality": one.quality}
+	return id
+
+
 ## What is on the mind of `p`, as [a word or two for a name, how to say it].
 static func _mind(sim: Sim, p: Person) -> Array:
 	var minds: Dictionary = Data.more.heirlooms.own.minds # the parts
@@ -145,7 +153,7 @@ static func _claims(sim: Sim, p: Person, slot: String) -> Array:
 	if love:
 		out.append([0, love])
 	var near := sim.residents().filter(func(q: Person) -> bool: return q != p and q != love) # everyone else
-	var children := near.filter(func(q: Person) -> bool: return p.kin.get(q.id, "") == "child") # theirs
+	var children := near.filter(func(q: Person) -> bool: return p.kin.get(q.id, "") == "parent") # theirs
 	children.sort_custom(func(a: Person, b: Person) -> bool: return a.age_years > b.age_years or (a.age_years == b.age_years and a.id < b.id))
 	var friends := near.filter(func(q: Person) -> bool: return q not in children and q.age_years >= Squads.ADULT) # the rest who could
 	friends.sort_custom(func(a: Person, b: Person) -> bool: return p.opinion.get(a.id, 0) > p.opinion.get(b.id, 0) or (p.opinion.get(a.id, 0) == p.opinion.get(b.id, 0) and a.id < b.id))
@@ -176,15 +184,19 @@ static func named(sim: Sim, one: Dictionary) -> Person:
 ## The heirloom `id` passes on from its last owner.
 static func _pass(sim: Sim, id: int) -> void:
 	var one: Dictionary = list(sim)[id] # its entry
-	var last: Person = sim.people.get(one.owners[-1]) # who had it
+	var last: Person = sim.people.get(one.owners[-1]) if not one.owners.is_empty() else null # who had it
 	var heir := named(sim, one) # who gets it
 	if heir == null and last:
 		heir = _heir(sim, last, Data.items[one.kind].slot, true)
+	elif heir == null:
+		for p in Government.adults(sim): # it came from another village, so it is anyone's
+			if heir == null and _free(sim, p, Data.items[one.kind].slot):
+				heir = p
 	one.erase("heir")
 	one.owner = heir.id if heir else 0
 	if heir:
 		one.owners.append(heir.id)
-		tell(sim, id, "It came to %s when %s %s" % [heir.name, last.name, "was gone" if last.alive else "died"])
+		tell(sim, id, "It came to %s when %s %s" % [heir.name, last.name, "was gone" if last.alive else "died"] if last else "%s found it in the ruins" % heir.name)
 		sim.note("heirloom_passed", heir, null, one.name)
 
 

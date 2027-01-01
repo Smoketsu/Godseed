@@ -231,6 +231,7 @@ static func call_act(sim: Sim, act: String, p: Person, victim: Person) -> void:
 			Worship.add(sim, 0.0, BLOOD_ICHOR)
 			state.bled = Prayers.season_number(sim)
 			state.trust_cap = maxf(0.0, state.trust_cap - BLOOD_CAP)
+			Mortal.drain(sim)
 			GodMind.trusts(g, -BLOOD_TRUST, "the blood you took")
 			g.opinion[p.id] = -80
 			g.safety = 0.1

@@ -36,7 +36,7 @@ static func start(_sim: Sim) -> Dictionary:
 static func new_season(sim: Sim) -> void:
 	var own: Dictionary = sim.state.raids # shorthand
 	var stream := sim.rng("raids") # random numbers for raids
-	if sim.day < Sim.DAYS_PER_YEAR or own.next > 0.0 or stream.randf() > sim.tune.raids:
+	if Ruins.lived(sim) < Sim.DAYS_PER_YEAR or own.next > 0.0 or stream.randf() > sim.tune.raids:
 		return
 	var wants: Array = ["food", "food", "gear"] + (["god"] if sim.god else []) # what they may be after
 	own.want = wants[stream.randi() % wants.size()]
@@ -82,14 +82,14 @@ static func arrive(sim: Sim, want: String, from: String) -> Array:
 		var c: Creature = group[k] # one of them
 		c.more.until = sim.day + sim.day_time + STAY
 		c.more.look = {"cloth": Data.more.raids.own.cloths[stream.randi() % Data.more.raids.own.cloths.size()], "skin": Data.people.skins[stream.randi() % Data.people.skins.size()], "hair": Data.people.hairs[stream.randi() % Data.people.hairs.size()], "style": stream.randi_range(0, 3)}
-		if not thief and sim.day >= Sim.DAYS_PER_YEAR * 2 and k % 3 == 2:
+		if not thief and Ruins.lived(sim) >= Sim.DAYS_PER_YEAR * 2 and k % 3 == 2:
 			c.kind = "archer"
 			c.name = Data.creatures.archer.name
-	own.groups[own.party] = {"want": "food" if thief else want, "size": group.size(), "down": 0, "took": {}, "thief": thief, "from": from, "done": false}
+	own.groups[own.party] = {"want": "food" if thief else want, "size": group.size(), "down": 0, "took": {}, "thief": thief, "from": from, "done": false, "kill": want == "god" and from == "oath" and stream.randf() < float(Data.more.mortal.own.kills)}
 	if thief:
 		sim.state.squads.alarm = -1 # nobody has noticed yet
 	else:
-		sim.note("raid", null, null, "%s came for %s" % [_who(from), {"food": "the food", "gear": "tools and coats", "god": sim.god.name if sim.god else "the egg"}[want]])
+		sim.note("raid", null, null, "%s came %s %s" % [_who(from), "to kill" if own.groups[own.party].kill else "for", {"food": "the food", "gear": "tools and coats", "god": sim.god.name if sim.god else "the egg"}[want]])
 	return group
 
 
@@ -97,7 +97,7 @@ static func arrive(sim: Sim, want: String, from: String) -> Array:
 static func strength(sim: Sim, from: String) -> int:
 	var people := sim.living().size() # how many live here
 	var wealth: float = Data.items.keys().reduce(func(sum: float, kind: String) -> float: return sum + (sim.stock(kind) if Data.items[kind].has("slot") or Data.items[kind].food > 0 else 0), 0.0) # what is worth taking, in pieces
-	var count := 3.0 + maxf(0.0, floorf(float(sim.day) / Sim.DAYS_PER_YEAR) - 1.0) + maxf(0.0, people - 8.0) / CROWD + minf(2.0, wealth / 800.0) * (1.0 if sim.state.raids.party > 1 else 0.0) # raiders
+	var count := 3.0 + maxf(0.0, floorf(float(Ruins.lived(sim)) / Sim.DAYS_PER_YEAR) - 1.0) + maxf(0.0, people - 8.0) / CROWD + minf(2.0, wealth / 800.0) * (1.0 if sim.state.raids.party > 1 else 0.0) # raiders
 	return clampi(roundi(count * (1.25 if from else 1.0) * sim.tune.raid_strength * sim.map.land().raiders), 1, 16 + maxi(0, ceili((people - 40) / CROWD)))
 
 
@@ -117,7 +117,7 @@ static func _over(sim: Sim, group: Dictionary) -> void:
 	if group.thief:
 		if loot:
 			sim.note("stolen", null, null, loot)
-	elif group.done and group.want == "god":
+	elif group.done and group.want == "god" and not group.get("kill", false):
 		sim.note("raid_lost", null, null, "the god's blood")
 	elif loot:
 		sim.note("raid_lost", null, null, loot)
@@ -133,7 +133,7 @@ static func plan(sim: Sim, c: Creature) -> Dictionary:
 		return Squads.leaving(sim, c)
 	var near: Person = null # someone close enough to fight
 	for p in sim.beings():
-		if not p.fallen and p.awake() and (p is not God or group.want == "god" or Growing.size(sim) == 2 or Strength.lying(sim)) and p.cell.z == c.cell.z and WorldMap.distance(p.cell, c.cell) < (maxf(TURNS, Squads.weapon(c).reach) + Giant.girth(sim, p, p) if near == null else WorldMap.distance(near.cell, c.cell)) and Squads.clear_line(sim, c.cell, p.cell):
+		if not p.fallen and p.awake() and (p is not God or ((group.want == "god" or Growing.size(sim) == 2 or Strength.lying(sim)) and (p.condition > BLED or group.get("kill", false)))) and p.cell.z == c.cell.z and WorldMap.distance(p.cell, c.cell) < (maxf(TURNS, Squads.weapon(c).reach) + Giant.girth(sim, p, p) if near == null else WorldMap.distance(near.cell, c.cell)) and Squads.clear_line(sim, c.cell, p.cell):
 			near = p
 	if near and group.thief:
 		return Squads.leaving(sim, c)
@@ -141,7 +141,7 @@ static func plan(sim: Sim, c: Creature) -> Dictionary:
 		return Brain.task("fight", "Attacking " + near.name, [["fight", near.id]])
 	var goal := Vector3i.MAX # tile it makes for
 	if group.want == "god" and sim.god:
-		if sim.god.condition <= BLED:
+		if sim.god.condition <= BLED and not group.get("kill", false):
 			group.done = true
 			return Squads.leaving(sim, c)
 		goal = sim.god.cell

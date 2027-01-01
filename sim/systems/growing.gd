@@ -130,6 +130,11 @@ static func needs(sim: Sim) -> Array:
 	return [["%d of %d people" % [sim.residents().size(), sim.tune.village_people], sim.residents().size() >= sim.tune.village_people], ["A shrine", not Worship.shrines(sim).is_empty()], ["A god aged %d, now %d" % [Data.more.growing.own.sizes[1].age, int(age(sim))], age(sim) >= Data.more.growing.own.sizes[1].age]]
 
 
+## Warnings about the god's health and its egg, which open this system's page.
+static func alerts(sim: Sim) -> Array:
+	return Mortal.warnings(sim)
+
+
 ## The player's order {"do": "stage"}: holds the festival that makes Hearth a Village. `order` is the order.
 static func command(sim: Sim, order: Dictionary) -> bool:
 	if order.do != "stage":

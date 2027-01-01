@@ -85,7 +85,7 @@ static func new_season(sim: Sim) -> void:
 	var stream := sim.rng("happenings") # random numbers for events
 	mine.due = sim.day + stream.randi_range(1, Sim.DAYS_PER_SEASON - 1) if stream.randf() < sim.tune.event_rate else -1
 	mine.blight = []
-	if sim.day < Sim.DAYS_PER_YEAR:
+	if Ruins.lived(sim) < Sim.DAYS_PER_YEAR:
 		return
 	if sim.season() == 0:
 		var choices: Array = Data.more.happenings.own.troubles.keys().filter(func(key: String) -> bool: return key != mine.before and Data.more.happenings.own.troubles[key].get("land", sim.map.biome) == sim.map.biome and sim.map.land().troubles.get(key, 1) > 0 and (key != "rats" or Government.food_days(sim) > RAT_DAYS)) # what may come

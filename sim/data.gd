@@ -3,7 +3,7 @@ extends RefCounted
 ## Loads the content files in res://data once. Content lives there so new items, buildings and events need no code.
 
 ## Systems that join the game through Systems, in the order they are called. Each has sim/systems/NAME.gd and data/more/NAME.json.
-const SYSTEMS: Array[String] = ["body", "woods", "quality", "heirlooms", "craft", "skills", "nerve", "reckonings", "squads", "raids", "migrants", "research", "government", "happenings", "factions", "trade", "workplaces", "expeditions", "country", "families", "worship", "belief", "miracles", "deeds", "missions", "growing", "giant", "den", "strength", "temper", "groom", "shelter", "vows", "rooms", "comfort", "losses", "strain", "feuds", "trials", "prisoners", "vats", "teaching", "cast", "crews", "matters", "lives", "customs"]
+const SYSTEMS: Array[String] = ["body", "woods", "quality", "heirlooms", "craft", "skills", "nerve", "reckonings", "squads", "raids", "migrants", "research", "government", "happenings", "factions", "trade", "workplaces", "expeditions", "country", "families", "worship", "belief", "miracles", "deeds", "missions", "growing", "giant", "den", "strength", "temper", "groom", "shelter", "vows", "rooms", "comfort", "losses", "strain", "feuds", "trials", "prisoners", "vats", "teaching", "cast", "crews", "matters", "lives", "lineage", "mortal", "ruins", "customs"]
 
 ## The data file of each system, name -> sections. Unit: none. Range: data/more/NAME.json for each of SYSTEMS. Changed by: editing those files.
 static var more: Dictionary = _read_more()

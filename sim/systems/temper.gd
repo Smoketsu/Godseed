@@ -20,7 +20,7 @@ const LEARNS := 0.06
 ## Self-control gained each day with a caretaker who is neither harsh nor hot-tempered. Unit: share a day.
 const EASY := 0.006
 ## Anger gained in a day from each unmet need. Unit: share a day.
-const RISES := {"hungry": 3.0, "can't get to what it needs": 1.5, "lonely": 1.2, "frightened": 1.0, "bored": 0.8, "sore": 0.8}
+const RISES := {"hungry": 3.0, "cut off from what it needs": 1.5, "lonely": 1.2, "frightened": 1.0, "bored": 0.8, "sore": 0.8}
 ## Anger lost in a day when nothing is wrong, and once more after a night in its den. Unit: share a day.
 const COOLS := 1.5
 ## How long it growls before a tantrum. Unit: seconds.
@@ -67,7 +67,7 @@ static func _learn(sim: Sim, by: float) -> void:
 
 ## What is making it angry, as keys of RISES.
 static func reasons(sim: Sim, g: God) -> Array:
-	var wrong := {"hungry": g.hunger < 0.12, "can't get to what it needs": not sim.state.giant.want.is_empty(), "lonely": g.company < 0.1, "frightened": g.safety < 0.3, "bored": g.play < 0.08, "sore": sim.state.groom.sores >= Groom.HURTS} # each of them, and whether it is so
+	var wrong := {"hungry": g.hunger < 0.12, "cut off from what it needs": not sim.state.giant.want.is_empty(), "lonely": g.company < 0.1, "frightened": g.safety < 0.3, "bored": g.play < 0.08, "sore": sim.state.groom.sores >= Groom.HURTS} # each of them, and whether it is so
 	return RISES.keys().filter(func(key: String) -> bool: return wrong[key])
 
 
@@ -78,6 +78,9 @@ static func update(sim: Sim) -> void:
 		return
 	var own: Dictionary = sim.state.temper # shorthand
 	var days := Sim.SLOW / sim.day_ticks() # share of a day since the last update
+	if Ruins.empty(sim): # it grieves
+		own.anger = 0.0
+		return
 	var wrong := reasons(sim, g) # what it is angry about
 	if wrong.is_empty():
 		own.anger = maxf(0.0, own.anger - COOLS * (2.0 if Den.calm(sim) else 1.0) * days)

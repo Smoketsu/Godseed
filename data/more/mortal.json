@@ -1,0 +1,25 @@
+{
+ "own": {
+  "kills": 0.2,
+  "words": {
+   "oath": "The Last Oath lit no fires and sang no songs. They sent one line: \"It is finished. We have no quarrel with the living.\"",
+   "husbandry": "The Husbandry sent a man to look at the body. He shook his head, and asked what it had been fed.",
+   "sealed": "The Sealed sent a short letter. It said that people had managed without gods before, and had kept better records.",
+   "lambent": "The Lambent came at dusk with lamps and baskets of food, and sat with everyone until morning."
+  },
+  "relations": {"oath": 60, "husbandry": -10, "sealed": 10, "lambent": 10},
+  "again": {"oath": -45, "husbandry": 5, "sealed": -5, "lambent": 5},
+  "gift": 24
+ },
+ "events": {
+  "god_half": {"text": "{egg} is hurt, and it shows. People who love it have started staying close.", "notable": true},
+  "god_quarter": {"text": "{egg} can hardly stand. It will die if nobody helps it.", "notable": true},
+  "god_better": {"text": "{egg} is out of danger.", "notable": true},
+  "god_died": {"text": "{what}", "notable": true},
+  "god_word": {"text": "{what}", "notable": true},
+  "god_egg": {"text": "What was left of {what} has drawn in on itself. Where the body lay there is an egg, warm on one side.", "notable": true},
+  "egg_left": {"text": "It was decided: nobody will warm the egg. People walk past it quickly.", "notable": true},
+  "egg_kept": {"text": "It was decided: the egg will be warmed through the winter, and given ichor in the spring.", "notable": true},
+  "god_reborn": {"text": "It looked at everyone as if for the first time. It had the same way of holding its head.", "notable": true}
+ }
+}

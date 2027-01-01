@@ -348,6 +348,9 @@ func _draw_egg() -> void:
 	if sim.god:
 		_actors.draw_texture_rect_region(Art.GOD, Rect2(at + Vector2(0, 16), Vector2(32, 24)), Rect2(Art.POSES.size() * Art.GOD_SIZE.x, 0, 32, 24))
 		return
+	if Mortal.gone(sim) and sim.state.mortal.phase == "body": # where the egg was, and will be
+		Art.draw_god(_actors, at + Vector2(16, 30), "asleep", false, Growing.SCALES[sim.state.mortal.size])
+		return
 	if sim.egg.feeling in ["stir", "afraid"]:
 		at.x += roundf(sin(_clock * 24.0)) * 0.7
 	var stage := clampi(int(sim.egg.wake * 4.0), 0, 3) # which picture

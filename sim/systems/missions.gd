@@ -88,7 +88,7 @@ static func update(sim: Sim) -> void:
 		close(sim, wish, true, "%s stood at the edge and looked for a long time. Then it went looking for its supper." % sim.god.name)
 	var plea := find(sim, "life") # a prayer for someone's life
 	if plea.is_empty():
-		if state.open.size() < MOST and not Worship.shrines(sim).is_empty():
+		if state.open.size() < MOST and not Worship.shrines(sim).is_empty() and not Mortal.gone(sim):
 			_plead(sim)
 		return
 	var p: Person = sim.people[plea.who] # who prayed

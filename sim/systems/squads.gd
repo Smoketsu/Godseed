@@ -83,9 +83,13 @@ static func hit(sim: Sim, q: Person, size: float, wound: String, cause: String) 
 		return false
 	if q is God:
 		size /= 1.0 + Growing.size(sim) # the same blow is less to a bigger body
-	q.condition -= size * SHOCK
-	if q is God: # it is hurt and frightened, but it can't die yet
-		q.condition = maxf(0.05, q.condition)
+	var least := Mortal.floor_for(sim, q.foe, q.condition) if q is God else -INF # what this blow can't go below
+	if q.condition <= least: # a god beaten down gets no more wounds from those who didn't come to kill it
+		return false
+	q.condition = maxf(least, q.condition - size * SHOCK)
+	if q is God: # it is hurt and frightened
+		if Mortal.kills(sim, q.foe) and sim.rng("mortal").randf() < Mortal.TORCHES:
+			wound = "burn"
 		(q as God).safety = maxf(0.0, (q as God).safety - 0.15)
 	Body.hurt(sim, q, wound, Body.pick_part(sim, Data.more.body.own.parts.keys()), size, cause)
 	return false
@@ -206,10 +210,10 @@ static func first(sim: Sim, p: Person, _brain: Brain) -> Dictionary:
 	return Brain.task("drafted", "Holding position", [["hold"]])
 
 
-## What `p`, whom nobody called up, does about enemy `c`: fights if armed and well or cornered, else gets away.
+## What `p`, whom nobody called up, does about enemy `c`: fights if armed and well, cornered or standing in front of a hurt god they love, else gets away.
 static func _react(sim: Sim, p: Person, c: Creature) -> Dictionary:
 	var away := WorldMap.distance(p.cell, c.cell) # how far it is
-	if away < 1.6 or (p.gear.has("weapon") and p.condition > SHAKEN and p.age_years >= ADULT):
+	if away < 1.6 or ((p.gear.has("weapon") or Mortal.shields(sim, p)) and p.condition > SHAKEN and p.age_years >= ADULT):
 		return Brain.task("fight", "Fighting", [["fight", c.id]])
 	return Brain.task("flee", "Getting away", [["go", refuge(sim, p, c)], ["wait", 4]])
 
@@ -343,7 +347,7 @@ static func new_season(sim: Sim) -> void:
 		own.wolves = -1.0
 
 
-## Wolves howl the evening before they come, and then they come. The hatchling's wounds heal here, since people's do in Sim.
+## Wolves howl the evening before they come, and then they come.
 static func update(sim: Sim) -> void:
 	var own: Dictionary = sim.state.squads # shorthand
 	var now := sim.day + sim.day_time # days since the start
@@ -352,12 +356,8 @@ static func update(sim: Sim) -> void:
 		sim.note("wolves_howl")
 	if own.wolves > 0.0 and now >= own.wolves:
 		own.wolves = -1.0
-		pack(sim, "wolf", maxi(1, roundi((2 + floorf(float(sim.day) / Sim.DAYS_PER_YEAR) + floorf(sim.living().size() / 12.0)) * sim.tune.wolves)))
+		pack(sim, "wolf", maxi(1, roundi((2 + floorf(float(Ruins.lived(sim)) / Sim.DAYS_PER_YEAR) + floorf(sim.living().size() / 12.0)) * sim.tune.wolves)))
 		sim.note("wolves_come")
-	if sim.god and (not sim.god.wounds.is_empty() or sim.god.condition < 1.0):
-		var days := Sim.SLOW / sim.day_ticks() # time since the last update
-		var harm := Body.harm(sim, sim.god, days) # health it loses, per day
-		sim.god.condition = clampf(sim.god.condition + (0.3 - harm) * days, 0.05, 1.0)
 
 
 ## Puts `count` creatures of `kind` together at the edge of the map as attack number `party` (0 for animals), to stay for a while, and raises the alarm. Returns them.
