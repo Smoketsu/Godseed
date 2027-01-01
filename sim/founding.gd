@@ -8,7 +8,7 @@ const TRAITS := 2
 ## Oldest founder, except one with a grown child here. Ageing three years a year, the first of them die of old age from about year eight. Unit: years.
 const FOUNDERS_OLD := 40
 ## Oldest newcomer. Unit: years.
-const NEWCOMERS_OLD := 50
+const NEWCOMERS_OLD := 42
 ## Most founders who share one trait. Unit: people.
 const TRAIT_LIMIT := 2
 ## Trait pairs that work against each other, so nobody gets both.
