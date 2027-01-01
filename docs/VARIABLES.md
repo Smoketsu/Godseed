@@ -142,7 +142,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `people` | What people are made from: names, pasts, looks, stories and common lines. | none | data/people.json | editing that file. |
 | `traits` | Traits, key -> name, what they do and their words. | none | data/traits.json | editing that file. |
 | `ties` | Reasons people think well or badly of each other, key -> points and words. | none | data/ties.json | editing that file. |
-| `god` | The hatchling: its actions, names, words and what teaches it. | none | data/god.json | editing that file. |
+| `god` | The hatchling: its actions, names, words and what teaches it. | none | data/god.json, and the forms' own actions | editing that file. |
 | `prayers` | Small prayers: what people ask for and in which words. | none | data/prayers.json | editing that file. |
 | `events` | Event templates, key -> text and whether it enters the Chronicle. | none | data/events.json | editing that file. |
 | `lessons` | The egg's lessons in order. | none | data/lessons.json | editing that file. |
@@ -418,6 +418,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `singers` | IDs of people singing now. | person ID | any living people | evenings at the fire. |
 | `song_until` | Tick at which the song ends. | ticks | 0 upward | starting a song. |
 | `wake_song_at` | Tick at which mourners stop listening and sing. | ticks | 0 when no wake is on, or a tick soon | _hold_wake(), _socialise(). |
+| `god_form` | The god's form, before and after it hatches; saves from before there was a choice have a canine. | none | a key of "forms" in data/more/forms.json | set once, by the player or chance. |
 | `state` | What each system in Data.SYSTEMS remembers, system -> plain data. | see each system | one entry for each that has any | those systems. |
 | `_rng` | Live random streams, name -> generator. Rebuilt from rng_state on load. | none | names in STREAMS | every random choice. |
 | `_brain` | Finds people things to do. | none | one | never. |
@@ -749,6 +750,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TOGETHER` | Chance that getting through a danger or a death together ends it. | share | share | Fixed |
 | `TRUCE` | Opinion the two sides have of each other at least, once it is over. | opinion points | opinion points | Fixed |
 | `CLOSE` | Kin who join in. |  |  | Fixed |
+
+## sim/systems/forms.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `_acts` | Actions of each form, form -> what acts() returns. | none | filled as each form is first needed | acts(). |
 
 ## sim/systems/giant.gd
 
@@ -1509,6 +1516,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `current` | Name of the open window. | none | "" for none, "work", "village", "chronicle", "tuning", "report", "menu", "year" or "last" | open(), close(). |
 | `replaying` | True while a report is being replayed. | none | true or false | Main. |
 | `land` | Land for the next new game. | none | a key of data/biomes.json, or "" to leave it to the seed | the menu. |
+| `form` | Form of the god in the next new game. | none | a key of "forms" in data/more/forms.json, or "" to leave it to the seed | the menu. |
 | `_root` | Full-screen parent of the window. | none | one | never. |
 | `_frame` | Frame of the open window. | none | one, or null when closed | open(), close(). |
 | `_again` | Draws the open page of the Village window again. | none | a function, or nothing before one was open | _fill_village(). |
