@@ -47,7 +47,11 @@ const CROWD := 3
 ## Share of the adults it takes, if that is more. Unit: share.
 const MANY := 0.25
 ## How far someone must be moved to follow. Unit: share.
-const FOLLOWS := 0.3
+const FOLLOWS := 0.2
+## What remembering an old wrong oneself adds to it, and having seen a dark act within the last half year. Unit: share.
+const HEIRS := 0.4
+## See HEIRS. Unit: share.
+const SAW := 0.2
 ## Longest that a fight lasts. Unit: days.
 const FIGHT := 0.2
 ## Health below which someone gives up in it. Unit: share.
@@ -199,7 +203,9 @@ static func followers(sim: Sim, p: Person, wrong: Dictionary) -> Array:
 			return false
 		var moved: float = (q.opinion.get(p.id, 0) - (q.opinion.get(lead.id, 0) if lead else 0)) / 100.0 + (50.0 - q.mood) / 100.0 + (50.0 - sim.state.government.approval) / 100.0 - Deeds.rule(sim) / 200.0 # how much they want a change
 		if not burden(sim, q).is_empty():
-			moved += 0.4
+			moved += HEIRS
+		if sim._remembers(q, "dark"):
+			moved += SAW
 		return moved >= FOLLOWS)
 
 

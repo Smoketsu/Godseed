@@ -15,6 +15,7 @@ extends RefCounted
 ##             owners  everyone who has owned it, person IDs in order
 ##             story   [day, words] for each thing that happened to it, oldest first
 ##             place   "" while it is in the village, else the faction that has it, "road" with a caravan, or "gone"
+##             heir    who its old owner wants to have it, as a person ID; only once they have said so
 ##             kept    true while the player keeps it in the store
 ##   winter  person IDs of the founders who had a coat when the first winter began
 ## The thing itself carries its ID in its mark; see Quality.
@@ -166,11 +167,20 @@ static func _heir(sim: Sim, p: Person, slot: String, quarrels: bool) -> Person:
 	return heir
 
 
+## Whom the owner of `one` wants to have it, or null if they haven't said, or that person can't have it any more.
+static func named(sim: Sim, one: Dictionary) -> Person:
+	var p: Person = sim.people.get(one.get("heir", 0)) # who was named
+	return p if p and p.alive and not p.gone and _free(sim, p, Data.items[one.kind].slot) else null
+
+
 ## The heirloom `id` passes on from its last owner.
 static func _pass(sim: Sim, id: int) -> void:
 	var one: Dictionary = list(sim)[id] # its entry
 	var last: Person = sim.people.get(one.owners[-1]) # who had it
-	var heir := _heir(sim, last, Data.items[one.kind].slot, true) if last else null # who gets it
+	var heir := named(sim, one) # who gets it
+	if heir == null and last:
+		heir = _heir(sim, last, Data.items[one.kind].slot, true)
+	one.erase("heir")
 	one.owner = heir.id if heir else 0
 	if heir:
 		one.owners.append(heir.id)

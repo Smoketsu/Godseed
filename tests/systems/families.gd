@@ -23,13 +23,14 @@ func test_a_couple_has_a_child_who_grows_up(t: SceneTree) -> void:
 	q.opinion[p.id] = 60
 	sim.tune.courtship_rate = 1.0
 	sim.tune.birth_rate = 1.0
+	sim.tune.ageing = 1.0
 	Families.new_day(sim)
 	t.check(Families.partner(sim, p) == q and Families.partner(sim, q) == p, "they aren't a couple")
 	Miracles.touched(p).mark = 40.0
 	Families.new_season(sim)
-	t.check(Families.mine(p).due == sim.day + Families.CARRIED, "no child is coming")
+	t.check(Families.mine(p).due == sim.day + Families.carried(sim), "no child is coming")
 	sim._die(q, "cold")
-	sim.day += Families.CARRIED
+	sim.day += Families.carried(sim)
 	Families.new_day(sim)
 	var child: Person = sim.living()[-1] # the newborn
 	t.check(sim.living().size() == 4 and child.age_years == 0 and child.kin.get(p.id, "") == "child" and p.kin.get(child.id, "") == "parent", "no child was born")
@@ -72,6 +73,7 @@ func test_family_dont_pair_and_the_sour_part(t: SceneTree) -> void:
 
 func test_the_old_die(t: SceneTree) -> void:
 	var sim := fed(t) # a village
+	sim.tune.ageing = 1.0
 	for p in sim.living():
 		p.age_years = 70
 	t.first(sim).age_years = 40
@@ -81,3 +83,17 @@ func test_the_old_die(t: SceneTree) -> void:
 	for season in 40:
 		Families.new_season(sim)
 	t.check(sim.living() == [t.first(sim)] and sim.obituary(sim.people.values()[1]).contains("old age"), "%d are left" % sim.living().size())
+
+
+func test_a_fast_life_has_as_many_deaths_and_births(t: SceneTree) -> void:
+	var sim := fed(t) # a village
+	sim.tune.ageing = 1.0
+	t.check(is_equal_approx(Families.in_season(sim, 0.3), 0.3) and Families.carried(sim) == 15, "the old pace has changed")
+	sim.tune.ageing = 3.0
+	t.check(is_equal_approx(Families.in_season(sim, 0.3), 1.0 - 0.7 * 0.7 * 0.7) and Families.carried(sim) == 5, "three quarters of a year don't pass in a season")
+	for season in 4:
+		Families.new_season(sim)
+	t.check(t.first(sim).age_years == 33, "a year made them %d" % t.first(sim).age_years)
+	var old := sim.snapshot() # as a save from before people aged
+	old.tune.erase("ageing")
+	t.check(Sim.restore(old).tune.ageing == 1.0, "an old save ages faster")

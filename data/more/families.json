@@ -71,17 +71,17 @@
    "max": 1,
    "step": 0.05,
    "unit": "chance per season",
-   "meaning": "Chance each season that a couple under 46 expects a child, while there is food and the village has fewer than 24 people.",
+   "meaning": "Chance each season that a couple under 46 expects a child, while there is food and the village has room. Divided by one more than the young children they have. At a higher ageing it is drawn that much more often.",
    "changed_by": "Tuning panel only"
   },
   "ageing": {
    "group": "The village",
-   "value": 1,
+   "value": 3,
    "min": 0,
    "max": 10,
    "step": 0.5,
    "unit": "years per year",
-   "meaning": "How many years older people grow in one year of the calendar.",
+   "meaning": "How many years older people grow in one year of the calendar. Births and deaths of old age follow it.",
    "changed_by": "Tuning panel only"
   }
  }

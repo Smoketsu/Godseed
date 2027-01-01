@@ -150,7 +150,7 @@ static func new_day(sim: Sim) -> void:
 		if old[0] != now:
 			mine.laws[law] = [now, sim.day]
 			_end(sim, law + "_" + old[0])
-	if mine.on.has("feast") and sim.day % Sim.DAYS_PER_YEAR == FEAST_DAY:
+	if mine.on.has("feast") and not sim.living().is_empty() and sim.day % Sim.DAYS_PER_YEAR == FEAST_DAY:
 		_feast(sim)
 	mine.split = mine.split.filter(func(one: Dictionary) -> bool: return sim.day < one.until)
 	for one in mine.split:
@@ -160,7 +160,7 @@ static func new_day(sim: Sim) -> void:
 
 ## Each spring the village looks back on the year.
 static func new_season(sim: Sim) -> void:
-	if sim.season() != 0 or sim.day == 0:
+	if sim.season() != 0 or sim.day == 0 or sim.residents().is_empty(): # nobody keeps a custom in an empty village
 		return
 	var mine: Dictionary = sim.state.customs # shorthand
 	for key in practices():

@@ -5,6 +5,10 @@ extends RefCounted
 
 ## Traits each founder gets. Unit: traits.
 const TRAITS := 2
+## Oldest founder, except one with a grown child here. Ageing three years a year, the first of them die of old age from about year eight. Unit: years.
+const FOUNDERS_OLD := 40
+## Oldest newcomer. Unit: years.
+const NEWCOMERS_OLD := 50
 ## Most founders who share one trait. Unit: people.
 const TRAIT_LIMIT := 2
 ## Trait pairs that work against each other, so nobody gets both.
@@ -33,7 +37,7 @@ static func make(sim: Sim, count: int) -> Array:
 		p.id = sim.new_id()
 		p.name = names[k] if k < 8 else "%s %d" % [names[k % 8], floori(k / 8.0) + 1]
 		p.bio = past.bio
-		p.age_years = stream.randi_range(18, 68)
+		p.age_years = stream.randi_range(18, FOUNDERS_OLD)
 		p.look = {"cloth": cloths[k % cloths.size()], "skin": words.skins[stream.randi() % words.skins.size()], "style": stream.randi_range(0, 3)}
 		p.lines = past.lines.duplicate()
 		p.urgent = past.urgent.duplicate()
@@ -132,7 +136,7 @@ static func newcomer(sim: Sim, taken: Array = []) -> Person:
 	p.id = sim.new_id()
 	p.name = names[0] if not names.is_empty() else "%s %d" % [words.names[stream.randi() % words.names.size()], p.id]
 	p.bio = past.bio
-	p.age_years = stream.randi_range(18, 60)
+	p.age_years = stream.randi_range(18, NEWCOMERS_OLD)
 	var hairs: Array = words.greys if p.age_years > 54 else words.hairs # colours for their age
 	p.look = {"cloth": words.cloths[stream.randi() % words.cloths.size()], "skin": words.skins[stream.randi() % words.skins.size()], "style": stream.randi_range(0, 3), "hair": hairs[stream.randi() % hairs.size()]}
 	p.lines = past.lines.duplicate()
