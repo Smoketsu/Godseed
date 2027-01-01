@@ -477,6 +477,10 @@
    "text": "{what}",
    "notable": false
   },
+  "trip_found": {
+   "text": "{what} had lost the way home, and found it at last.",
+   "notable": true
+  },
   "trip_back": {
    "text": "{what}",
    "notable": true,

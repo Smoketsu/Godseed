@@ -4,6 +4,16 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### Old acts: more revolts, grandchildren, and a repair
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A game saved while a party was stuck away, because the camp with the heirloom they went for had been forgotten, brings them home when it is opened. So does one where somebody is away with no trip, caravan or mission | The bug is fixed, but games saved with it were not | `Expeditions.mend()` (new), event `trip_found` (new) |
+| More people follow a revolt: close family of anyone the village wronged, anyone at feud with the leader, the unhappy while approval is low, and everyone more the crueller the rule. It takes a fifth of the adults | In three long games none came, though two of those villages sacrificed someone almost every year | `moved()` (new), `FAMILY` 0.4, `FEUD` 0.4, `SOUR` 0.5, `RULED` 0.5 (all new), `MANY` 0.2 (was 0.25) |
+| Someone with too few behind them looks for others for a year before they leave | They left the first time, so a revolt had one chance | `PATIENT` 4 seasons (new), `waits` (new) |
+| Saying sorry is enough less often if the village has done the same again since | It could be said every year for what was done every year | `HOLLOW` 0.2 for each time (new) |
+| Grandchildren of victims remember too, more faintly: they ask once they are 16, and follow others more readily, but don't stay away from the shrine, leave or lead | People live long enough to have them now | `grand` (new), `FAINT` 0.2 (new) |
+
 ### Customs and old acts (Milestone 6, part 5)
 
 | Change | Why | Variables affected |

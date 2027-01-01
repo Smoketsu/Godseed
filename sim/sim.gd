@@ -1336,6 +1336,7 @@ static func restore(data: Dictionary) -> Sim:
 		sim._rng[stream] = generator
 	sim.map.rebuild()
 	Systems.begin(sim)
+	Expeditions.mend(sim)
 	return sim
 
 

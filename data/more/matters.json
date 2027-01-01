@@ -1331,7 +1331,7 @@
     "options": [
      {
       "name": "Tell the truth and say sorry",
-      "does": "Rule +2, approval -3. Six times in ten it is enough for {who}, and more often with a leader who speaks well",
+      "does": "Rule +2, approval -3. Six times in ten it is enough for {who}: more often with a leader who speaks well, less often if it has happened again since",
       "said": "{who} was told everything.",
       "effects": {
        "atone": "sorry"
@@ -1363,7 +1363,7 @@
      },
      {
       "name": "Say nothing",
-      "does": "{who} doesn't let it go. They will stay away from the shrine next, and then look for others who remember",
+      "does": "{who} doesn't let it go. They will stay away from the shrine next, and then look for others who feel the same",
       "said": "Nobody answered {who}.",
       "effects": {}
      }
@@ -1379,7 +1379,7 @@
     "options": [
      {
       "name": "Tell the truth and say sorry",
-      "does": "Six times in ten they go home, and more often with a leader who speaks well. Otherwise {who} leads from now on. Rule +2, approval -3",
+      "does": "Six times in ten they go home: more often with a leader who speaks well, less often if it has happened again since. Otherwise {who} leads from now on. Rule +2, approval -3",
       "said": "They were told everything, late as it was.",
       "effects": {
        "revolt": "talk"

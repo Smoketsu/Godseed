@@ -10,6 +10,7 @@ static func haunted(t: SceneTree, count: int) -> Sim:
 	for p in people:
 		p.age_years = 30
 		p.opinion = {}
+		p.kin = {}
 	people[-1].age_years = 10
 	people[-1].kin[people[0].id] = "child"
 	people[0].kin[people[-1].id] = "parent"
@@ -51,7 +52,11 @@ func test_a_child_grows_up_and_asks(t: SceneTree) -> void:
 	sim.command({"do": "decide", "option": 4})
 	Reckonings.new_season(sim)
 	t.check(not Reckonings.can_work(sim, child, "worship"), "they kneel as before")
-	Reckonings.new_season(sim)
+	for p in sim.living():
+		p.opinion = {sim.state.government.leader: 90}
+	for _k in Reckonings.PATIENT:
+		t.check(not child.gone, "they leave without looking for others")
+		Reckonings.new_season(sim)
 	t.check(child.gone and sim.tally.get("reckoning_leaves", 0) == 1, "with nobody behind them they should leave")
 
 
@@ -141,3 +146,65 @@ func test_revolts_can_be_turned_off(t: SceneTree) -> void:
 	sim.tune.allow_revolts = 0.0
 	rising(sim)
 	t.check(sim.state.reckonings.revolt.is_empty() and sim.people.values()[-1].gone, "they gather all the same")
+
+
+func test_grandchildren_only_ask(t: SceneTree) -> void:
+	var sim := haunted(t, 6) # the game
+	var people := sim.people.values() # everyone, ever
+	var grand: Person = people[3] # the child of the victim's child
+	grand.age_years = 18
+	grand.kin[people[-1].id] = "child"
+	people[0].alive = true # the same again, now that there is a grandchild
+	sim.note("deed_sacrifice", people[0], people[1])
+	people[0].alive = false
+	var heir: Dictionary = sim.state.reckonings.heirs.filter(func(one: Dictionary) -> bool: return one.who == grand.id)[0] # what they remember
+	t.check(heir.grand and not heir.child, "%s" % heir)
+	sim.day += Reckonings.SILENT
+	people[-1].gone = true
+	for _k in 4:
+		sim.state.matters.open = {}
+		Reckonings.new_season(sim)
+	t.check(heir.step == 1 and not grand.gone and Reckonings.can_work(sim, grand, "worship"), "they go further than asking: %s" % heir)
+	t.check("grandparent" in Reckonings.person_lines(sim, grand, "thoughts")[0][0], "their card doesn't say so")
+	sim.state.reckonings.heirs = []
+	sim.state.reckonings.wrongs = []
+	var before := Reckonings.moved(sim, grand, null) # without it
+	sim.state.reckonings.wrongs = [{"id": 9999, "kind": "deed_sacrifice", "day": 30, "victim": people[0].id, "name": "X", "by": 0, "settled": "", "tried": -1}]
+	sim.state.reckonings.heirs = [{"who": grand.id, "wrong": 9999, "child": false, "grand": true, "waits": 0, "step": 0}]
+	t.check(is_equal_approx(Reckonings.moved(sim, grand, null) - before, Reckonings.FAINT), "it doesn't move them")
+
+
+func test_who_follows(t: SceneTree) -> void:
+	var sim := haunted(t, 6) # the game
+	var p: Person = sim.living()[3] # one of the others
+	var lead := Government.leader(sim) # who leads
+	p.mood = 60.0
+	sim.state.government.approval = 70.0
+	sim.state.deeds.rule = 60.0
+	t.check(Reckonings.moved(sim, p, lead) < 0.0, "a happy person in a kind village would rise")
+	sim.state.deeds.rule = -90.0
+	t.check(Reckonings.moved(sim, p, lead) >= Reckonings.FOLLOWS, "nobody minds a cruel rule")
+	sim.state.deeds.rule = 0.0
+	p.mood = 40.0
+	var calm := Reckonings.moved(sim, p, lead) # with approval high
+	sim.state.government.approval = 20.0
+	var sour := Reckonings.moved(sim, p, lead) # and low
+	t.check(sour > calm, "low approval changes nothing")
+	Feuds.begin(sim, p, lead, "took their bed")
+	t.check(Reckonings.moved(sim, p, lead) > sour, "a feud with the leader changes nothing")
+	var wife: Person = sim.living()[2] # who was with the victim
+	var alone := Reckonings.moved(sim, wife, lead) # before that is known
+	wife.kin[wrong(sim).victim] = "partner"
+	t.check(Reckonings.moved(sim, wife, lead) > alone, "their partner doesn't mind")
+
+
+func test_saying_sorry_wears_out(t: SceneTree) -> void:
+	var worked := 0 # times it was enough
+	for k in 12:
+		var sim := haunted(t, 5) # the game
+		sim.rng("reckonings").seed = k
+		for _j in 5:
+			sim.day += 1
+			sim.note("deed_sacrifice", sim.living()[3], sim.living()[0])
+		worked += int(Reckonings.atone(sim, wrong(sim), "sorry"))
+	t.check(worked == 0, "it was enough %d times of 12, though it went on" % worked)

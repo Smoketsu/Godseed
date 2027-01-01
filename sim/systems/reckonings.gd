@@ -1,16 +1,18 @@
 class_name Reckonings
 extends RefCounted
 ## Old acts come back. The children of someone who was killed, maimed or sent away, and the children who watched, grow up knowing. Once they are
-## ADULT they ask for the truth, a season later they stay away from the shrine, and a season after that they leave or gather others for a revolt.
-## The village can say sorry, raise a memorial or hold a trial, which ends it, or frighten them, which only delays it.
+## ADULT they ask for the truth, a season later they stay away from the shrine, and from the season after that they look for others for a revolt. If too
+## few would follow them for a year, they leave.
+## Grandchildren remember more faintly: they ask, and may follow someone else. The village can say sorry, raise a memorial or hold a trial, which ends it, or frighten them, which only delays it.
 ## A revolt is talked about for a season before it comes, and ends in talk, in a new leader or in blood. Nobody under ADULT takes part in any of it.
 ## It adds its warnings and lines to the Customs page.
 ##
 ## sim.state.reckonings holds
 ##   wrongs  what was done: id, kind (the event, or "revolt"), day, victim (person ID), name (of the victim), by (person ID of whoever did it, or 0),
 ##           settled ("" or what ended it, a key of "ends") and tried (day someone last said sorry, -1 for never)
-##   heirs   who remembers: who (person ID), wrong (its id), child (true for a child of the victim, false for a witness), and step: 0 not yet grown or
-##           silent, 1 has asked, 2 stays away from the shrine, 3 has gathered others
+##   heirs   who remembers: who (person ID), wrong (its id), child (true for a child of the victim, false for others), grand (true for a grandchild;
+##           not there in older saves), waits (seasons they have looked for others) and step: 0 not yet grown or silent, 1 has asked, 2 stays away from
+##           the shrine and looks for others, 3 has gathered them. A grandchild only asks, and follows others.
 ##   revolt  the one that is brewing or being fought, or empty: who (person ID), wrong, due (day it comes), with (IDs of those who would follow),
 ##           fight (true once it came to blows), against (IDs of those who stand in their way), until (tick by which the fight is over)
 ##   fallen  who fought in the last fight, as IDs, and day; empty before the first
@@ -36,6 +38,8 @@ const SORRY := 0.6
 const SPEECH := 0.04
 ## How long before someone can say sorry for the same thing again. Unit: days.
 const AGAIN := Sim.DAYS_PER_YEAR
+## How much less often saying sorry is enough for each time the village has done the same again since. Unit: share.
+const HOLLOW := 0.2
 ## Stone for a memorial. Unit: pieces.
 const STONE := 30
 ## How long whoever stands trial is shut away. Unit: days.
@@ -45,13 +49,25 @@ const BREWS := Sim.DAYS_PER_SEASON
 ## Fewest people who make a revolt, with whoever leads it. Unit: people.
 const CROWD := 3
 ## Share of the adults it takes, if that is more. Unit: share.
-const MANY := 0.25
+const MANY := 0.2
 ## How far someone must be moved to follow. Unit: share.
 const FOLLOWS := 0.2
 ## What remembering an old wrong oneself adds to it, and having seen a dark act within the last half year. Unit: share.
 const HEIRS := 0.4
 ## See HEIRS. Unit: share.
 const SAW := 0.2
+## What it adds to be a grandchild of a victim, close family of one, or at feud with the leader. Unit: share.
+const FAINT := 0.2
+## See FAINT. Unit: share.
+const FAMILY := 0.4
+## See FAINT. Unit: share.
+const FEUD := 0.4
+## What approval near 0 adds for someone unhappy, and less the nearer it is to 50. Unit: share.
+const SOUR := 0.5
+## How much the village's rule at its worst adds, and at its best takes away. Unit: share.
+const RULED := 0.5
+## Seasons someone looks for others before they leave. Unit: seasons.
+const PATIENT := 4
 ## Longest that a fight lasts. Unit: days.
 const FIGHT := 0.2
 ## Health below which someone gives up in it. Unit: share.
@@ -116,15 +132,23 @@ static func _keep(sim: Sim, kind: String, victim: Person, by: Person, saw: Array
 	var id := sim.new_id() # the new entry's
 	var found: Array = [] # those who will remember
 	for p in sim.residents():
+		if p == by: # they know well enough
+			continue
 		var child: bool = p != victim and p.kin.get(victim.id, "") == "child" # whether it was their parent
-		if child or (p != victim and p.age_years < ADULT and p.id in saw and kind != "banished"):
-			found.append({"who": p.id, "wrong": id, "child": child, "step": 0})
+		var grand := not child and _grandchild(sim, p, victim.id) # whether it was a grandparent
+		if child or grand or (p != victim and p.age_years < ADULT and p.id in saw and kind != "banished"):
+			found.append({"who": p.id, "wrong": id, "child": child, "grand": grand, "waits": 0, "step": 0})
 	if not found.is_empty():
 		mine.wrongs.append({"id": id, "kind": kind, "day": sim.day, "victim": victim.id, "name": victim.name, "by": by.id if by else 0, "settled": "", "tried": -1})
 		mine.heirs.append_array(found)
 
 
-## Dark acts, banishing and deaths in a revolt are remembered, and a child born after its parent was wronged hears of it. `event` is what was recorded.
+## True if `p` is a grandchild of person `id`.
+static func _grandchild(sim: Sim, p: Person, id: int) -> bool:
+	return p.kin.keys().any(func(parent: int) -> bool: return p.kin[parent] == "child" and sim.people.has(parent) and sim.people[parent].kin.get(id, "") == "child")
+
+
+## Dark acts, banishing and deaths in a revolt are remembered, and a child born after its parent or grandparent was wronged hears of it. `event` is what was recorded.
 static func event(sim: Sim, event: Dictionary) -> void:
 	if not sim.state.has("reckonings"):
 		return
@@ -137,8 +161,9 @@ static func event(sim: Sim, event: Dictionary) -> void:
 			_keep(sim, "revolt", who, null, [])
 	elif event.kind == "born":
 		for wrong in mine.wrongs:
-			if wrong.settled == "" and who.kin.get(wrong.victim, "") == "child":
-				mine.heirs.append({"who": who.id, "wrong": wrong.id, "child": true, "step": 0})
+			var child: bool = who.kin.get(wrong.victim, "") == "child" # whether it was their parent
+			if wrong.settled == "" and (child or _grandchild(sim, who, wrong.victim)):
+				mine.heirs.append({"who": who.id, "wrong": wrong.id, "child": child, "grand": not child, "waits": 0, "step": 0})
 	elif Data.more.reckonings.own.kinds.has(event.kind):
 		_keep(sim, event.kind, who, sim.people.get(event.whom), event.saw)
 
@@ -167,6 +192,8 @@ static func _step(sim: Sim, p: Person, heir: Dictionary, wrong: Dictionary) -> v
 			sim.note("reckoning_asks", p, null, wrong.name)
 			Matters.open(sim, "old_wrong", {"who": p.id, "wrong": wrong.id})
 		1:
+			if heir.get("grand", false): # it is too long ago for more than asking
+				return
 			heir.step = 2
 			sim.note("reckoning_shrine", p, null, words(wrong))
 		2:
@@ -178,7 +205,9 @@ static func _step(sim: Sim, p: Person, heir: Dictionary, wrong: Dictionary) -> v
 				_gather(sim)
 				sim.note("revolt_brews", p, null, words(wrong))
 			else:
-				_leave(sim, p, wrong)
+				heir.waits = heir.get("waits", 0) + 1
+				if heir.waits >= PATIENT or sim.tune.allow_revolts == 0.0:
+					_leave(sim, p, wrong)
 		3:
 			_leave(sim, p, wrong)
 
@@ -195,18 +224,34 @@ static func crowd(sim: Sim) -> int:
 	return maxi(CROWD, ceili(Government.adults(sim).size() * MANY))
 
 
-## The adults who would follow `p` over `wrong`: those who like them, who are unhappy, or who remember it too.
+## True if the village wronged someone close to `p` and hasn't made up for it: a partner, a parent, a child, a brother or a sister.
+static func _bereaved(sim: Sim, p: Person) -> bool:
+	return sim.state.reckonings.wrongs.any(func(wrong: Dictionary) -> bool: return wrong.settled == "" and p.kin.get(wrong.victim, "") in Feuds.CLOSE)
+
+
+## How much `p` wants someone other than `lead`, who may be null, to lead: their mood, what they think of the leader, how the village is ruled, and
+## what was done to them and theirs. From FOLLOWS on they would rise, if they think as well of whoever calls them as of the leader.
+static func moved(sim: Sim, p: Person, lead: Person) -> float:
+	var sad := (50.0 - p.mood) / 100.0 # how unhappy they are; below 0 if they are happy
+	var out: float = sad - Deeds.rule(sim) / 100.0 * RULED # the sum
+	if sad > 0.0:
+		out += maxf(0.0, 50.0 - sim.state.government.approval) / 50.0 * SOUR
+	var own := burden(sim, p) # what they remember themselves
+	if not own.is_empty():
+		out += FAINT if own.get("grand", false) else HEIRS
+	elif _bereaved(sim, p):
+		out += FAMILY
+	if sim._remembers(p, "dark"):
+		out += SAW
+	if lead and not Feuds.between(sim, p, lead).is_empty():
+		out += FEUD
+	return out
+
+
+## The adults who would follow `p` over `wrong`: see moved(). Whoever leads, or did it, never does.
 static func followers(sim: Sim, p: Person, wrong: Dictionary) -> Array:
 	var lead := Government.leader(sim) # whom it is against
-	return Government.adults(sim).filter(func(q: Person) -> bool:
-		if q == p or q == lead or q.id == wrong.by:
-			return false
-		var moved: float = (q.opinion.get(p.id, 0) - (q.opinion.get(lead.id, 0) if lead else 0)) / 100.0 + (50.0 - q.mood) / 100.0 + (50.0 - sim.state.government.approval) / 100.0 - Deeds.rule(sim) / 200.0 # how much they want a change
-		if not burden(sim, q).is_empty():
-			moved += HEIRS
-		if sim._remembers(q, "dark"):
-			moved += SAW
-		return moved >= FOLLOWS)
+	return Government.adults(sim).filter(func(q: Person) -> bool: return q != p and q != lead and q.id != wrong.by and moved(sim, q, lead) + (q.opinion.get(p.id, 0) - (q.opinion.get(lead.id, 0) if lead else 0)) / 100.0 >= FOLLOWS)
 
 
 ## Counts again who would follow.
@@ -276,7 +321,8 @@ static func atone(sim: Sim, wrong: Dictionary, way: String, heir: int = 0) -> bo
 			Deeds.add_rule(sim, HONEST, "The truth was told about %s" % words(wrong))
 			state.approval = maxf(0.0, state.approval + ADMITS)
 			var lead := Government.leader(sim) # who says it
-			if sim.rng("reckonings").randf() >= SORRY + (((Skills.level(lead, "speech") if lead else 0.0) - 5.0) * SPEECH):
+			var since := sim.events.filter(func(event: Dictionary) -> bool: return event.kind == wrong.kind and event.day > wrong.day).size() # times the village has done it again
+			if sim.rng("reckonings").randf() >= SORRY + (((Skills.level(lead, "speech") if lead else 0.0) - 5.0) * SPEECH) - since * HOLLOW:
 				var ids := heirs(sim, wrong).map(func(one: Dictionary) -> int: return one.who) # those who heard it
 				sim.note("reckoning_unmoved", sim.people[heir if heir else ids[0]] if heir or not ids.is_empty() else null, null, words(wrong))
 				return false
@@ -449,7 +495,7 @@ static func person_lines(sim: Sim, p: Person, tab: String) -> Array:
 		if heir.who == p.id:
 			var wrong := wrong_of(sim, heir.wrong) # what
 			var by: Person = sim.people.get(wrong.by) # who did it
-			var text := "%s: %s, who %s in year %d%s" % ["Their parent" if heir.child else "Saw it as a child", wrong.name, Data.more.reckonings.own.kinds[wrong.kind], year(wrong), ", by %s's hand" % by.name if by else ""] # the line
+			var text := "%s: %s, who %s in year %d%s" % ["Their parent" if heir.child else ("Their grandparent" if heir.get("grand", false) else "Saw it as a child"), wrong.name, Data.more.reckonings.own.kinds[wrong.kind], year(wrong), ", by %s's hand" % by.name if by else ""] # the line
 			if wrong.settled:
 				out.append(["%s. It is over: %s" % [text, Data.more.reckonings.own.ends[wrong.settled]], "quiet"])
 			else:

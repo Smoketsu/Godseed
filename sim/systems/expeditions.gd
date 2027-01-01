@@ -139,6 +139,20 @@ static func new_day(sim: Sim) -> void:
 			_return(sim)
 
 
+## Repairs a game saved while a party couldn't come home, because the place they went to had been forgotten: they, and anyone else who is away
+## with no party, caravan or mission to bring them back, are home at once. `sim` has just been loaded.
+static func mend(sim: Sim) -> void:
+	var trip: Dictionary = sim.state.expeditions.trip # the party away
+	if not trip.is_empty() and not places(sim).has(trip.place):
+		sim.state.expeditions.trip = {}
+	var expected: Array = sim.state.expeditions.trip.get("people", []) + sim.state.trade.caravan.get("people", []) + sim.state.missions.trips.map(func(one: Dictionary) -> int: return one.who) # IDs of those who will come back by themselves
+	var lost := sim.residents().filter(func(p: Person) -> bool: return p.away and p.id not in expected) # those who wouldn't
+	for p in lost:
+		sim.come_back(p, sim.doorstep())
+	if not lost.is_empty():
+		sim.note("trip_found", null, null, _names(sim, lost.map(func(p: Person) -> int: return p.id)))
+
+
 ## The party takes option number `number`, and it goes well or badly.
 static func _choose(sim: Sim, number: int) -> void:
 	var trip: Dictionary = sim.state.expeditions.trip # the party away

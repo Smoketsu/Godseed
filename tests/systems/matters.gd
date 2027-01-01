@@ -9,7 +9,7 @@ func play(sim: Sim, _bot: Bot) -> void:
 		return
 	var options: Array = Matters.list()[matter.key].options # the answers
 	var can := range(options.size()).filter(func(k: int) -> bool: return Matters.why_not_choose(sim, matter, options[k]) == "") # those it can give
-	sim.command({"do": "decide", "option": can[sim.day % can.size()]})
+	sim.command({"do": "decide", "option": can[hash([sim.day, matter.key]) % can.size()]})
 
 
 ## A village in its seventh year with everything a matter can be about: a feud, a couple, a leader, a god with a bad habit, full stores, and a past.
