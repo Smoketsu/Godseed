@@ -68,6 +68,7 @@ static func new_day(sim: Sim) -> void:
 		if p.more.has("families") and p.more.families.due and sim.day >= p.more.families.due:
 			_born(sim, p)
 	var single := Government.adults(sim).filter(func(p: Person) -> bool: return partner(sim, p) == null) # who is free
+	single.sort_custom(func(a: Person, b: Person) -> bool: return a.age_years < b.age_years or (a.age_years == b.age_years and a.id < b.id)) # the young find each other first, so that there are children
 	for a in single.size():
 		for b in range(a + 1, single.size()):
 			if _suited(single[a], single[b]) and partner(sim, single[a]) == null and partner(sim, single[b]) == null and sim.rng("families").randf() < sim.tune.courtship_rate:
