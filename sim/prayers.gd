@@ -15,6 +15,8 @@ const JOY := 9.0
 const WOOD_EACH := 12
 ## Meals and raw food for each person that count as enough. Unit: pieces.
 const FOOD_EACH := 4
+## Kinds that everyone lacks or nobody does.
+const SHARED: Array[String] = ["wood", "food", "stove", "table"]
 ## Habit below which the hatchling counts as having learned to stop. Unit: habit value.
 const UNLEARNED := -0.25
 
@@ -32,10 +34,13 @@ static func update(sim: Sim) -> void:
 	if not sim.small_prayer.is_empty():
 		_follow_up(sim)
 	var ready: Array = [] # [person, kind] pairs that have waited long enough
+	var all := {} # kind -> whether the whole village lacks it, asked once, as counting the stores for every person is slow
 	for p in sim.living():
 		for kind in Data.prayers:
 			var key := "%d|%s" % [p.id, kind] # this person's need
-			if not lacks(sim, p, kind):
+			if kind in SHARED and not all.has(kind):
+				all[kind] = lacks(sim, p, kind)
+			if not (all[kind] if kind in SHARED else lacks(sim, p, kind)):
 				sim.needs_since.erase(key)
 				continue
 			if not sim.needs_since.has(key):

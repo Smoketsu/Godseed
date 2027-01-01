@@ -341,6 +341,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `JOY` | Mood points that memory adds. | mood points | mood points | Fixed |
 | `WOOD_EACH` | Wood for each person that counts as enough for winter. | pieces | pieces | Fixed |
 | `FOOD_EACH` | Meals and raw food for each person that count as enough. | pieces | pieces | Fixed |
+| `SHARED` | Kinds that everyone lacks or nobody does. |  |  | Fixed |
 | `UNLEARNED` | Habit below which the hatchling counts as having learned to stop. | habit value | habit value | Fixed |
 
 ## sim/reports.gd
