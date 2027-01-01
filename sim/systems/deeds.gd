@@ -134,11 +134,11 @@ static func why_not_do(sim: Sim, act: String, p: Person) -> String:
 	return ""
 
 
-## How willing `p` is to do `act` to `victim` (null for the god): devotion, fear and habit against love and kindness.
-static func willing(sim: Sim, p: Person, victim: Person) -> float:
+## How willing `p` is to do `act` to `victim` (null for the god): devotion, fear, habit and a custom they grew up with against love and kindness.
+static func willing(sim: Sim, p: Person, victim: Person, act: String) -> float:
 	var love: float = p.opinion.get(victim.id, 0) if victim else p.god_opinion # what they feel for the victim
 	var out := 0.35 + dread(sim) / 200.0 - rule(sim) / 250.0 + (Worship.devotion(p) - 0.5) * 0.4 - love / 100.0 # the sum
-	return out + (0.15 if Traits.has(p, "hot_tempered") else 0.0) - (0.3 if Traits.has(p, "generous") else 0.0)
+	return out + Customs.used_to(sim, p, act) + (0.15 if Traits.has(p, "hot_tempered") else 0.0) - (0.3 if Traits.has(p, "generous") else 0.0)
 
 
 ## The player orders `act`, on `victim` if it has one. Someone willing sets out to do it, or nobody does. Returns true if someone will.
@@ -148,8 +148,8 @@ static func order_act(sim: Sim, act: String, victim: Person) -> bool:
 	var own: Dictionary = Data.more.deeds.own # the words
 	var stream := sim.rng("deeds") # random numbers for deeds
 	var able := sim.living().filter(func(p: Person) -> bool: return adult(p) and p != victim and not p.fallen) # who could do it
-	able.sort_custom(func(a: Person, b: Person) -> bool: return willing(sim, a, victim) > willing(sim, b, victim))
-	if able.is_empty() or willing(sim, able[0], victim) < OBEYS:
+	able.sort_custom(func(a: Person, b: Person) -> bool: return willing(sim, a, victim, act) > willing(sim, b, victim, act))
+	if able.is_empty() or willing(sim, able[0], victim, act) < OBEYS:
 		if not able.is_empty():
 			able[0].speak(own.no[stream.randi() % own.no.size()], sim.tick + 60)
 		for p in able:
@@ -232,7 +232,7 @@ static func call_act(sim: Sim, act: String, p: Person, victim: Person) -> void:
 	Trials.dark(sim, p)
 	p.speak(own.done[sim.rng("deeds").randi() % own.done.size()], sim.tick + 60)
 	if victim:
-		_witnessed(sim, event, p, victim)
+		_witnessed(sim, act, event, p, victim)
 
 
 ## The god learns from what was done, as strongly as from three lessons: to do `more` and not `less`, both keys of its actions.
@@ -261,11 +261,11 @@ static func mine(p: Person) -> Dictionary:
 	return p.more.deeds
 
 
-## People saw `p` do it to `victim`, as `event` records. Fear keeps them quiet for now, and one of them will change within days.
-static func _witnessed(sim: Sim, event: Dictionary, p: Person, victim: Person) -> void:
+## People saw `p` do `act` to `victim`, as `event` records. Those who grew up with it as a custom only mind if they loved the victim. Fear keeps them quiet for now, and one of them will change within days.
+static func _witnessed(sim: Sim, act: String, event: Dictionary, p: Person, victim: Person) -> void:
 	var state: Dictionary = sim.state.deeds # shorthand
 	var saw := sim.living().filter(func(q: Person) -> bool: return q != p and q != victim and q.id in event.saw) # who saw it
-	var mourn := sim.living().filter(func(q: Person) -> bool: return q != p and q != victim and (q in saw or q.opinion.get(victim.id, 0) > LOVED)) # who holds it against them
+	var mourn := sim.living().filter(func(q: Person) -> bool: return q != p and q != victim and ((q in saw and Customs.used_to(sim, q, act) == 0.0) or q.opinion.get(victim.id, 0) > LOVED)) # who holds it against them
 	state.dread = minf(100.0, state.dread + minf(DREAD_MOST, saw.size() * DREAD_EACH))
 	for q in mourn:
 		var grudge := {"who": q.id, "by": p.id, "name": victim.name} # what they would say

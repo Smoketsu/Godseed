@@ -54,6 +54,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `wear_rate` | How fast spears and coats wear out. | multiplier | 0.0 to 5.0 | 1.0 |
 | `skill_rate` | How fast a beginner's skill rises with use. It slows as they get better. | levels per minute | 0.0 to 5.0 | 0.5 |
 | `skill_fade` | How much a skill fades each day once it hasn't been used for five days. | levels per day | 0.0 to 1.0 | 0.05 |
+| `allow_revolts` | Whether people whom an old wrong touched may gather others against whoever leads. With 0 they only ask, stay away from the shrine or leave. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `wolves` | How many wolves come in autumn and winter. 0 for none. | multiplier | 0.0 to 5.0 | 1.0 |
 | `raids` | Chance each season, from the second spring, that people attack. | chance per season | 0.0 to 1.0 | 0.9 |
 | `raid_strength` | How many raiders come. | multiplier | 0.0 to 4.0 | 1.0 |
@@ -91,6 +92,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `comfort_mood` | How much comfort above or below what people expect moves their mood. 0 turns it off. | multiplier | 0.0 to 3.0 | 1.0 |
 | `lasting_injuries` | How often a bad enough wound costs a finger, a hand, an eye or a foot for good. 0 turns that off. | multiplier | 0.0 to 3.0 | 1.0 |
 | `matter_rate` | Chance that something comes up in a season that the player has to decide, from the second year. From the sixth year it is certain. | chance per season | 0.0 to 1.0 | 0.75 |
+| `custom_years` | How many years the village has to do something before it becomes a custom. | years | 1.0 to 20.0 | 6.0 |
 
 ## sim/brain.gd
 
@@ -617,6 +619,33 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `BUSY` | What each other crew someone is in already counts against them. | skill levels | skill levels | Fixed |
 | `FIRST` | Priority of the job for its crew. | priority level | priority level | Fixed |
 
+## sim/systems/customs.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `CHILD` | Age below which someone who lives with a custom grows up with it. | years | years | Fixed |
+| `LIVED` | How long someone must have lived with it for that. | days | days | Fixed |
+| `STRANGE` | How long those who came later go on questioning it. | days | days | Fixed |
+| `LAPSE` | Years it loses for each year it is broken in, or not done in. | years | years | Fixed |
+| `DIVIDED` | How long ending one divides people. | days | days | Fixed |
+| `WORDS` | Chance in a day that two of them have words about it. | share | share | Fixed |
+| `OURS` | Mood from a custom someone grew up with, and the most from all of them. | mood points | mood points | Fixed |
+| `MOST` | See OURS. | mood points | mood points | Fixed |
+| `UPSET` | Mood of someone who grew up with a custom when it is broken, and for how long. | mood points, days | mood points, days | Fixed |
+| `UPSET_DAYS` | See UPSET. | days | days | Fixed |
+| `GLAD` | Mood of those who questioned it when it ends. | mood points | mood points | Fixed |
+| `MENDS` | Rule gained by ending a dark act that had become a custom. | rule points | rule points | Fixed |
+| `FEAST_DAY` | Day of the year on which the yearly feast is held: the third of autumn. | days | days | Fixed |
+| `FEAST` | Worth of food each person eats at it. | value points | value points | Fixed |
+| `PLENTY` | Food below which there is no feast. | days for everyone | days for everyone | Fixed |
+| `MERRY` | What the feast does to everyone's mood, and for how long. | mood points, days | mood points, days | Fixed |
+| `MERRY_DAYS` | See MERRY. | days | days | Fixed |
+| `THANKS` | What it adds to approval. | points | points | Fixed |
+| `GOD_HUNGRY` | Food in the god's belly below which people wait for it to eat first, if they feed it first. | share | share | Fixed |
+| `WAITS` | How much hungrier they get before they eat anyway. | multiplier | multiplier | Fixed |
+| `SOONER` | How much sooner they bring it food then. | share of its belly | share of its belly | Fixed |
+| `USED_TO` | How much more willing someone is to do a dark act they grew up with. | share | share | Fixed |
+
 ## sim/systems/deeds.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -953,6 +982,36 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `BLED` | Health at which the hatchling counts as beaten, and they leave with its blood. | share | share | Fixed |
 | `MEND_BELOW` | Outdoor temperature below which broken walls are mended at once. | degrees C | degrees C | Fixed |
 | `THIEVES` | Share of attacks after the first that are one thief at night. | share | share | Fixed |
+
+## sim/systems/reckonings.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `ADULT` | Age from which someone asks, follows or fights. | years. Never lower it | years. Never lower it | Fixed |
+| `SILENT` | Days after the act before anyone speaks of it. | days | days | Fixed |
+| `FEAR` | Dread at which nobody dares to. | dread points | dread points | Fixed |
+| `FRIGHT` | Dread from frightening them. | dread points | dread points | Fixed |
+| `CRUEL` | Rule lost by it. | rule points | rule points | Fixed |
+| `HONEST` | Rule gained by telling the truth. | rule points | rule points | Fixed |
+| `ADMITS` | Approval that telling the truth, or a trial, costs. | points | points | Fixed |
+| `SORRY` | Chance that saying sorry is enough, with a leader of middling speech. | share | share | Fixed |
+| `SPEECH` | What each level of the leader's speech above or below 5 adds to it. | share | share | Fixed |
+| `AGAIN` | How long before someone can say sorry for the same thing again. | days | days | Fixed |
+| `STONE` | Stone for a memorial. | pieces | pieces | Fixed |
+| `SHUT` | How long whoever stands trial is shut away. | days | days | Fixed |
+| `BREWS` | How long a revolt brews. | days | days | Fixed |
+| `CROWD` | Fewest people who make a revolt, with whoever leads it. | people | people | Fixed |
+| `MANY` | Share of the adults it takes, if that is more. | share | share | Fixed |
+| `FOLLOWS` | How far someone must be moved to follow. | share | share | Fixed |
+| `FIGHT` | Longest that a fight lasts. | days | days | Fixed |
+| `YIELDS` | Health below which someone gives up in it. | share | share | Fixed |
+| `BROKEN` | Share of a side still standing below which it has lost. | share | share | Fixed |
+| `CRUSHED` | Dread and rule from putting a revolt down. | dread points, rule points | dread points, rule points | Fixed |
+| `BLOODY` | See CRUSHED. | rule points | rule points | Fixed |
+| `WOUNDED` | Days within which a death counts as caused by the fight. | days | days | Fixed |
+| `KEPT` | How long a wrong is kept once nobody here remembers it or it was settled. | days | days | Fixed |
+| `RELIEF` | Mood of someone whose wrong was settled, and for how long. | mood points, days | mood points, days | Fixed |
+| `RELIEF_DAYS` | See RELIEF. | days | days | Fixed |
 
 ## sim/systems/research.gd
 
@@ -1365,6 +1424,13 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_at` | Place the player is looking at. | none | a place in Country, or "" for the village | the player. |
 
 ## ui/pages/craft.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TITLE` | Name on the page's button. |  |  | Fixed |
+| `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+
+## ui/pages/customs.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|

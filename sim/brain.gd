@@ -340,7 +340,7 @@ func _tend_god(sim: Sim, p: Person) -> Dictionary:
 		return crew
 	if sim.held.has("egg0") or g.task.get("job", "").begins_with("sleep_"):
 		return {}
-	if g.hunger < 0.4 - slack:
+	if g.hunger < 0.4 - slack + Customs.sooner(sim):
 		var food := food_for(sim, p) # what to bring
 		if food:
 			var each: float = Data.items[food.kind].food / Growing.appetite(sim) # hunger restored by one piece

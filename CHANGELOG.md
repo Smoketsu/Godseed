@@ -4,6 +4,19 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### Customs and old acts (Milestone 6, part 5)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| **Customs**, a new page of the Village window. What the village does for six years becomes a custom with a name, and the page says when and how it began: each setting of a law except normal hours, a yearly feast, feeding the god first, taking strangers in or turning them away, and each dark act done every year. A year in which it is broken or left undone takes two years off it, until it is forgotten | The plan: "A custom is something the village has done for years" | `sim/systems/customs.gd` (new), `data/more/customs.json` (new), `custom_years` 6 (new, in the tuning panel), `LAPSE` 2 years |
+| People who were children here while it was done grow up with it. They like it, mind a harsh law or a dark act less, and are upset when it is broken. Adults who came later find the harsh ones strange for two years | "People who grew up with a custom object to it less" | `stand()`, `CHILD` 16 years, `LIVED` 1 year, `STRANGE` 2 years, `OURS` 1, `MOST` 3, `UPSET` -8 mood; in the data `minds` and `eases` for each custom; `Deeds.willing()` and `Deeds._witnessed()` now know the act, `USED_TO` 0.2 |
+| You can end a custom. For a year, those who grew up with it and the others have words about it. Ending a dark one raises the village's rule by 5 | "Which divides the old and the young for a while" | `split`, `DIVIDED` 1 year, `WORDS` 0.2 a day, `MENDS` 5, tie `custom_split` -10 |
+| Two things you can begin: a **yearly feast** on the third day of autumn, if there is food for more than five days, and **feeding the god first** | Neither was in the game, and both are customs in the plan | `FEAST_DAY`, `FEAST` 2 value points each, `PLENTY` 5 days, `MERRY` 6 mood, `THANKS` 2 approval; `GOD_HUNGRY` 0.5, `WAITS` 0.6, `SOONER` 0.2 |
+| **Old acts come back.** The children of someone who was sacrificed, fed to the god, cut open or sent away, and children who watched, remember it. Once they are 16 they ask for the truth, a season later they stay away from the shrine, and a season after that they leave or gather others. Their card says what happened, when and by whose hand | "Old acts come back. The children of victims grow up knowing" | `sim/systems/reckonings.gd` (new), `data/more/reckonings.json` (new), `SILENT` 10 days |
+| It can be answered on the Customs page or when they ask: **say sorry** (six times in ten), **raise a memorial** (30 stone), **hold a trial**, or **frighten them**, which only works while dread lasts | "An apology, a memorial or a fair trial can settle it. So can fear, for a while" | `SORRY` 0.6, `SPEECH` 0.04 a level, `STONE` 30, `SHUT` 3 days, `FEAR` 25, `FRIGHT` 50 dread; decision `old_wrong` |
+| A **revolt** brews for a season. A warning says who leads it, over what, how many would follow and when they come, and those people stay away from the shrine. It ends in talk, in a new leader or in a fight between neighbours. Nobody under 16 asks, follows or fights. The children of those who die in the fight remember that too | "A revolt is told beforehand" and "can end in talk, in a new leader or in blood" | `BREWS` 5 days, `CROWD` 3, `MANY` 0.25, `FOLLOWS` 0.3, `FIGHT` 0.2 days, `YIELDS` 0.6, `BROKEN` 0.5, `CRUSHED` 30 dread, `BLOODY` -10 rule; decision `revolt`; `allow_revolts` 1 (new, in the tuning panel: 0 turns revolts off) |
+| The rows in the list of pages stand one pixel closer | So that the new page fits the smallest screen without scrolling | `_fill_village()` |
+
 ### Food and shelter in hard lands
 
 | Change | Why | Variables affected |

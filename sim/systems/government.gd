@@ -119,7 +119,7 @@ static func reasons(sim: Sim) -> Array:
 	for key in Data.more.government.own.laws:
 		var setting: Dictionary = Data.more.government.own.laws[key].settings[law(sim, key)] # as it stands
 		if setting.approval:
-			out.append(["Law: " + setting.name.to_lower(), float(setting.approval)])
+			out.append(["Law: " + setting.name.to_lower(), setting.approval * (1.0 - Customs.share(sim, key + "_" + law(sim, key))) if setting.approval < 0 else float(setting.approval)]) # those who grew up with a harsh law don't mind it
 	var lead := leader(sim) # who leads
 	out.append(["Nobody leads", -5.0] if lead == null else ["%s speaks for the village" % lead.name, (Skills.level(lead, "speech") - 5.0) * SPEECH])
 	return out

@@ -39,8 +39,16 @@ func village(t: SceneTree) -> Sim:
 		p.gear.weapon = {"kind": "spear", "wear": 0.0, "heirloom": Heirlooms.name_it(sim, "spear", "raid", {"owner": p.name}, 0, p.id, "For the test")}
 	Heirlooms.sold(sim, people[1].gear.weapon.heirloom, "sealed")
 	people[1].gear.erase("weapon")
+	sim.state.reckonings.wrongs = [{"id": 9999, "kind": "deed_sacrifice", "day": 30, "victim": people[6].id, "name": people[6].name, "by": people[2].id, "settled": "", "tried": -1}]
+	sim.state.reckonings.heirs = [{"who": people[7].id, "wrong": 9999, "child": true, "step": 3}]
+	sim.state.reckonings.revolt = {"who": people[7].id, "wrong": 9999, "due": 125, "with": [people[1].id, people[3].id], "fight": false, "against": [], "until": 0}
 	sim.day = 125
 	return sim
+
+
+## Puts matter `key` before the player in `sim`, a village(); Reckonings says what the ones it brings are about.
+static func bring(sim: Sim, key: String) -> bool:
+	return Matters.open(sim, key, {"who": sim.people.values()[7].id, "wrong": 9999} if Matters.list()[key].has("called") else {})
 
 
 func test_every_matter_and_answer_works(t: SceneTree) -> void:
@@ -51,7 +59,7 @@ func test_every_matter_and_answer_works(t: SceneTree) -> void:
 		for k in list[key].options.size():
 			var sim := village(t) # a fresh village
 			var where := "%s, answer %d: " % [key, k] # shown with each problem
-			if not Matters.open(sim, key):
+			if not bring(sim, key):
 				t.check(false, where + "it can't come up")
 				continue
 			var matter: Dictionary = sim.state.matters.open # what came up
