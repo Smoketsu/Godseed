@@ -60,7 +60,7 @@ static func _custom(box: VBoxContainer, sim: Sim, send: Callable, key: String) -
 		var side := Customs.stand(sim, p, key) # how they stand to it
 		if side:
 			sides[0 if side > 0 else 1] += 1
-	Look.label(box, "%s %s. Grew up with it: %d. Find it strange: %d.%s" % [info.text, Customs.entry(sim, key).why.trim_suffix("."), sides[0], sides[1], " It ends if you change the law." if info.has("law") else ""], Art.SLATE, 13, 620)
+	Look.label(box, "%s %s. Grew up with it: %d. Find it strange: %d.%s" % [info.text, Customs.entry(sim, key).why, sides[0], sides[1], " It ends if you change the law." if info.has("law") else ""], Art.SLATE, 13, 620)
 
 
 ## Adds `wrong` to `box`, an old act in `sim` that isn't over: who remembers it, and the ways to answer it through `send`.

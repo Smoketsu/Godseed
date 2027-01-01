@@ -203,7 +203,7 @@ static func _origin(sim: Sim, key: String) -> Dictionary:
 	var mine: Dictionary = sim.state.customs # shorthand
 	var info: Dictionary = practices()[key] # what it is
 	if mine.did.has(key):
-		return {"since": mine.did[key][0], "why": "It began in %s: %s" % [Sim.date(mine.did[key][0]), mine.did[key][1]]}
+		return {"since": mine.did[key][0], "why": ("It began in %s: %s" % [Sim.date(mine.did[key][0]), mine.did[key][1]]).trim_suffix(".")}
 	var since: int = mine.laws[info.law[0]][1] if info.has("law") else mine.on[key] # the day it was decided
 	return {"since": since, "why": "It was decided in %s" % Sim.date(since) if since > 0 else "It has been so since the first day"}
 
