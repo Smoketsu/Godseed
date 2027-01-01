@@ -96,7 +96,7 @@ static func new_day(sim: Sim) -> void:
 		Belief.settle(sim)
 		Giant.grew(sim)
 		Temper.grew(sim)
-		sim.note("god_grew", null, null, now(sim).name.to_lower())
+		sim.note("god_grew", null, null, Forms.say(sim, now(sim).name).to_lower())
 
 
 ## From age 6 the god may heal someone near it by itself, if it is kind and well fed.
@@ -170,4 +170,4 @@ static func no_orders(sim: Sim) -> String:
 
 ## The god's age and size, for its panel. `_g` is the god.
 static func god_lines(sim: Sim, _g: God) -> Array:
-	return [["Age %d, %s, eats for %s" % [int(age(sim)), now(sim).name.to_lower(), String.num(appetite(sim), 1)], "plain"]]
+	return [["Age %d, %s, eats for %s" % [int(age(sim)), Forms.say(sim, now(sim).name).to_lower(), String.num(appetite(sim), 1)], "plain"]]

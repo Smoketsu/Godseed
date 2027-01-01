@@ -1,4 +1,4 @@
-"""Draws Godseed's pixel art into art/atlas.png, art/people.png, art/egg.png, art/god.png, art/icon.png and docs/art_reference.png.
+"""Draws Godseed's pixel art into art/atlas.png, art/people.png, art/egg.png, art/god_FORM.png for each form of the god, art/icon.png and docs/art_reference.png.
 
 Run it from the project folder:  python3 tools/make_art.py   (needs the Pillow package)
 Everything uses the one palette below at one scale: 16 pixels to a tile.
@@ -379,8 +379,21 @@ GOD = {
 }
 
 
-def god_pose(body, head, ears, tail, legs, face):
-    """Returns the hatchling, 30 by 24 pixels and looking right, in one pose. The parts are explained above GOD."""
+def outline(im):
+    """Returns `im` with a dark edge one pixel wide, so it reads on snow as well as grass."""
+    wide, high = im.size
+    edged = tile(wide, high)
+    for y in range(high):
+        for x in range(wide):
+            if im.getpixel((x, y))[3]:
+                edged.putpixel((x, y), im.getpixel((x, y)))
+            elif any(0 <= x + dx < wide and 0 <= y + dy < high and im.getpixel((x + dx, y + dy))[3] for dx, dy in ((0, 1), (1, 0), (0, -1), (-1, 0))):
+                edged.putpixel((x, y), PAL["night"] + (255,))
+    return edged
+
+
+def god_pose(belief, body, head, ears, tail, legs, face):
+    """Returns the canine, 30 by 24 pixels and looking right, in one pose. The parts are explained above GOD; `belief` is one of BELIEFS."""
     im = tile(30, 24)
     draw = ImageDraw.Draw(im)
     fur, light, dark, line = (PAL[name] + (255,) for name in ("bone", "white", "pale", "slate"))  # coat colours
@@ -430,22 +443,109 @@ def god_pose(body, head, ears, tail, legs, face):
         rect(im, hx - 1, hy - 3, hx + 1, hy - 3, "ink")
         for x in range(rx - 3, cx + 2, 3):  # raised hackles
             draw.polygon([(x, ry - 4), (x + 1, ry - 7), (x + 2, ry - 4)], fill=line)
-    # A dark edge, so it reads on snow as well as grass.
-    edged = tile(30, 24)
-    for y in range(24):
-        for x in range(30):
-            if im.getpixel((x, y))[3]:
-                edged.putpixel((x, y), im.getpixel((x, y)))
-            elif any(0 <= x + dx < 30 and 0 <= y + dy < 24 and im.getpixel((x + dx, y + dy))[3] for dx, dy in ((0, 1), (1, 0), (0, -1), (-1, 0))):
-                edged.putpixel((x, y), PAL["night"] + (255,))
-    return edged
+    if belief == "guardian":  # a broad face and a thick ruff
+        draw.ellipse((cx - 4, cy - 5, cx + 5, cy + 4), fill=light)
+        draw.rectangle((hx - 4, hy + 1, hx + 4, hy + 4), fill=light)
+        rect(im, hx + 4, hy + 1, hx + 5, hy + 1, "ink")
+    elif belief == "devourer":  # a long jaw full of teeth
+        draw.rectangle((hx, hy + 1, min(29, hx + 7), hy + 4), fill=dark)
+        rect(im, hx + 1, hy + 2, min(29, hx + 7), hy + 3, "blood")
+        for x in range(hx + 1, min(29, hx + 7), 2):
+            rect(im, x, hy + 2, x, hy + 2, "white")
+    elif belief == "healer" and face not in ("shut", "howl"):  # pale eyes that shine
+        rect(im, hx - 1, hy - 2, hx + 2, hy, "foam")
+        rect(im, hx, hy - 2, hx + 1, hy - 1, "white")
+    elif belief == "judge":  # a white mask
+        rect(im, hx - 1, hy - 4, hx + 4, hy + 2, "white")
+        rect(im, hx + 1, hy - 1, hx + 3, hy - 1, "ink")
+    return outline(im)
 
 
-def god_sheet():
-    """Returns every pose of the hatchling side by side, then its broken shell (32 by 24) at the end."""
-    sheet = Image.new("RGBA", (30 * len(GOD) + 32, 24), (0, 0, 0, 0))
-    for k, parts in enumerate(GOD.values()):
-        sheet.paste(god_pose(**parts), (k * 30, 0))
+# The slime's poses, in the order of GOD. Each gives: top (how high its body stands, in pixels, at eight places from back to front),
+# eyes (centre of the pair), and mood ("" or what shows inside it: "mouth", "drop", "aside", "wide", "spikes", "shut" or "hole").
+SLIME = {
+    "calm": dict(top=(0, 6, 10, 12, 12, 11, 7, 0), eyes=(18, 14), mood=""),
+    "walk_1": dict(top=(1, 4, 7, 10, 12, 13, 10, 1), eyes=(21, 13), mood=""),
+    "walk_2": dict(top=(0, 5, 10, 13, 13, 10, 6, 3), eyes=(18, 12), mood=""),
+    "wary": dict(top=(4, 7, 8, 7, 5, 9, 13, 0), eyes=(23, 11), mood="wide"),
+    "hungry": dict(top=(0, 5, 9, 11, 11, 9, 8, 6), eyes=(16, 13), mood="mouth"),
+    "playful": dict(top=(0, 3, 10, 16, 17, 11, 4, 0), eyes=(16, 9), mood="drop"),
+    "guilty": dict(top=(2, 4, 6, 7, 7, 6, 4, 2), eyes=(12, 18), mood="aside"),
+    "afraid": dict(top=(2, 3, 4, 5, 5, 4, 3, 2), eyes=(16, 19), mood="wide"),
+    "angry": dict(top=(0, 9, 12, 14, 14, 13, 10, 0), eyes=(19, 13), mood="spikes"),
+    "proud": dict(top=(0, 2, 9, 19, 19, 9, 2, 0), eyes=(16, 7), mood="shut"),
+    "howl": dict(top=(0, 3, 12, 18, 18, 12, 3, 0), eyes=(15, 8), mood="hole"),
+    "asleep": dict(top=(0, 5, 7, 8, 8, 7, 5, 0), eyes=(17, 18), mood="shut"),
+}
+
+
+def slime_pose(belief, top, eyes, mood):
+    """Returns the slime, 30 by 24 pixels and looking right, in one pose. The parts are explained above SLIME; `belief` is one of BELIEFS.
+    It is drawn pale, because the game tints it with the colour of what it eats."""
+    im = tile(30, 24)
+    draw = ImageDraw.Draw(im)
+    for x in range(1, 29):
+        part = (x - 1) / 27 * 7  # place along `top`
+        k = min(6, int(part))  # the control point before it
+        ease = (part - k) ** 2 * (3 - 2 * (part - k))  # smooth step between two points
+        high = round(top[k] + (top[k + 1] - top[k]) * ease)  # height of its body here
+        if mood == "spikes" and x % 5 == 2 and high > 4:
+            high = min(21, high + 4)
+        for y in range(22 - high, 22):
+            deep = (22 - y) / max(1, high)  # 1 at its top, 0 at the ground
+            name = "white" if y == 22 - high else "snow" if deep > 0.6 else "frost" if deep > 0.2 else "foam"
+            im.putpixel((x, y), PAL[name] + (235,))
+    ex, ey = eyes
+    cx, cy = (11, 17) if mood != "aside" else (20, 18)  # where beliefs show inside it
+    if belief == "guardian":  # a shield of light
+        draw.polygon([(cx - 3, cy - 4), (cx + 3, cy - 4), (cx + 3, cy), (cx, cy + 3), (cx - 3, cy)], outline=PAL["gold"] + (255,), fill=PAL["glow"] + (255,))
+    elif belief == "devourer":  # a ring of teeth
+        draw.ellipse((cx - 4, cy - 3, cx + 4, cy + 3), fill=PAL["blood"] + (255,))
+        for dx, dy in ((-3, -2), (-1, -3), (1, -3), (3, -2), (-3, 2), (-1, 3), (1, 3), (3, 2)):
+            im.putpixel((cx + dx, cy + dy), PAL["white"] + (255,))
+    elif belief == "healer":  # a slow glow
+        draw.ellipse((cx - 4, cy - 3, cx + 4, cy + 3), fill=PAL["glow"] + (255,))
+        rect(im, cx - 2, cy, cx + 2, cy, "teal")
+        rect(im, cx, cy - 2, cx, cy + 2, "teal")
+    elif belief == "judge":  # a still face
+        draw.ellipse((cx - 3, cy - 4, cx + 3, cy + 3), fill=PAL["bone"] + (255,), outline=PAL["slate"] + (255,))
+        rect(im, cx - 2, cy - 1, cx - 1, cy - 1, "ink")
+        rect(im, cx + 1, cy - 1, cx + 2, cy - 1, "ink")
+        rect(im, cx - 1, cy + 1, cx + 1, cy + 1, "ink")
+    for dx in (-3, 2):  # two golden eyes, adrift in it
+        if mood == "shut":
+            rect(im, ex + dx, ey, ex + dx + 1, ey, "slate")
+        else:
+            tall = 2 if mood in ("wide", "spikes") else 1  # height of an eye, less one
+            rect(im, ex + dx, ey - tall, ex + dx + 1, ey, "ember" if mood == "spikes" else "gold")
+            im.putpixel((ex + dx + (0 if mood == "aside" else 1), ey), PAL["ink"] + (255,))
+    if mood == "mouth":
+        rect(im, ex + 6, ey + 2, ex + 11, ey + 5, "night")
+        rect(im, ex + 7, ey + 3, ex + 10, ey + 4, "berry")
+    elif mood == "drop":
+        draw.ellipse((4, 4, 7, 7), fill=PAL["snow"] + (235,))
+        draw.ellipse((25, 7, 27, 9), fill=PAL["snow"] + (235,))
+    elif mood == "hole":
+        draw.ellipse((ex - 2, ey + 2, ex + 3, ey + 7), fill=PAL["night"] + (255,))
+    elif mood == "spikes":
+        draw.line((ex - 4, ey - 4, ex - 1, ey - 3), fill=PAL["ink"] + (255,))
+        draw.line((ex + 4, ey - 4, ex + 1, ey - 3), fill=PAL["ink"] + (255,))
+    return outline(im)
+
+
+# What people can make of the god by believing it, in the order of the rows of its sheets; view/art.gd names the same order.
+BELIEFS = ["", "guardian", "devourer", "healer", "judge"]
+# Each form of the god -> (what draws it in one pose, its poses). Each becomes art/god_FORM.png.
+FORMS = {"canine": (god_pose, GOD), "slime": (slime_pose, SLIME)}
+
+
+def god_sheet(form):
+    """Returns every pose of `form`, one of FORMS, side by side, one row for each of BELIEFS, then the broken shell (32 by 24) at the end of the first row."""
+    pose, poses = FORMS[form]
+    sheet = Image.new("RGBA", (30 * len(GOD) + 32, 24 * len(BELIEFS)), (0, 0, 0, 0))
+    for row, belief in enumerate(BELIEFS):
+        for k, parts in enumerate(poses.values()):
+            sheet.paste(pose(belief, **parts), (k * 30, row * 24))
     shell = egg_sheet().crop((3 * 32, 0, 4 * 32, 40)).crop((0, 16, 32, 40))  # the lower part of the egg
     for x in range(32):
         for y in range([3, 5, 7, 5, 2, 4, 8, 6][x // 2 % 8]):  # jagged edge
@@ -494,22 +594,24 @@ def main():
     sheet.save(ROOT / "art/people.png")
     eggs = egg_sheet()
     eggs.save(ROOT / "art/egg.png")
-    gods = god_sheet()
-    gods.save(ROOT / "art/god.png")
+    gods = [god_sheet(form) for form in FORMS]
+    for form, one in zip(FORMS, gods):
+        one.save(ROOT / f"art/god_{form}.png")
     icon = tile(40, 40, "night")
     icon.alpha_composite(eggs.crop((96, 0, 128, 40)), (4, 0))
     icon.resize((160, 160), Image.NEAREST).save(ROOT / "art/icon.png")
 
-    # Reference sheet: palette, atlas, people, egg and hatchling together at four times size.
-    ref = Image.new("RGBA", (400, 258), PAL["ink"] + (255,))
+    # Reference sheet: palette, atlas, people, egg and every form of the god together at four times size.
+    ref = Image.new("RGBA", (400, 234 + 124 * len(gods)), PAL["ink"] + (255,))
     draw = ImageDraw.Draw(ref)
     for k, colour in enumerate(PAL.values()):
         draw.rectangle((4 + k % 16 * 18, 4 + k // 16 * 18, 19 + k % 16 * 18, 19 + k // 16 * 18), fill=colour)
     ref.alpha_composite(atlas, (4, 46))
     ref.alpha_composite(sheet, (146, 46))
     ref.alpha_composite(eggs, (146, 176))
-    ref.alpha_composite(gods, (4, 230))
-    ref.resize((1600, 1032), Image.NEAREST).save(ROOT / "docs/art_reference.png")
+    for k, one in enumerate(gods):
+        ref.alpha_composite(one, (4, 230 + 124 * k))
+    ref.resize((ref.width * 4, ref.height * 4), Image.NEAREST).save(ROOT / "docs/art_reference.png")
 
 
 main()

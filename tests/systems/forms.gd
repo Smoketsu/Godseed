@@ -25,3 +25,21 @@ func test_an_older_save_has_a_canine(t: SceneTree) -> void:
 	save.erase("god_form")
 	t.check(Sim.restore(save).god_form == "canine", "it should be a canine")
 	t.check(Forms.all().has(Forms.chance(3)) and Forms.chance(3) == Forms.chance(3), "chance picks no form")
+
+
+func test_every_form_is_complete(t: SceneTree) -> void:
+	var said := "" # everything the game's own files say
+	for folder in ["res://sim/", "res://sim/systems/", "res://ui/", "res://data/", "res://data/more/"]:
+		for file in DirAccess.get_files_at(folder):
+			if (file.ends_with(".gd") or file.ends_with(".json")) and file != "forms.json":
+				said += FileAccess.get_file_as_string(folder + file)
+	for form in Forms.all():
+		var info: Dictionary = Forms.all()[form] # its entry
+		t.check(info.roads.size() == 3 and ["name", "text", "hand", "copies", "lonely", "anger"].all(func(key: String) -> bool: return info.has(key)), "%s lacks a part" % form)
+		t.check(info.roads[2] > 1 or info.has("ways"), "%s doesn't say where it can go" % form)
+		for words in info.get("words", {}):
+			t.check(said.contains('"%s"' % words), "%s has words for something nobody says: %s" % [form, words])
+		for act in info.get("acts", {}):
+			t.check(info.acts[act].has("tags") == (Data.god.acts[act].get("form", "") == form), "%s changes the tags of %s, or that action is nowhere" % [form, act])
+		var sheet: Texture2D = Art.god_sheet(form) # its pictures
+		t.check(Vector2(sheet.get_size()) == Vector2(Art.GOD_SIZE.x * Art.POSES.size() + 32, Art.GOD_SIZE.y * Art.BELIEFS.size()), "%s has a sheet of %s" % [form, sheet.get_size()])

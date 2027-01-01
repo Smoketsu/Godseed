@@ -188,7 +188,7 @@ static func _look(sim: Sim) -> void:
 				clue(sim, {"carver": sim.people[belief.carver].name})
 		2:
 			if Belief.looks(sim):
-				clue(sim, {"feature": Data.more.belief.own.beliefs[Belief.looks(sim)].feature})
+				clue(sim, {"feature": Forms.say(sim, Data.more.belief.own.beliefs[Belief.looks(sim)].feature)})
 
 
 ## Adds the next clue. `words` fills its text. The last one is the truth.

@@ -3,7 +3,375 @@
   "forms": {
    "canine": {
     "name": "Canine",
-    "text": "Loyal, and quick to learn from praise and scolding. It carries trees, ploughs, and guards the gate. It misbehaves when it is lonely, and once it has grown it needs wide roads and can't go below ground."
+    "text": "Loyal, and quick to learn from praise and scolding. It carries trees, ploughs, and guards the gate. It misbehaves when it is lonely, and once it has grown it needs wide roads and can't go below ground.",
+    "roads": [
+     1,
+     3,
+     5
+    ],
+    "hand": 1.0,
+    "copies": 1.0,
+    "lonely": 1.0,
+    "anger": 1.0,
+    "tail": true
+   },
+   "slime": {
+    "name": "Slime",
+    "text": "It pours through doors, lanes and stairs at any size, puts out fires, plugs broken walls and draws illness out of people. It dissolves what it lies on, takes on what it eats, and copies people more than it minds your hand. What it feels is hard to read until it trusts you.",
+    "roads": [
+     1,
+     1,
+     1
+    ],
+    "hand": 0.7,
+    "copies": 1.5,
+    "lonely": 0.8,
+    "anger": 0.8,
+    "hides": true,
+    "plugs": true,
+    "ways": "Pours through doors, lanes and stairs, and below ground. Whatever it lies on dissolves, so give it a den with nothing in it",
+    "acts": {
+     "eat_store": {
+      "label": "Soaking up food"
+     },
+     "snatch": {
+      "deed": "soaked up {who}'s food, hand and all",
+      "react": [
+       "It's in there. I can see my dinner.",
+       "Give me my hand back!",
+       "I'd only had one bite."
+      ]
+     },
+     "give": {
+      "react": [
+       "Is this for me?",
+       "It's a bit wet. Thank you.",
+       "Who taught you that?"
+      ]
+     },
+     "bury": {
+      "name": "Seals food up in the ground",
+      "label": "Sealing something up",
+      "deed": "sealed food up where nobody would look"
+     },
+     "haul": {
+      "thought": "It floats in me",
+      "label": "Carrying a log inside itself"
+     },
+     "play_person": {
+      "react": [
+       "All right. One minute.",
+       "It's in my boots. It's in both my boots.",
+       "You're a menace."
+      ]
+     },
+     "dig": {
+      "name": "Soaks up plants in the fields",
+      "thought": "Green tastes green",
+      "label": "Soaking up a plant",
+      "deed": "dissolved a turnip plant",
+      "react": [
+       "Not the turnips!",
+       "You can see the leaves inside it.",
+       "Out. Out of the field."
+      ],
+      "mood": [
+       "{god} dissolved the crops",
+       -4
+      ]
+     },
+     "comfort": {
+      "react": [
+       "You're warm. How are you warm?",
+       "I'm all right. Stay a bit, though.",
+       "How did you know?"
+      ]
+     },
+     "warm": {
+      "name": "Settles by the fire",
+      "thought": "Going stiff"
+     },
+     "sleep_fire": {
+      "thought": "Settling"
+     },
+     "sleep_near": {
+      "thought": "Settling. Near them",
+      "react": [
+       "Oh. You're there again.",
+       "Mind, I'm stepping over you.",
+       "It was there in the doorway, all night."
+      ]
+     },
+     "sleep_bed": {
+      "deed": "filled {who}'s bed and went to sleep in it"
+     },
+     "sing": {
+      "name": "Hums along with the singing",
+      "label": "Humming along",
+      "deed": "hummed along with the song",
+      "react": [
+       "It's nearly in tune!",
+       "I can feel it in my teeth."
+      ]
+     },
+     "howl": {
+      "name": "Drones at night when it is lonely",
+      "label": "Droning",
+      "deed": "droned in the night until the cups shook",
+      "mood": [
+       "Kept awake by droning",
+       -4
+      ]
+     },
+     "roam": {
+      "thought": "Does it go on?"
+     },
+     "growl": {
+      "name": "Bubbles at people its caretaker dislikes",
+      "label": "Bubbling at somebody",
+      "deed": "bubbled at {who}, because {keeper} doesn't like them",
+      "react": [
+       "Call it off.",
+       "It goes dark when I come near. Only me.",
+       "I haven't done anything!"
+      ],
+      "mood": [
+       "{god} bubbled at me",
+       -6
+      ],
+      "stop": "to stop bubbling at them"
+     },
+     "cower": {
+      "name": "Goes flat when it is afraid",
+      "label": "Lying flat"
+     },
+     "slink": {
+      "label": "Seeping away"
+     },
+     "fetch": {
+      "label": "Going to swallow the stick",
+      "deed": "swallowed the stick, and gave it back"
+     },
+     "fight": {
+      "thought": "Mine. Not yours",
+      "react": [
+       "It just went over them.",
+       "Good. Good, now get back here.",
+       "It stood its ground. For us."
+      ]
+     },
+     "guard": {
+      "name": "Covers people it loves",
+      "label": "Covering somebody",
+      "deed": "covered {who} until it was safe"
+     },
+     "flee": {
+      "thought": "Too sharp"
+     },
+     "sleep_crops": {
+      "deed": "settled in the field, and dissolved {what} plants",
+      "react": [
+       "That was our winter.",
+       "There's nothing left. Not even stalks.",
+       "It needs somewhere of its own to sleep."
+      ],
+      "mood": [
+       "{god} dissolved the crops",
+       -4
+      ]
+     },
+     "haul_tree": {
+      "name": "Swallows whole trees and brings them back",
+      "thought": "Tall. Mine",
+      "label": "Swallowing a tree",
+      "deed": "brought a whole tree to the store inside itself",
+      "react": [
+       "That's a day's chopping, floating there.",
+       "It spat it out in planks. Nearly planks.",
+       "Good. Good thing."
+      ]
+     },
+     "plough": {
+      "name": "Feeds the soil of the fields",
+      "thought": "The ground is thirsty",
+      "label": "Seeping into the field",
+      "deed": "seeped through the field and left it richer",
+      "react": [
+       "Look how dark the earth is.",
+       "Nothing grew like this at home.",
+       "We'll eat well for that."
+      ]
+     },
+     "block": {
+      "name": "Fills gaps and broken walls",
+      "thought": "No way in",
+      "label": "Filling the gap",
+      "deed": "filled the gap until it was safe",
+      "react": [
+       "They hit it. It just closed again.",
+       "I slept. I actually slept."
+      ]
+     },
+     "fume": {
+      "name": "Simmers before it boils over",
+      "label": "About to boil over"
+     },
+     "tantrum": {
+      "name": "Boils over when it is angry",
+      "label": "Boiling over",
+      "deed": "boiled over, and dissolved whatever was near",
+      "react": [
+       "It went dark. And then it came at the houses.",
+       "Who was meant to be watching it?",
+       "It's sorry. Look at it. It's sorry."
+      ],
+      "mood": [
+       "{god} boiled over",
+       -8
+      ],
+      "stop": "to stop dissolving things in anger"
+     },
+     "stand": {
+      "name": "Holds still to be skimmed",
+      "label": "Being skimmed"
+     },
+     "shelter": {
+      "name": "Folds itself round people in a storm",
+      "react": [
+       "I could hear it humming. All round me.",
+       "It closed over us like a tent.",
+       "I'd be dead."
+      ]
+     },
+     "douse": {
+      "name": "Puts out burning trees",
+      "tags": [
+       "douse",
+       "tree",
+       "village",
+       "wild"
+      ],
+      "thought": "Too bright. Hush",
+      "label": "Going to put out the fire",
+      "deed": "lay down on the burning trees, and put them out",
+      "fit": {
+       "bold": 0.4,
+       "gentle": 0.2
+      },
+      "rest": 0.02,
+      "pose": "proud",
+      "feel": 14,
+      "react": [
+       "It hissed. And then it was just dark.",
+       "The whole wood would have gone.",
+       "Did you see the steam?"
+      ],
+      "mood": [
+       "{god} put out the fire",
+       6
+      ]
+     },
+     "snuff": {
+      "name": "Puts out people's fires",
+      "tags": [
+       "douse",
+       "fire",
+       "self",
+       "village"
+      ],
+      "thought": "What if I sit on it?",
+      "label": "Creeping up on a fire",
+      "deed": "sat on a fire, and put it out",
+      "fit": {
+       "curious": 0.5,
+       "gentle": -0.2
+      },
+      "rest": 0.8,
+      "pose": "playful",
+      "feel": -7,
+      "react": [
+       "I was warming my hands!",
+       "That was our supper.",
+       "It's wet. The wood's all wet."
+      ],
+      "mood": [
+       "{god} put out our fire",
+       -4
+      ],
+      "naughty": true,
+      "stop": "to leave our fires alone"
+     },
+     "draw": {
+      "name": "Draws illness out of people",
+      "tags": [
+       "comfort",
+       "illness",
+       "them",
+       "none"
+      ],
+      "thought": "They taste wrong",
+      "label": "Going to somebody ill",
+      "deed": "drew the illness out of {who}, and took it into itself",
+      "fit": {
+       "gentle": 0.7
+      },
+      "rest": 0.3,
+      "pose": "calm",
+      "feel": 15,
+      "react": [
+       "It was cold. Then I could breathe.",
+       "I saw it go. I saw it floating in there.",
+       "It took it. It just took it from me."
+      ],
+      "mood": [
+       "{god} took my illness away",
+       10
+      ],
+      "copies": {
+       "treated": "who"
+      },
+      "jobs": [
+       "heal"
+      ]
+     }
+    },
+    "words": {
+     "The egg broke open at dawn. {who} climbed out, saw {whom}, and followed.": "The egg broke open at dawn. {who} seeped out, gathered itself up, and followed {whom}.",
+     "Dog-sized": "Barrel-sized",
+     "Horse-sized": "Cart-sized",
+     "House-sized": "House-sized",
+     "{egg} grew in the night. It is {what} now, and hasn't noticed.": "{egg} spread in the night. It is {what} now, and hasn't noticed.",
+     "{egg} is {what}, and growls so low that cups rattle.": "{egg} is {what}, and has begun to simmer.",
+     "{egg} let out a long breath, and nothing was broken.": "{egg} went still and clear again, and nothing was broken.",
+     "{who} and others brushed {egg} from nose to tail.": "{who} and others skimmed {egg} clean.",
+     "It took a whole crew to brush {egg}. {who} got the ears.": "It took a whole crew to skim {egg}. {who} found a spoon in it.",
+     "{egg} has sores under its matted coat.": "{egg} has gone sour under its skin of dust.",
+     "Its coat is %s. It takes %d people at once to groom it%s": "Its surface is %s. It takes %d people at once to skim it%s",
+     "well kept": "clear",
+     "matted": "dull with dust",
+     "matted, and it has sores": "thick with dirt, and it has gone sour",
+     "%s has sores. It takes %d people at once to groom it: raise Egg in their work": "%s has gone sour. It takes %d people at once to skim it: raise Egg in their work",
+     "Nobody can reach %s's back to groom it. Keep a ladder in store, on the Crafting page": "Nobody can reach the top of %s to skim it. Keep a ladder in store, on the Crafting page",
+     "Grooming %s": "Skimming %s",
+     "it leans into the brush": "it goes clear when we skim it",
+     "sore": "sour",
+     "%s leans into your hand": "%s ripples under your hand",
+     "Kept awake by howling": "Kept awake by droning",
+     "Did you see its ears?": "Did you see it ripple?",
+     "It knows my step.": "It goes clear when I come in.",
+     "It was looking at the stars again.": "There were stars in it. I looked up, and there weren't any.",
+     "It stared at me all through supper.": "It was in the doorway all through supper.",
+     "some berries, slightly chewed": "some berries, slightly dissolved",
+     "a broad, calm sheepdog's face": "a shield of pale light inside it",
+     "a wolf's jaw": "a ring of teeth inside it",
+     "pale, glowing eyes": "a slow, green-white glow",
+     "a still face, like a mask": "a still face inside it, like a mask",
+     "Don't let the little ones near {god}'s mouth.": "Don't let the little ones near {god}. There are teeth in there.",
+     "{god}'s eyes were shining last night. I wasn't dreaming.": "{god} was shining last night. I wasn't dreaming.",
+     "{god} hasn't blinked since breakfast.": "There's a face in {god}. It hasn't blinked since breakfast.",
+     "gave it a broad face and patient eyes": "put a shield in the middle of it",
+     "gave it wide, pale eyes": "set a pale stone in its middle"
+    }
    }
   }
  }

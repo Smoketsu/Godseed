@@ -55,6 +55,7 @@ static func harvested(sim: Sim, i: int) -> void:
 
 ## The god ate `count` pieces of `kind`.
 static func fed(sim: Sim, kind: String, count: int) -> void:
+	Slime.ate(sim, kind, Data.items[kind].food * count / sim.tune.hunger_per_day)
 	sim.state.strength.ate += Data.items[kind].food * count / sim.tune.hunger_per_day
 
 
@@ -62,14 +63,14 @@ static func fed(sim: Sim, kind: String, count: int) -> void:
 static func haul_tree(sim: Sim, g: God, c: Vector3i = Vector3i.MAX) -> Dictionary:
 	if Growing.size(sim) == 0:
 		return {}
-	var i := WorldMap.index(c) if c != Vector3i.MAX else sim._brain._nearest_cell(sim, g, sim.map.mark_cells(WorldMap.Mark.CHOP), false, func(k: int) -> bool: return sim.map.feature[k] == WorldMap.Feature.TREE) # the tree
+	var i := WorldMap.index(c) if c != Vector3i.MAX else sim._brain._nearest_cell(sim, g, sim.map.mark_cells(WorldMap.Mark.CHOP), true, func(k: int) -> bool: return sim.map.feature[k] == WorldMap.Feature.TREE) # the tree
 	if i < 0 and g.cell.z == 0 and sim.stock("wood") < WOODPILE[Growing.size(sim)]:
-		var wild := sim.map.nearest_where(g.cell, ROAMS, func(k: Vector3i) -> bool: return sim.map.feature[WorldMap.index(k)] == WorldMap.Feature.TREE and sim.can_get(g, k)) # the nearest tree nobody marked
+		var wild := sim.map.nearest_where(g.cell, ROAMS, func(k: Vector3i) -> bool: return sim.map.feature[WorldMap.index(k)] == WorldMap.Feature.TREE and sim.spot_by(g, k, true) != Vector3i.MAX) # the nearest tree nobody marked
 		i = WorldMap.index(wild) if wild != Vector3i.MAX else -1
-	if i < 0 or not sim.can_get(g, WorldMap.cell_of(i)):
+	if i < 0 or sim.spot_by(g, WorldMap.cell_of(i), true) == Vector3i.MAX:
 		return {}
 	var to := sim._brain._store_for(sim, g, "wood", WorldMap.cell_of(i), 2) # where the wood goes
-	return {} if to == Vector3i.MAX else {"act": "haul_tree", "urge": 0.55, "steps": [["go", WorldMap.cell_of(i)], ["uproot", WorldMap.cell_of(i)], ["go", to], ["put"], ["deed"]], "keys": ["c%d" % i, "c%d" % WorldMap.index(to)]}
+	return {} if to == Vector3i.MAX else {"act": "haul_tree", "urge": 0.55, "steps": [["near", WorldMap.cell_of(i)], ["uproot", WorldMap.cell_of(i)], ["go", to], ["put"], ["deed"]], "keys": ["c%d" % i, "c%d" % WorldMap.index(to)]}
 
 
 ## Step ["uproot", tile]: `p` pulls that tree out of the ground, and as many trees beside it as it can carry, marked ones first.
@@ -140,20 +141,27 @@ static func gap(sim: Sim, c: Vector3i) -> bool:
 static func show(sim: Sim, c: Vector3i) -> Dictionary:
 	sim.state.strength.gate = c
 	sim.state.strength.until = sim.tick + sim.ticks(WATCH)
-	return _to_gate(sim)
+	return _to_gate(c)
 
 
-## A chance to go and lie in the gap it was shown.
-static func _to_gate(sim: Sim) -> Dictionary:
-	return {"act": "block", "urge": 1.0, "steps": [["go", sim.state.strength.gate], ["block"], ["deed"]]}
+## A chance to go and lie in the gap at `c`.
+static func _to_gate(c: Vector3i) -> Dictionary:
+	return {"act": "block", "urge": 1.0, "steps": [["go", c], ["block"], ["deed"]]}
 
 
-## The same by itself, when enemies are about or its time there isn't over.
+## The same by itself, when enemies are about or its time there isn't over. Some forms fill a broken wall before any gap they were shown.
 static func watch(sim: Sim, g: God) -> Dictionary:
 	var own: Dictionary = sim.state.strength # shorthand
-	if Growing.size(sim) == 0 or own.gate == Vector3i.MAX or g.condition < Squads.SHAKEN or not (sim.tick < own.until or not Squads.enemies(sim).is_empty()) or not sim.can_get(g, own.gate):
+	if not can_block(sim) or g.condition < Squads.SHAKEN or not (sim.tick < own.until or not Squads.enemies(sim).is_empty()):
 		return {}
-	return _to_gate(sim)
+	var hole := Slime.breach(sim, g) if Forms.of(sim).get("plugs", false) else Vector3i.MAX # a broken wall
+	var c: Vector3i = own.gate if hole == Vector3i.MAX else hole # where to lie
+	return {} if c == Vector3i.MAX or not sim.can_get(g, c) else _to_gate(c)
+
+
+## True if its body can fill a gap: a big one, or one that flows.
+static func can_block(sim: Sim) -> bool:
+	return Growing.size(sim) > 0 or Forms.of(sim).get("plugs", false)
 
 
 ## Step ["block"]: `p` lies across the gap and bites whoever comes near, until its time is up and no enemy is left, or it is badly hurt or starving.

@@ -595,7 +595,7 @@ func _chat(p: Person, q: Person) -> void:
 		Ties.quarrel(self, p, q)
 		return
 	var news := Ties.gossip(self, p, q) # something someone did, if that is what they talk about
-	p.speak(news if news else choices[stream.randi() % choices.size()], tick + 45, q.id)
+	p.speak(news if news else Forms.say(self, choices[stream.randi() % choices.size()]), tick + 45, q.id)
 	for pair in [[p, q], [q, p]]:
 		Ties.warm_to(pair[0], pair[1], 1)
 		for k in range(events.size() - 1, maxi(-1, events.size() - 60), -1):

@@ -95,7 +95,7 @@ func _walk(sim: Sim, p: Person, step: Array) -> int:
 		p.move = 0.0
 		return DONE
 	if p.path.is_empty() or p.path.back() != goal:
-		p.path = sim.map.find_wide_path(p.cell, goal, Giant.WIDTHS[Growing.size(sim)]) if big else sim.map.find_path(p.cell, goal)
+		p.path = sim.map.find_wide_path(p.cell, goal, Giant.road(sim)) if big else sim.map.find_path(p.cell, goal)
 		if p.path.is_empty():
 			return FAILED
 	p.move += sim.tune.walk_speed * Body.walk_pace(p) * _speed(sim, p) * (WorldMap.PAVED_PACE if sim.map.floor_at[WorldMap.index(p.cell)] == WorldMap.PAVED else 1.0) * TICK * (LOADED if step.size() > 2 else 1.0)

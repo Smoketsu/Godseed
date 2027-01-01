@@ -5,6 +5,13 @@ extends RefCounted
 ##   acts        what it does differently, action -> the parts of data/god.json's entry that change. An action that isn't there yet is this form's own,
 ##               needs every part, and a _try_ function in GodMind
 ##   skips       actions of data/god.json that this form never does
+##   roads       how wide a way it needs at each size of body, in tiles; 1 goes wherever people go: through doors, and below ground
+##   hand, copies  how much it learns from the player's hand, and from copying people, beside a canine
+##   lonely, anger how fast its company runs down and its anger rises, beside a canine
+##   tail        true if a wagging tail knocks things over
+##   hides       true if what it feels is only told once it trusts the player
+##   plugs       true if it fills gaps at any size, and broken walls by itself
+##   ways        a sentence for its panel about where it can go, once it is big
 ##   words       sentences about it that differ, as written for the canine -> as they are for this form
 ## sim.god_form is the form of this game's god. It is chosen with the egg, and stays the same when the god dies and hatches again.
 ## In every function here `sim` is the game.
@@ -47,6 +54,16 @@ static func own_acts(god: Dictionary) -> Dictionary:
 			if not god.acts.has(act):
 				god.acts[act] = all()[form].acts[act].merged({"form": form})
 	return god
+
+
+## True while the player can't read its mood: some forms only tell it to those they trust. Its pose still shows.
+static func hidden(sim: Sim) -> bool:
+	return of(sim).get("hides", false) and (sim.god == null or sim.god.trust < GodMind.HIGH)
+
+
+## How its picture differs, for Art.draw_god(): "form", "belief" (what people made of it, or "") and "tint" (the colour it is drawn with).
+static func look(sim: Sim) -> Dictionary:
+	return {"form": sim.god_form, "belief": Belief.looks(sim), "tint": Slime.colour(sim) if sim.god_form == "slime" else Color.WHITE}
 
 
 ## The sentence `text`, written for the canine, as it is for this god.

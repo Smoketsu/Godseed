@@ -19,8 +19,10 @@ static var ATLAS: Texture2D = _paint_atlas()
 const PEOPLE: Texture2D = preload("res://art/people.png")
 ## Sheet of the egg at four stages of waking.
 const EGG: Texture2D = preload("res://art/egg.png")
-## Sheet of the hatchling: one picture for each of POSES, then its broken shell.
-const GOD: Texture2D = preload("res://art/god.png")
+## Sheets of the god that have been loaded, form -> picture. Unit: none. Range: art/god_FORM.png for each form in Data.more.forms. Changed by: god_sheet().
+static var _gods: Dictionary = {}
+## What belief makes of it, in the order of the rows of its sheets.
+const BELIEFS := ["", "guardian", "devourer", "healer", "judge"]
 ## Size of one picture of the hatchling. Unit: pixels.
 const GOD_SIZE := Vector2(30, 24)
 ## The hatchling's pictures, in the order of its sheet. All but the walking ones are from GodMind.pose().
@@ -93,12 +95,19 @@ static func _paint_atlas() -> Texture2D:
 	return ImageTexture.create_from_image(sheet)
 
 
-## Draws the hatchling on `canvas` in `pose`, feet at `at` (pixels), looking left if `left`. `size` is how many times larger to draw it.
-static func draw_god(canvas: CanvasItem, at: Vector2, pose: String, left: bool, size: float = 1.0) -> void:
+## The pictures of the god's form `form`: its poses side by side, a row for each of BELIEFS, and its broken shell at the end of the first row.
+static func god_sheet(form: String) -> Texture2D:
+	if not _gods.has(form):
+		_gods[form] = load("res://art/god_%s.png" % form)
+	return _gods[form]
+
+
+## Draws the hatchling on `canvas` in `pose`, feet at `at` (pixels), looking left if `left`. `size` is how many times larger to draw it, and `look` is from Forms.look().
+static func draw_god(canvas: CanvasItem, at: Vector2, pose: String, left: bool, size: float, look: Dictionary) -> void:
 	var box := Rect2(at - Vector2(15, 22) * size, GOD_SIZE * size) # where to draw
 	if left:
 		box.size.x = -box.size.x
-	canvas.draw_texture_rect_region(GOD, box, Rect2(Vector2(POSES.find(pose) * GOD_SIZE.x, 0), GOD_SIZE))
+	canvas.draw_texture_rect_region(god_sheet(look.form), box, Rect2(Vector2(POSES.find(pose), BELIEFS.find(look.belief)) * GOD_SIZE, GOD_SIZE), look.tint)
 
 
 ## Draws a creature of `kind` on `canvas`, feet at `at` (pixels), looking left if `left`, or lying on its side if `down`.

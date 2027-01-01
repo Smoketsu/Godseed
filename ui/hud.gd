@@ -535,7 +535,7 @@ func show_people() -> void:
 		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 3)
 		button.add_child(inside)
-		var picture := Portrait.new(p, 1.5) # their face
+		var picture := Portrait.new(p, 1.5, Forms.look(world.sim) if p is God else {}) # their face
 		picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		inside.add_child(picture)
 		var name := Look.label(inside, p.name, Art.GOLD if p.pinned or p is God else Art.BONE, 12) # who it is
@@ -569,6 +569,8 @@ func _close_inspector() -> void:
 ## How person `p` is, as [one word, colour]: red for danger, yellow for trouble, green for well. The worst trouble comes first. The hatchling shows its pose.
 func _state(p: Person) -> Array:
 	if p is God:
+		if Forms.hidden(world.sim):
+			return ["Unclear", Art.SLATE]
 		var pose := GodMind.pose(world.sim) # how it feels
 		return [pose.capitalize(), Art.EMBER if pose in ["afraid", "angry", "howl"] else (Art.GOLD if pose in ["hungry", "guilty", "wary"] else Art.LEAF)]
 	for trouble in [[p.hunger < 0.05, "Starving", Art.EMBER], [p.warmth < 0.1, "Freezing", Art.EMBER], [p.fallen, "Collapsed", Art.EMBER], [Body.untreated(p) and not p.wounds.is_empty(), "Bleeding", Art.EMBER], [not p.illness.is_empty(), "Ill", Art.EMBER], [Body.needs_bed(p), "Hurt", Art.EMBER], [p.condition < 0.6, "Weak", Art.EMBER], [p.drafted, "Called up", Art.GOLD], [world.sim.tick < p.break_until, "Upset", Art.EMBER], [p.hunger < 0.2, "Hungry", Art.GOLD], [p.warmth < 0.3, "Cold", Art.GOLD], [p.mood < 35.0, "Unhappy", Art.GOLD], [p.task.get("job", "") == "sleep", "Asleep", Art.LEAF], [p.rest < 0.15, "Tired", Art.GOLD]]:
@@ -868,7 +870,7 @@ func _tab_health(p: Person) -> void:
 func _inspect_god(g: God) -> void:
 	var sim := world.sim # shorthand
 	var top := Look.row(_inspector) # picture beside name
-	top.add_child(Portrait.new(g, 2.5))
+	top.add_child(Portrait.new(g, 2.5, Forms.look(sim)))
 	var words := VBoxContainer.new() # name and nature
 	top.add_child(words)
 	var keeper := sim.being(g.caretaker) # who looks after it
@@ -899,7 +901,11 @@ func _inspect_god(g: God) -> void:
 	var needs := GridContainer.new() # two needs to a line
 	needs.columns = 4
 	_inspector.add_child(needs)
-	for need in [["Trust", g.trust], ["Food", g.hunger], ["Rest", g.rest], ["Warmth", g.warmth], ["Company", g.company], ["Play", g.play], ["Safety", g.safety]]:
+	var shown := [["Trust", g.trust], ["Food", g.hunger], ["Rest", g.rest], ["Warmth", g.warmth], ["Company", g.company], ["Play", g.play], ["Safety", g.safety]] # needs the player may know
+	if Forms.hidden(sim):
+		shown = shown.slice(0, 2)
+		Look.label(_inspector, "What it feels is hard to read. Its shape is all you have to go by, until it trusts you (%d)." % roundi(GodMind.HIGH * 100), Art.FROST, 13, 270)
+	for need in shown:
 		Look.label(needs, need[0], Art.GOLD if need[0] == "Trust" else Art.BONE, 13).custom_minimum_size.x = 62
 		Look.bar(needs, need[1], Look.health_colour(need[1]), 66)
 	for line in Deeds.trust_lines(sim, g):
@@ -937,7 +943,7 @@ func use_hand(act: String) -> void:
 		return
 	var deed := GodMind.lesson_now(world.sim, g) # what is being judged
 	match act:
-		"stroke": tell("%s will do more of that: %s" % [g.name, deed.text] if not deed.is_empty() else "%s leans into your hand" % g.name)
+		"stroke": tell("%s will do more of that: %s" % [g.name, deed.text] if not deed.is_empty() else Forms.say(world.sim, "%s leans into your hand") % g.name)
 		"slap": tell("%s will do less of that: %s" % [g.name, deed.text] if not deed.is_empty() else "%s doesn't know what that was for" % g.name)
 		"feed": tell("%s isn't hungry" % g.name if g.hunger > 0.9 else ("%s eats from your hand" % g.name if GodMind.hand_food(world.sim, g) else "There is no food to give it"))
 		"hold": tell("%s stops, and waits for you to let go" % g.name)

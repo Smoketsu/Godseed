@@ -55,7 +55,7 @@ The egg breaks at the first dawn after a winter it was kept warm through, or at 
 - **It copies people**, its caretaker most of all, and slowly takes after them. People's thanks and complaints teach it a little too.
 - **Trust** makes it obey sooner and own up when it has done wrong. Touch it once a day: the first stroke, meal or thrown stick adds 5 points out of 100. More strokes (+1 each), a stick it brings back (+1.5) and a meal from you when it is hungry (+2) add up to 8 in a day. Slaps, orders it hates and two days or more without you lower it. Its panel lists what changed its trust today and yesterday. It can't starve because of what it has learned, and it can't die in this version.
 
-`data/god.json` lists its 39 actions with their words. `sim/god_mind.gd` chooses and learns, `sim/god_doer.gd` carries it out and `sim/god.gd` is what it remembers. A report counts how many of your commands went to the hatchling and how many to the colony.
+`data/god.json` lists its actions with their words. `sim/god_mind.gd` chooses and learns, `sim/god_doer.gd` carries it out and `sim/god.gd` is what it remembers. A report counts how many of your commands went to the hatchling and how many to the colony.
 
 ## Small prayers
 
@@ -157,6 +157,17 @@ A big god needs room, and is worth it. Each of these has its own file in `sim/sy
 - **Shelter** (`shelter.gd`): people caught in a storm keep warm against its side.
 - **Vows** (`vows.gd`): lessons it has learned deeply become promises, up to three, on the Learned page.
 
+## The forms of the god
+
+**Menu** lets you choose the egg beside the land, or leave it to the seed. A game keeps its form when the god dies and hatches again, and older saves have a canine. All forms grow through the same three sizes, show the same moods by their pose, and change their looks with what people believe.
+
+- **Canine**: loyal, and learns fastest from your hand. Once it is big it needs wide roads and can't go below ground. It misbehaves when it is lonely.
+- **Slime**: pours through doors, lanes and stairs at any size, and below ground. It puts out forest fires, fills a broken wall when enemies come, draws illness out of people into itself, and keeps food near it fresh for longer. Whatever it lies on may dissolve, so mark it a den with nothing in it. It takes on the colour and nature of what it eats. It copies people more than it minds your hand, and until it trusts you (60) its panel doesn't say what it feels, so go by its shape.
+
+`data/more/forms.json` says what differs, one entry for each form, and `sim/systems/forms.gd` explains each part of an entry. What only a slime does is in `sim/systems/slime.gd`.
+
+**To add a form:** add its entry to `data/more/forms.json`, draw it in `tools/make_art.py` (`FORMS`), and give any action only it has a `_try_` function in `sim/god_mind.gd`. The tests in `tests/systems/forms.gd` say what is missing.
+
 ## How the code is laid out
 
 | Folder | Holds |
@@ -195,6 +206,6 @@ One test fails if any variable has no explanation.
 - **The "First injury" lesson** is left out, because injuries are. The other four lessons are in.
 - **The hatchling** can't be ordered to attack, and never dies.
 - **Trees block people** as well as the house-sized god, so forests must be cut to pass.
-- **A big god** needs ways three tiles wide when it is horse-sized and five when it is house-sized, and can't use doors. Select it, or pick something to build, and the ground it doesn't fit on turns red. When it badly wants food, company or room and can't get there, it whines for half a day and then pushes through the weakest thing in its way. It breaks nothing for two days after it grows, or after you open an older game with a big god in it.
+- **A big canine** needs ways three tiles wide when it is horse-sized and five when it is house-sized, and can't use doors. Select it, or pick something to build, and the ground it doesn't fit on turns red. When it badly wants food, company or room and can't get there, it whines for half a day and then pushes through the weakest thing in its way. It breaks nothing for two days after it grows, or after you open an older game with a big god in it.
 - **Finished floors** can't be taken up yet.
 - There is no sound yet.
