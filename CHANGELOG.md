@@ -40,6 +40,13 @@ Measured in Chrome with a year-16 village of 80 people and a house-sized god. Th
 | Saying sorry is enough less often if the village has done the same again since | It could be said every year for what was done every year | `HOLLOW` 0.2 for each time (new) |
 | Grandchildren of victims remember too, more faintly: they ask once they are 16, and follow others more readily, but don't stay away from the shrine, leave or lead | People live long enough to have them now | `grand` (new), `FAINT` 0.2 (new) |
 
+### A Windows version (Milestone 7, part 5)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| The game can be downloaded for Windows: one file to unzip and start, from the same automatic steps as the browser version. Each build is started on a Windows computer and plays a year-16 village for half a minute before it is published | The plan: "A Windows build is made by the same automatic steps as the web build" | `export_presets.cfg`, `.github/workflows/web.yml`, `Main._measure()` (new) |
+| Saves can be moved between the two. In the browser, the Menu downloads a save or adds one from a file. On Windows, it opens the folder the saves are in | The plan: "Saves can be moved between the two" | `Main._bring_in()`, `Main._brought_in()`, `Main._chosen` (new); requests `take_out` and `bring_in` |
+
 ### Attackers in narrow places
 
 | Change | Why | Variables affected |

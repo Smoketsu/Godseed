@@ -1,4 +1,4 @@
-# Tests the game, builds the browser version and, from main, puts it on GitHub Pages.
+# Tests the game, builds the browser and Windows versions, tries each and, from main, puts both on GitHub Pages.
 name: Web build
 
 on:
@@ -39,7 +39,7 @@ jobs:
           unzip -q "Godot_v${GODOT}_linux.x86_64.zip"
           sudo install "Godot_v${GODOT}_linux.x86_64" /usr/local/bin/godot
           mkdir -p ~/.local/share/godot/export_templates/$TEMPLATES
-          unzip -qj "Godot_v${GODOT}_export_templates.tpz" 'templates/web*' templates/version.txt -d ~/.local/share/godot/export_templates/$TEMPLATES
+          unzip -qj "Godot_v${GODOT}_export_templates.tpz" 'templates/web*' 'templates/windows_release_x86_64*' templates/version.txt -d ~/.local/share/godot/export_templates/$TEMPLATES
       - name: Test
         run: |
           godot --headless --import
@@ -51,6 +51,9 @@ jobs:
           mkdir -p build/web
           godot --headless --export-release Web build/web/index.html
           test -s build/web/index.wasm && test -s build/web/index.pck
+          mkdir -p build/windows
+          godot --headless --export-release Windows build/windows/Godseed.exe
+          (cd build/windows && zip -q9 ../web/Godseed-Windows.zip Godseed.exe)
       - name: Play it in Chrome
         run: |
           python3 -m venv ~/venv && ~/venv/bin/pip install -q playwright
@@ -66,9 +69,45 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            build/windows/Godseed.exe
+            tests/saves/milestone_6.godseed
+
+  # Starts the Windows version on Windows with the save of a large village, and plays it for half a minute.
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - name: Play it on Windows
+        shell: pwsh
+        run: |
+          # HOME_FOLDER: the folder where the game keeps its saves and reports.
+          $HOME_FOLDER = "$env:APPDATA\Godseed"
+          New-Item -ItemType Directory -Force "$HOME_FOLDER\saves" | Out-Null
+          Copy-Item tests/saves/milestone_6.godseed "$HOME_FOLDER\saves\Autosave.godseed"
+          $game = Start-Process build/windows/Godseed.exe -ArgumentList "--", "measure" -PassThru
+          if (-not $game.WaitForExit(240000)) { $game.Kill(); Write-Output "It did not quit." }
+          Get-Content "$HOME_FOLDER\logs\godot.log" -ErrorAction SilentlyContinue
+          $report = Get-ChildItem "$HOME_FOLDER\reports" -Directory | Select-Object -First 1
+          Get-Content "$($report.FullName)\report.txt" -TotalCount 16
+          if (Select-String -Path "$HOME_FOLDER\logs\godot.log" -Pattern "ERROR") { exit 1 }
+          if ((Get-Content "$($report.FullName)\report.txt" -Raw) -notmatch "rules: [1-9]") { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-play
+          path: ~/AppData/Roaming/Godseed/reports
+          if-no-files-found: ignore
 
   publish:
-    needs: build
+    needs: [build, windows]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:

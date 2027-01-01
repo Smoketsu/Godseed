@@ -4,7 +4,7 @@ extends CanvasLayer
 
 ## The player gave a command to the simulation.
 signal commanded(order: Dictionary)
-## The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit".
+## The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "take_out" (name of a save to download), "bring_in" (a save file to add), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit".
 signal asked(what: String, value: String)
 ## A window opened or closed.
 signal toggled(open: bool)
@@ -411,11 +411,22 @@ func _fill_menu(inside: VBoxContainer) -> void:
 	var list := _scroll(inside, 440, 230) # saves and reports
 	Look.label(list, "Load a game", Art.GOLD, 15)
 	for save in Reports.save_names():
-		Look.button(list, save, func() -> void:
+		line = Look.row(list) # one save
+		var load := Look.button(line, save, func() -> void:
 			close()
-			asked.emit("load", save)).alignment = HORIZONTAL_ALIGNMENT_LEFT
+			asked.emit("load", save)) # opens it
+		load.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		load.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if OS.has_feature("web"):
+			Look.button(line, "Download", func() -> void: asked.emit("take_out", save), "Keeps a copy of this save as a file, which the Windows version can open too")
 	if Reports.save_names().is_empty():
 		Look.label(list, "No saved games yet.", Art.SLATE)
+	if OS.has_feature("web"):
+		Look.button(list, "Add a save file", func() -> void: asked.emit("bring_in", ""), "Adds a save from this computer, such as one from the Windows version")
+	else:
+		Look.button(list, "Open the saves folder", func() -> void:
+			DirAccess.make_dir_recursive_absolute(Reports.SAVES)
+			OS.shell_show_in_file_manager(ProjectSettings.globalize_path(Reports.SAVES)), "Put a save downloaded from the browser version here, and open this menu again")
 	Look.label(list, "Replay a report", Art.GOLD, 15)
 	for report in Reports.report_names():
 		Look.button(list, report, func() -> void:

@@ -31,6 +31,8 @@ var replay: Reports.Replay
 var checked_day: int = -1
 ## True once the last page of a game that is over has been shown. Unit: none. Range: true or false. Changed by: play(), _tick().
 var ended: bool = false
+## Called by the browser with the save file the player chose, kept so that it isn't freed. Unit: none. Range: one, or null. Changed by: _bring_in().
+var _chosen: JavaScriptObject
 
 
 ## Builds the screen, then continues the newest autosave or starts a new game.
@@ -59,6 +61,8 @@ func _ready() -> void:
 	var saved := Reports.load_game(AUTOSAVE) # game to continue
 	play(saved if saved else _new(randi() % 1000000))
 	hud.tell("Welcome back. The game is paused." if saved else "Eight people, one egg. %s Press Space to begin." % sim.map.land().about)
+	if "measure" in OS.get_cmdline_user_args():
+		_measure()
 
 
 ## Shows and runs game `game`, paused.
@@ -192,6 +196,10 @@ func _do(what: String, value: String) -> void:
 				hud.tell("Loaded %s. Press Space to go on." % value)
 			else:
 				hud.tell("That save is damaged or from a newer version.")
+		"take_out":
+			JavaScriptBridge.download_buffer(FileAccess.get_file_as_bytes(Reports.path_of(value)), value.validate_filename() + Reports.ENDING)
+		"bring_in":
+			_bring_in()
 		"replay":
 			_keep(PREVIOUS)
 			_replay(value)
@@ -231,6 +239,46 @@ func _report(note: String) -> void:
 		hud.tell("Report saved, and downloaded as a zip.")
 		return
 	hud.tell("Report saved in " + ProjectSettings.globalize_path(folder) if folder else "The report could not be saved. Is the disk full?")
+
+
+## Has the browser ask for a save file, and keeps it among the saves.
+func _bring_in() -> void:
+	_chosen = JavaScriptBridge.create_callback(func(args: Array) -> void: _brought_in(args[0], Marshalls.base64_to_raw(args[1])))
+	JavaScriptBridge.get_interface("window").godseedChosen = _chosen
+	JavaScriptBridge.eval("""(() => { const ask = document.createElement('input'); ask.type = 'file'; ask.accept = '.godseed';
+		ask.onchange = async () => { const bytes = new Uint8Array(await ask.files[0].arrayBuffer()); let text = '';
+			for (let k = 0; k < bytes.length; k += 32768) text += String.fromCharCode(...bytes.subarray(k, k + 32768));
+			window.godseedChosen(ask.files[0].name, btoa(text)); };
+		ask.click(); })()""", true)
+
+
+## Keeps `bytes`, the save file called `file`, under that name if it is a save of this game. Another save of that name is not replaced.
+func _brought_in(file: String, bytes: PackedByteArray) -> void:
+	var name := file.trim_suffix(Reports.ENDING).validate_filename() # what it will be called
+	while FileAccess.file_exists(Reports.path_of(name)):
+		name += " copy"
+	DirAccess.make_dir_recursive_absolute(Reports.SAVES)
+	var out := FileAccess.open(Reports.path_of(name), FileAccess.WRITE) # its new place
+	if out:
+		out.store_buffer(bytes)
+		out.close()
+	if out == null or Reports.load_game(name) == null:
+		DirAccess.remove_absolute(Reports.path_of(name))
+		hud.tell("That file is not a save, or is from a newer version.")
+		return
+	hud.tell("Added the save \"%s\"." % name)
+	windows.open("menu")
+
+
+## Plays the newest autosave at full speed for half a minute, saves a report and quits. Started with  Godseed.exe -- measure  to test a build.
+func _measure() -> void:
+	await get_tree().create_timer(3.0).timeout # past the slow first frames
+	pace.clear()
+	set_speed(6)
+	await get_tree().create_timer(30.0).timeout
+	set_speed(0)
+	await _report("measured")
+	get_tree().quit()
 
 
 ## Saves before the window closes. `what` is any engine notice.
