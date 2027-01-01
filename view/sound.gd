@@ -269,7 +269,7 @@ func _hear_god() -> void:
 		pose = "howl"
 	if pose == _pose and _clock < _call_at:
 		return
-	var calls: Dictionary = book.voices.get(_sim.get("god_form"), book.voices.canine) # its sounds
+	var calls: Dictionary = book.voices.get(_sim.god_form, book.voices.canine) # its sounds
 	_pose = pose
 	_call_at = _clock + CALLS.get(pose, CALLS["else"]) * randf_range(0.7, 1.3)
 	if calls.has(pose):

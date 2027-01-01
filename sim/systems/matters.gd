@@ -135,11 +135,11 @@ static func cast(sim: Sim, about: String, given: Dictionary = {}) -> Dictionary:
 		"god", "god_folk":
 			who = _any(sim, Government.adults(sim)) if sim.god else null
 		"habit":
-			var bad: Array = Data.god.acts.keys().filter(func(act: String) -> bool: return Data.god.acts[act].has("naughty") and sim.god and sim.god.habits.get(GodMind.situation(act), {"value": 0.0}).value > 0.05) # what it does and shouldn't
+			var bad: Array = Forms.acts(sim).keys().filter(func(act: String) -> bool: return Forms.acts(sim)[act].has("naughty") and sim.god and sim.god.habits.get(GodMind.situation(act), {"value": 0.0}).value > 0.05) # what it does and shouldn't
 			if not bad.is_empty():
 				var act: String = _any(sim, bad) # the one that is too much
 				out.habit = GodMind.situation(act)
-				out.words.habit = "%s %s" % [sim.god.name, Data.god.acts[act].name.left(1).to_lower() + Data.god.acts[act].name.substr(1)]
+				out.words.habit = "%s %s" % [sim.god.name, Forms.acts(sim)[act].name.left(1).to_lower() + Forms.acts(sim)[act].name.substr(1)]
 				who = Government.adults(sim).reduce(func(a: Person, b: Person) -> Person: return b if a == null or b.god_opinion < a.god_opinion else a, null)
 		"feud":
 			var feud: Variant = _any(sim, sim.state.feuds.list.filter(func(one: Dictionary) -> bool: return one.from.all(func(id: int) -> bool: return sim.people[id].here() and sim.people[id].age_years >= Government.ADULT))) # one whose two are here
