@@ -78,9 +78,9 @@ static func pain(p: Person) -> float:
 	return p.wounds.reduce(func(sum: float, w: Dictionary) -> float: return sum + w.size, 0.0)
 
 
-## How fast `p` walks for their wounds, as a multiplier. A useless leg still lets them limp.
+## How fast `p` walks for their wounds and age, as a multiplier. A useless leg still lets them limp.
 static func walk_pace(p: Person) -> float:
-	return lerpf(0.35, 1.0, minf(part_health(p, "legs"), part_health(p, "feet"))) * Losses.left(p, "walk")
+	return lerpf(0.35, 1.0, minf(part_health(p, "legs"), part_health(p, "feet"))) * Losses.left(p, "walk") * Lives.spry(p)
 
 
 ## How fast `p` works for their wounds and illness, as a multiplier.

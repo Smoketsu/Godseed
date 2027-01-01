@@ -155,7 +155,7 @@ static func do_watch(sim: Sim, p: Person, step: Array) -> int:
 	if q.cell.z != p.cell.z or WorldMap.distance(p.cell, q.cell) > 2.5:
 		sim._doer._walk(sim, p, ["near", q.cell])
 	elif Skills.in_use(q) == key:
-		Skills.practise(sim, p, key, Doer.TICK * WATCHING)
+		Skills.practise(sim, p, key, Doer.TICK * WATCHING * Lives.wise(q))
 	return Doer.RUNNING
 
 
@@ -176,7 +176,7 @@ static func do_lesson(sim: Sim, p: Person, step: Array) -> int:
 	if q == null or q.task.get("job", "") != "teach":
 		return Doer.DONE
 	p.task.work += Doer.TICK
-	Skills.practise(sim, p, Skills.ranked(q)[0], Doer.TICK * TAUGHT)
+	Skills.practise(sim, p, Skills.ranked(q)[0], Doer.TICK * TAUGHT * Lives.wise(q))
 	if p.task.work < LESSON:
 		return Doer.RUNNING
 	p.more.schooled = sim.day

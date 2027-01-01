@@ -1322,6 +1322,8 @@ static func restore(data: Dictionary) -> Sim:
 	for key in ["egg", "god", "map", "people", "creatures", "items", "buildings"]:
 		data.erase(key)
 	sim.from_dict(data)
+	if not sim.tune.has("ageing"): # people aged with the calendar then
+		sim.tune.ageing = 1.0
 	for key in Data.tuning:
 		if not sim.tune.has(key):
 			sim.tune[key] = float(Data.tuning[key].value)

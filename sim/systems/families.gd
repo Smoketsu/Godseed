@@ -19,7 +19,7 @@ const FOND := 25
 const GAP := 15
 ## Age after which nobody has children. Unit: years.
 const FERTILE := 45
-## Days from expecting a child to its birth. Unit: days.
+## Days from expecting a child to its birth, for people who age with the calendar. Unit: days.
 const CARRIED := 15
 ## Village size above which nobody plans a child. Unit: people.
 const CROWDED := 80
@@ -27,7 +27,7 @@ const CROWDED := 80
 const ENOUGH := 3.0
 ## Age from which old age may kill. Unit: years.
 const OLD := 55
-## Chance of dying in one season at 75, rising with the square of the years past OLD. Unit: share.
+## Chance of dying in a quarter of a year of life at 75, rising with the square of the years past OLD. Unit: share.
 const OLD_AGE := 0.2
 
 
@@ -36,6 +36,21 @@ static func mine(p: Person) -> Dictionary:
 	if not p.more.has("families"):
 		p.more.families = {"partner": 0, "due": 0, "part": 0.0, "size": 1.0}
 	return p.more.families
+
+
+## Whole years that people have aged since `day`.
+static func aged(sim: Sim, day: int) -> int:
+	return floori((sim.day - day) * sim.tune.ageing / Sim.DAYS_PER_YEAR)
+
+
+## `chance`, drawn once in a quarter of a year of someone's life, as a chance for one season of the calendar. Those who age three times as fast live through three quarters in it.
+static func in_season(sim: Sim, chance: float) -> float:
+	return 1.0 - pow(1.0 - minf(1.0, chance), sim.tune.ageing)
+
+
+## How long a child is carried. Unit: days.
+static func carried(sim: Sim) -> int:
+	return maxi(1, roundi(CARRIED / maxf(1.0, sim.tune.ageing)))
 
 
 ## The partner of `p`, or null if they have none who is alive and lives here.
@@ -93,7 +108,7 @@ static func _born(sim: Sim, p: Person) -> void:
 	sim.note("born", baby, null, "%s and %s" % [p.name, other.name])
 
 
-## Everyone is a quarter of a year older, some of the old die, and couples may plan a child.
+## Everyone is a season older, some of the old die, and couples may plan a child.
 static func new_season(sim: Sim) -> void:
 	for p in sim.residents():
 		var own := mine(p) # what is kept about them
@@ -106,18 +121,27 @@ static func new_season(sim: Sim) -> void:
 			_grow(p)
 			if before < Government.ADULT and p.age_years >= Government.ADULT:
 				sim.note("of_age", p)
+				Lives.grown(sim, p)
+			if before < OLD and p.age_years >= OLD:
+				var greys: Array = Data.people.greys # colours hair may turn
+				p.look.hair = greys[p.id % greys.size()]
 	var stream := sim.rng("families") # random numbers for families
 	for p in sim.living():
-		if sim.day >= Sim.DAYS_PER_YEAR and p.age_years >= OLD and stream.randf() < OLD_AGE * pow((p.age_years - OLD) / 20.0, 2.0):
+		if sim.day >= Sim.DAYS_PER_YEAR and p.age_years >= OLD and stream.randf() < in_season(sim, OLD_AGE * pow((p.age_years - OLD) / 20.0, 2.0)):
 			sim._die(p, "old age")
 	if sim.residents().size() >= CROWDED or Government.food_days(sim) < ENOUGH:
 		return
 	for p in sim.living():
 		var q := partner(sim, p) # who they are with
-		if q and q.here() and p.id < q.id and p.age_years <= FERTILE and q.age_years <= FERTILE and mine(p).due == 0 and stream.randf() < sim.tune.birth_rate:
-			mine(p).due = sim.day + CARRIED
+		if q and q.here() and p.id < q.id and p.age_years <= FERTILE and q.age_years <= FERTILE and mine(p).due == 0 and stream.randf() < in_season(sim, sim.tune.birth_rate) / (1.0 + _young(sim, p)):
+			mine(p).due = sim.day + carried(sim)
 			mine(p)["with"] = q.id
 			sim.note("expecting", p, q)
+
+
+## Children of `p` who are still growing up here.
+static func _young(sim: Sim, p: Person) -> int:
+	return p.kin.keys().filter(func(id: int) -> bool: return p.kin[id] == "parent" and sim.people.has(id) and sim.people[id].alive and not sim.people[id].gone and sim.people[id].age_years < Government.ADULT).size()
 
 
 ## Sets how large `p` is drawn for their age.

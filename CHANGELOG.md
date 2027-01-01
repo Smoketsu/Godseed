@@ -4,6 +4,16 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### Growing up and growing old (Milestone 6, part 1)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| Everyone ages **three years in each year of the calendar**, as the god does. Deaths of old age and births are drawn for the years that pass, so a life has as many of them as before. A child is carried for 5 days, not 15. Games saved before this keep the pace they had | The plan: a life that fits in the game. Nobody born in a village reached the age of ten in a ten-year game | `ageing` 3 (was 1, tuning), `Families.in_season()`, `carried()`, `aged()` (new) |
+| Parents with young children are less likely to plan another | At the new pace, families with five small children would have been common | `Families._young()` (new) |
+| Founders are 18 to 40, or up to about 60 with a grown child here. Newcomers are 18 to 50 | At the new pace, older founders died of old age in the second year | `FOUNDERS_OLD` 40 (was 68), `NEWCOMERS_OLD` 50 (was 60) |
+| **Children copy.** From three they follow a grown-up they like, learn a little of what they see, and remember who they watched at what. At sixteen they take up that trade, and often one of that person's habits. Their card says from whom | The plan: growing up shows | `sim/systems/lives.gd`, `data/more/lives.json` (new); `seen`, `from`, `trade`, `habit`; `NEAR` 6, `FAR` 25, `STAYS` 20, `APART`, `COPIES` 1, `KNOWS` 4, `TAKES_UP` 2 |
+| **The old slow down and settle their affairs.** From 55 they walk and work more slowly and teach better, and their hair goes grey. They say who gets their heirloom, which ends any quarrel about it, and go to make peace with whoever they like least. That can end a feud | The plan: growing old shows | `SLOWS` 0.015 a year, never below 0.6; `WISER` 0.03 a year, up to 0.5; `peace`, `heir` (on an heirloom), `SOFTER` 12, `ENDS` 0.35 |
+
 ### Food and shelter in hard lands
 
 | Change | Why | Variables affected |

@@ -64,8 +64,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `robbers` | Chance that someone who goes to trade alone and unarmed is robbed on the way home. More people and weapons lower it. | chance | 0.0 to 1.0 | 0.3 |
 | `rumours` | Chance that a trader, a newcomer, a caravan or a party that comes home tells of a new place for expeditions. At most one is heard of in a season. | chance | 0.0 to 1.0 | 0.35 |
 | `courtship_rate` | Chance each day that two single adults who are fond of each other become a couple. | chance per day | 0.0 to 1.0 | 0.12 |
-| `birth_rate` | Chance each season that a couple under 46 expects a child, while there is food and the village has fewer than 24 people. | chance per season | 0.0 to 1.0 | 0.3 |
-| `ageing` | How many years older people grow in one year of the calendar. | years per year | 0.0 to 10.0 | 1.0 |
+| `birth_rate` | Chance each season that a couple under 46 expects a child, while there is food and the village has room. Divided by one more than the young children they have. At a higher ageing it is drawn that much more often. | chance per season | 0.0 to 1.0 | 0.3 |
+| `ageing` | How many years older people grow in one year of the calendar. Births and deaths of old age follow it. | years per year | 0.0 to 10.0 | 3.0 |
 | `faith_rate` | Faith one fully devoted person makes in a day while everyone is free. The design document says 0.2, for a village of 50. | faith per visit | 0.0 to 5.0 | 0.5 |
 | `faith_cap` | Most faith the shrine holds. | faith | 30.0 to 1000.0 | 120.0 |
 | `ichor_per_day` | Ichor a well-fed, dog-sized god makes in a day once there is a shrine. | ichor per day | 0.0 to 10.0 | 0.5 |
@@ -179,6 +179,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `TRAITS` | Traits each founder gets. | traits | traits | Fixed |
+| `FOUNDERS_OLD` | Oldest founder, except one with a grown child here. Ageing three years a year, the first of them die of old age from about year eight. | years | years | Fixed |
+| `NEWCOMERS_OLD` | Oldest newcomer. | years | years | Fixed |
 | `TRAIT_LIMIT` | Most founders who share one trait. | people | people | Fixed |
 | `CLASHES` | Trait pairs that work against each other, so nobody gets both. |  |  | Fixed |
 | `GRUDGES` | What someone may have done to another on the way here, as keys of data/ties.json. |  |  | Fixed |
@@ -270,7 +272,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `id` | Permanent ID. | none | 1 upward | set once, never reused. |
 | `name` | Given name. | none | any text | set once. |
 | `bio` | One line about their past. | none | any text | set once. |
-| `age_years` | Age. | years | 0 to 100 | nothing in Milestone 1, which leaves ageing out. |
+| `age_years` | Age. | years | 0 to 100 | each season, by the tuning value ageing; see Families. |
 | `look` | Look: hair, cloth and skin colours as hex text, and style, the hair shape number. | none | style 0 to 3 | set once. |
 | `lines` | Things only this person says. | none | any lines | set once. |
 | `urgent` | What only this person says when "cold", "hungry" or "tired", need -> line. | none | those keys, or empty | set once. |
@@ -685,11 +687,11 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `FOND` | Opinion two people need of each other to become a couple. | opinion points | opinion points | Fixed |
 | `GAP` | Most years between partners. | years | years | Fixed |
 | `FERTILE` | Age after which nobody has children. | years | years | Fixed |
-| `CARRIED` | Days from expecting a child to its birth. | days | days | Fixed |
+| `CARRIED` | Days from expecting a child to its birth, for people who age with the calendar. | days | days | Fixed |
 | `CROWDED` | Village size above which nobody plans a child. | people | people | Fixed |
 | `ENOUGH` | Food needed before a couple plans a child. | days for everyone | days for everyone | Fixed |
 | `OLD` | Age from which old age may kill. | years | years | Fixed |
-| `OLD_AGE` | Chance of dying in one season at 75, rising with the square of the years past OLD. | share | share | Fixed |
+| `OLD_AGE` | Chance of dying in a quarter of a year of life at 75, rising with the square of the years past OLD. | share | share | Fixed |
 
 ## sim/systems/feuds.gd
 
@@ -810,6 +812,25 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `WAITS` | Days after a death without a wake until it passes on anyway. | days | days | Fixed |
 | `LINES` | Most lines a story keeps, besides its first. | lines | lines | Fixed |
 | `DEAR` | How much dearer an heirloom is than another thing as good. | multiplier | multiplier | Fixed |
+
+## sim/systems/lives.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `FOLLOWS` | Youngest that follows the grown-ups around. | years | years | Fixed |
+| `NEAR` | How near a child must be to see what someone does. | tiles | tiles | Fixed |
+| `FAR` | How far a child goes to follow someone. | tiles | tiles | Fixed |
+| `STAYS` | How long a child follows at a time. | seconds | seconds | Fixed |
+| `APART` | Time between a child's follows, and between an old one's tries at peace. | days | days | Fixed |
+| `COPIES` | What a child learns from copying, beside doing it. | multiplier | multiplier | Fixed |
+| `KEPT_FROM` | Skills nobody lets a child copy. |  |  | Fixed |
+| `LIKES` | Opinion a child needs of someone to follow them. | opinion points | opinion points | Fixed |
+| `KNOWS` | Level in their trade that a grown child has at least. | skill levels | skill levels | Fixed |
+| `TAKES_UP` | Work priority their trade gets, unless it has a better one. | priority level | priority level | Fixed |
+| `SLOWS` | What each year past Families.OLD takes from pace, and the least that is left. | share | share | Fixed |
+| `WISER` | What each of those years adds to their teaching, and the most it can add. | share | share | Fixed |
+| `SOFTER` | How much better both think of each other after one talk. | opinion points | opinion points | Fixed |
+| `ENDS` | Chance that one talk ends a feud. | share | share | Fixed |
 
 ## sim/systems/losses.gd
 

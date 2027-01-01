@@ -823,6 +823,7 @@ func test_deaths_of_one_day_weigh_less_each() -> void:
 		var sim := flat(5) # the game
 		var q: Person = sim.living()[4] # who mourns
 		for p in sim.living().slice(0, 3):
+			q.traits = [] # so much loss may harden them, which isn't what this is about
 			sim._die(p, "cold")
 			sim.day += int(apart)
 		weights.append(sim.mood_parts(q).reduce(func(sum: float, part: Array) -> float: return sum + (part[1] if part[0].ends_with(" died") else 0.0), 0.0))
