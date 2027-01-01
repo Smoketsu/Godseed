@@ -45,8 +45,10 @@ static func needs(sim: Sim, key: String) -> float:
 	return Data.more.research.own.ideas[key].work * sim.tune.study_work
 
 
-## The first idea that must be known before idea `key` can be studied, or "" if it can be now.
+## The first idea that must be known before idea `key` can be studied, or "" if it can be now. An idea that nobody has found yet waits for itself, and isn't shown.
 static func waits_for(sim: Sim, key: String) -> String:
+	if Data.more.research.own.ideas[key].has("found") and not Vats.open(sim):
+		return key
 	for first in Data.more.research.own.ideas[key].get("after", []):
 		if not knows(sim, first):
 			return first
@@ -92,6 +94,6 @@ static func spoils(sim: Sim, _item: Item) -> float:
 
 ## Asks for a choice when there is a desk and nothing to study at it.
 static func alerts(sim: Sim) -> Array:
-	if sim.state.research.idea != "" or sim.state.research.known.size() == Data.more.research.own.ideas.size() or not sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "desk" and b.built):
+	if sim.state.research.idea != "" or Data.more.research.own.ideas.keys().all(func(key: String) -> bool: return knows(sim, key) or waits_for(sim, key) == key) or not sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "desk" and b.built):
 		return []
 	return ["Choose what to study (V)"]

@@ -121,6 +121,14 @@ The Rule page of the Village window shows how good or evil you have been, and wh
 
 Colonists carry them out and may refuse. **Dread** keeps those who saw it quiet for a while, but it wears off each season, and when it is gone everything it held back is said at once. Nobody under 16 can be chosen or made to take part. Each act can be turned off in the tuning panel under "Dark acts". The rules are in `sim/systems/deeds.gd`.
 
+**The flesh vats.** Once a child born in the village has grown up, an expedition to the husks or the old battlefield, or a cleared ruin, may turn up a husk with a warm room in it. The Rule page then shows what you can do:
+
+- *Seal it*, or ignore it. Sealing it pleases the Sealed and the Last Oath and lifts everyone. Ignoring it costs nothing.
+- *Use it.* Study it, build a vat, and feed the vat ichor and a grave. It grows a vatborn, an adult without a mind, who can take the victim's place in a dark act and costs you less. People dislike the vats more with each thing they learn.
+- After the third vatborn, one says a name from the graveyard, and any of them may wake. You have four days to take in whoever wakes, as a villager with a heavy Mark, or to silence them. Otherwise they walk off. You can shut the vats at any time.
+
+Nobody who died under 16 is ever used, and every vatborn is grown as an adult. "allow vats" in the tuning panel takes them out of the game. The rules are in `sim/systems/vats.gd`.
+
 ## Trade
 
 The Trade page of the Village window lists four settlements, one for each faction. Pick what to buy and what to pay with, or press "Fill in the payment". A trader visits most seasons; otherwise send one to three people with a **caravan** and wait a few days. Each settlement pays full price for what it wants and more for what it is short of this season, so look before you sell. The Vault sells **old-world tools**, which speed up everyone's work, and Cattlegate and Lampfall sell **honey**, which never spoils. **Carvings** are made at a workbench only to be sold. The rules are in `sim/systems/trade.gd` and the settlements in `data/more/trade.json`.

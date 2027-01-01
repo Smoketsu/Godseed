@@ -42,6 +42,13 @@
     "rule": -5,
     "does": "8 meat from a fresh grave. Everyone knows, and nobody forgets it for a year.",
     "label": ""
+   },
+   "silence": {
+    "name": "Silence them",
+    "at": "vat",
+    "rule": -10,
+    "does": "Somebody ends the one who woke, while it talks to them.",
+    "label": "Going in to the vats"
    }
   },
   "scale": [
