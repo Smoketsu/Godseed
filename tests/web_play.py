@@ -23,6 +23,22 @@ SAVE = (569, 587)
 DAY_WAIT = 240
 # SAVE_WAIT: longest wait for the browser to store the autosave. A player who leaves sooner than it takes loses that day. Unit: seconds.
 SAVE_WAIT = 60
+# EAR: put into the page before the game starts. It measures what the game sends to the speakers, and keeps frames longer than a fifth of a second as [when, how long] in ms.
+EAR = """(() => { const join = AudioNode.prototype.connect; window.taps = []; window.slow = [];
+AudioNode.prototype.connect = function (to, ...rest) { if (to instanceof AudioDestinationNode && !this.tapped) { this.tapped = true;
+    const tap = this.context.createAnalyser(); tap.fftSize = 8192; join.call(this, tap); taps.push(tap); } return join.call(this, to, ...rest); };
+let last = performance.now(); (function frame() { const now = performance.now(); if (now - last > 200) slow.push([Math.round(now), Math.round(now - last)]); last = now; requestAnimationFrame(frame); })(); })()"""
+# LOUD: how loud that is at this moment. Unit: share of the loudest possible.
+LOUD = """() => Math.max(0, ...taps.map(tap => { const wave = new Float32Array(tap.fftSize); tap.getFloatTimeDomainData(wave); return Math.sqrt(wave.reduce((sum, x) => sum + x * x, 0) / wave.length); }))"""
+
+
+def listen(page, seconds):
+    """Returns how loud the game in `page` is, measured twice a second for `seconds`."""
+    out = []  # the measurements
+    for _ in range(seconds * 2):
+        out.append(round(page.evaluate(LOUD), 4))
+        page.wait_for_timeout(500)
+    return out
 
 
 def report(page, name, note):
@@ -67,6 +83,7 @@ problems = []  # errors the page or the engine printed
 with sync_playwright() as play:
     browser = play.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"])
     page = browser.new_page(viewport={"width": 1600, "height": 900}, accept_downloads=True)
+    page.add_init_script(EAR)
     page.on("pageerror", lambda error: problems.append(f"page: {error}"))
     page.on("console", lambda line: problems.append(line.text) if line.type == "error" else print("console:", line.text))
 
@@ -77,6 +94,14 @@ with sync_playwright() as play:
     assert tick(first) == 0, "the game did not start paused"
 
     page.keyboard.press("3")
+    heard = listen(page, 15)  # sound while it plays
+    page.keyboard.press("n")
+    page.wait_for_timeout(1500)
+    off = listen(page, 3)  # and with sound turned off
+    page.keyboard.press("n")
+    print(f"::notice::sound: playing {heard}, off {off}, slow frames {page.evaluate('slow')[:40]}")
+    assert max(heard) > 0.002, "the game is silent"
+    assert max(off) < 0.0005, "N doesn't turn sound off"
     began = time.time()
     while True:  # play until the first morning's autosave has surely been made
         page.wait_for_timeout(20000)
