@@ -18,6 +18,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Until its trust is 60, its panel, bubble and label don't say what it feels or wants. Its pose always shows it | "Its mood is hard to read, so its panel says less until trust grows" | `hides`, `Forms.hidden()` |
 | It learns less from your hand and more from people, and grows lonely and angry more slowly | "Each learns in its own way" | `hand` 0.7, `copies` 1.5, `lonely` 0.8, `anger` 0.8 |
 | What people believe now changes how the god looks, for the canine too: a broad ruff, a long jaw, pale eyes or a mask. In the slime it is a shape inside its body | Until now the change was only told in words | `BELIEFS` in `view/art.gd`; `art/god_canine.png` (was `art/god.png`), `art/god_slime.png` |
+
 ### Title screen, new game and settings (Milestone 7, parts 2 and 3)
 
 | Change | Why | Variables affected |
