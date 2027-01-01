@@ -1403,12 +1403,14 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `hud` | The menus around it. | none | one | never. |
 | `windows` | The larger windows. | none | one | never. |
 | `pace` | How fast the game runs here, for the report. | none | one | _process(), _tick(), play(). |
+| `sound` | Everything heard. | none | one | never. |
 | `owed` | Ticks owed to the simulation. | ticks | 0 upward | real time and speed. |
 | `speed` | Speed now. | multiplier | 0 (paused), 1, 3 or 6 | set_speed(). |
 | `last_speed` | Speed to go back to after a pause. | multiplier | 1, 3 or 6 | set_speed(). |
 | `replay` | Report being replayed. | none | one, or null in ordinary play | _replay(). |
 | `checked_day` | Day of the last checkpoint. | days | 0 upward | _morning(). |
 | `ended` | True once the last page of a game that is over has been shown. | none | true or false | play(), _tick(). |
+| `_chosen` | Called by the browser with the save file the player chose, kept so that it isn't freed. | none | one, or null | _bring_in(). |
 
 ## view/overlay.gd
 
@@ -1434,6 +1436,44 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `slowest` | The slowest of those ticks: how long it took, and its number in the game. | milliseconds, ticks | 0 upward | tick(), clear(). |
 | `freezes` | How many frames took longer than FREEZE. | frames | 0 upward | frame(), clear(). |
 | `_before` | When the last frame began, by the computer's clock, since the engine shortens the long ones it reports. | microseconds | 0 (none yet) upward | frame(), clear(). |
+
+## view/sound.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `KINDS` | Kinds of sound with a level of their own. |  |  | Fixed |
+| `SETTINGS` | Where the levels are kept, in the section "sound". Other sections belong to others. |  |  | Fixed |
+| `AT_ONCE` | Sounds heard at once, not counting loops and music. | sounds | sounds | Fixed |
+| `MUSIC` | Loudness of music at full level. | share | share | Fixed |
+| `SILENCE` | Seconds of silence between two pieces, shortest and longest, and how much longer it is when music is thin. | seconds | seconds | Fixed |
+| `SPARSE` | See SILENCE. | multiplier | multiplier | Fixed |
+| `MOURNING` | Days after a death in which music is thin. | days | days | Fixed |
+| `FADE` | How fast a loop or piece fades. | share of full loudness per second | share of full loudness per second | Fixed |
+| `NEAR` | Distance from the middle of the screen at which a sound begins to fade and is gone. | half the screen's width | half the screen's width | Fixed |
+| `FAR` | See NEAR. | half the screen's width | half the screen's width | Fixed |
+| `CALLS` | Seconds between two calls of the god while it feels the same, when calm and when not. | seconds | seconds | Fixed |
+| `book` | What is heard when; see the top. | none | data/sounds.json | editing that file. |
+| `_levels` | Level of each of KINDS. | share | 0 to 1 | set_level(), or read from SETTINGS when first asked for. |
+| `world` | The world it listens to. | none | one | whoever makes this, once. |
+| `played` | Times each sound was played, for tests. | times | 1 upward | play(). |
+| `_clock` | Real time since it began. | seconds | 0 upward | each frame. |
+| `_sim` | The game it knows. | none | one or null | _process() when another game is shown. |
+| `_heard` | The last event it knows. | event ID | 0 upward | _hear_events(). |
+| `_death` | Day of the last death. | days | -99 for none, 0 upward | _hear_events(). |
+| `_free_at` | When each sound may be heard again. | seconds of _clock | 0 upward | play(). |
+| `_work_at` | When each person's work is heard next, ID -> time. | seconds of _clock | 0 upward | _hear_people(). |
+| `_known` | The last blow and the last song heard of each, ID -> [tick of the next blow, tick until which they sing]. | ticks | 0 upward | _hear_people(). |
+| `_pose` | How the god felt when last heard, and when it is heard next. | none and seconds of _clock | a pose or "" | _hear_god(). |
+| `_call_at` | See _pose. | seconds of _clock | 0 upward | _hear_god(). |
+| `_bird_at` | When a bird or an owl is heard next. | seconds of _clock | 0 upward | _hear_weather(). |
+| `_files` | Files, name -> stream. | none | every file named in the book | _ready(). |
+| `_players` | Players of single sounds, taken in turn. | none | AT_ONCE | _ready(). |
+| `_loops` | Players of loops, name -> player. | none | one for each loop | _ready(). |
+| `_music` | The player of music. | none | one | never. |
+| `_piece` | The piece played last. | none | one of the book's music, or "" | _play_music(). |
+| `_thin` | Whether that is the thin version. | none | true or false | _play_music(). |
+| `_left` | Seconds until that piece ends and, below 0, the silence after it has passed. | seconds | any | _play_music(). |
+| `_wait` | Seconds of silence before the next piece. | seconds | 0 upward | _play_music(). |
 
 ## view/world_view.gd
 
@@ -1539,7 +1579,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `commanded` | The player gave a command to the simulation. |  |  | Fixed |
-| `asked` | The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit". |  |  | Fixed |
+| `asked` | The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "take_out" (name of a save to download), "bring_in" (a save file to add), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit". |  |  | Fixed |
 | `toggled` | A window opened or closed. |  |  | Fixed |
 | `AREAS` | Groups of pages in the Village window, in order. Each page in ui/pages names its own. |  |  | Fixed |
 | `PAGE` | Entries of the Chronicle shown at first, and added by its button. Showing all of a long game at once stopped the picture. | entries | entries | Fixed |
