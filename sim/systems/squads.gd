@@ -374,7 +374,8 @@ static func pack(sim: Sim, kind: String, count: int, party: int = 0) -> Array:
 	if from == Vector3i.MAX:
 		return out
 	for k in count:
-		var c := sim.add_creature(kind, sim.map.nearest_where(from, 6, func(t: Vector3i) -> bool: return sim.map.can_reach(t, from) and out.all(func(o: Creature) -> bool: return o.cell != t)), party) # one of them
+		var spot := sim.map.nearest_where(from, 6, func(t: Vector3i) -> bool: return sim.map.can_reach(t, from) and out.all(func(o: Creature) -> bool: return o.cell != t)) # a tile of its own
+		var c := sim.add_creature(kind, from if spot == Vector3i.MAX else spot, party) # one of them; they share a tile where there is little room
 		c.more.until = sim.day + sim.day_time + PROWL
 		out.append(c)
 	sim.state.squads.alarm = sim.tick
