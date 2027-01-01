@@ -159,3 +159,9 @@ func test_a_friend_can_remember_the_hatching_with_the_dead(t: SceneTree) -> void
 			event.saw = sim.living().map(func(p: Person) -> int: return p.id)
 	for k in 30:
 		t.check(sim._recall(sim.living()[0], sim.living()[1]) != "", "nothing to say")
+
+
+func test_a_group_too_large_for_the_gap_stays_on_the_map(t: SceneTree) -> void:
+	var sim: Sim = t.flat(1) # one person
+	var group := Squads.pack(sim, "wolf", 200) # more than there are tiles close by
+	t.check(group.size() == 200 and group.all(func(c: Creature) -> bool: return WorldMap.inside(c.cell)), "some are outside the map")

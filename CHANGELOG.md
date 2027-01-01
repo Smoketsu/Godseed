@@ -4,6 +4,12 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### Attackers in narrow places
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A group that comes in through a narrow gap shares a tile there when it is too small for all of them | Those without a tile were put outside the map. They stood there and did nothing, and the game logged errors. Seen once in a fifteen-year game in the heights | `Squads.pack()` |
+
 ### More children
 
 | Change | Why | Variables affected |
