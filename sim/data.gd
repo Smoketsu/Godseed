@@ -3,7 +3,7 @@ extends RefCounted
 ## Loads the content files in res://data once. Content lives there so new items, buildings and events need no code.
 
 ## Systems that join the game through Systems, in the order they are called. Each has sim/systems/NAME.gd and data/more/NAME.json.
-const SYSTEMS: Array[String] = ["body", "woods", "quality", "heirlooms", "craft", "skills", "nerve", "reckonings", "squads", "raids", "migrants", "research", "government", "happenings", "factions", "trade", "workplaces", "expeditions", "country", "families", "worship", "belief", "miracles", "deeds", "missions", "growing", "giant", "den", "strength", "temper", "groom", "shelter", "vows", "rooms", "comfort", "losses", "strain", "feuds", "trials", "prisoners", "vats", "teaching", "cast", "crews", "matters", "lives", "lineage", "mortal", "ruins", "customs"]
+const SYSTEMS: Array[String] = ["body", "woods", "quality", "heirlooms", "craft", "skills", "nerve", "reckonings", "squads", "raids", "migrants", "research", "government", "happenings", "factions", "trade", "workplaces", "expeditions", "country", "families", "worship", "belief", "miracles", "deeds", "missions", "growing", "giant", "den", "strength", "temper", "groom", "shelter", "vows", "rooms", "comfort", "losses", "strain", "feuds", "trials", "prisoners", "vats", "teaching", "cast", "crews", "matters", "lives", "lineage", "mortal", "ruins", "customs", "forms"]
 
 ## The data file of each system, name -> sections. Unit: none. Range: data/more/NAME.json for each of SYSTEMS. Changed by: editing those files.
 static var more: Dictionary = _read_more()
@@ -23,8 +23,8 @@ static var people: Dictionary = read("people")
 static var traits: Dictionary = read("traits")
 ## Reasons people think well or badly of each other, key -> points and words. Unit: none. Range: data/ties.json. Changed by: editing that file.
 static var ties: Dictionary = read("ties")
-## The hatchling: its actions, names, words and what teaches it. Unit: none. Range: data/god.json. Changed by: editing that file.
-static var god: Dictionary = read("god")
+## The hatchling: its actions, names, words and what teaches it. Unit: none. Range: data/god.json, and the forms' own actions. Changed by: editing that file.
+static var god: Dictionary = Forms.own_acts(read("god"))
 ## Small prayers: what people ask for and in which words. Unit: none. Range: data/prayers.json. Changed by: editing that file.
 static var prayers: Dictionary = read("prayers")
 ## Event templates, key -> text and whether it enters the Chronicle. Unit: none. Range: data/events.json. Changed by: editing that file.

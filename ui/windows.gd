@@ -23,6 +23,8 @@ var current: String = ""
 var replaying: bool = false
 ## Land for the next new game. Unit: none. Range: a key of data/biomes.json, or "" to leave it to the seed. Changed by: the menu.
 var land: String = ""
+## Form of the god in the next new game. Unit: none. Range: a key of "forms" in data/more/forms.json, or "" to leave it to the seed. Changed by: the menu.
+var form: String = ""
 
 ## Full-screen parent of the window. Unit: none. Range: one. Changed by: never.
 var _root := Control.new()
@@ -404,6 +406,8 @@ func _fill_menu(inside: VBoxContainer) -> void:
 			about.text = _about_land()
 			for other in buttons:
 				buttons[other].set_pressed_no_signal(other == land))
+	if Forms.all().size() > 1:
+		_choose_form(inside)
 	var list := _scroll(inside, 440, 230) # saves and reports
 	Look.label(list, "Load a game", Art.GOLD, 15)
 	for save in Reports.save_names():
@@ -431,6 +435,27 @@ func _about_land() -> String:
 		return "The seed decides. You are in world %d, %s." % [world.sim.world_seed, world.sim.map.land().name.to_lower()]
 	var info: Dictionary = Data.biomes[land] # the land
 	return "%s\nPlenty of %s.\nHard: %s." % [info.about, info.plenty, info.hard]
+
+
+
+## Adds the forms the egg can have to `inside`, to choose from for the next new game.
+func _choose_form(inside: VBoxContainer) -> void:
+	var line := Look.row(inside) # the forms
+	Look.label(line, "Egg", Art.GOLD)
+	var about := Look.label(inside, _about_form(), Art.BONE, 13, 440) # what the chosen one is like
+	about.custom_minimum_size.y = 58 # room for the longest, so nothing moves when another is chosen
+	var buttons := {} # form -> its button
+	for key in [""] + Forms.all().keys():
+		buttons[key] = Look.choice(line, Forms.all()[key].name if key else "Any", key == form, func() -> void:
+			form = key
+			about.text = _about_form()
+			for other in buttons:
+				buttons[other].set_pressed_no_signal(other == form))
+
+
+## What the form chosen for the next new game is like.
+func _about_form() -> String:
+	return Forms.all()[form].text if form else "The seed decides what hatches."
 
 
 ## Fills `inside` with how the first year went.

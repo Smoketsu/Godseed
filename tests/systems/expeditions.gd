@@ -76,3 +76,22 @@ func test_silence_takes_the_safe_choice(t: SceneTree) -> void:
 	sim.command({"do": "expedition", "place": "field", "people": sim.living().slice(0, 2).map(func(p: Person) -> int: return p.id)})
 	t.check(t.until(sim, int(sim.day_ticks() * 6), func() -> bool: return sim.state.expeditions.trip.is_empty()), "they never came back")
 	t.check(sim.living().all(func(p: Person) -> bool: return p.wounds.is_empty()), "the safe choice hurt someone")
+
+
+## A game saved while a party couldn't come home, as the place they went to was gone, is repaired when it is opened.
+func test_a_lost_party_is_home_when_the_game_opens(t: SceneTree) -> void:
+	for stuck in [true, false]: # with the trip still on record, and without
+		var sim: Sim = t.flat(5) # the game
+		var ids := [sim.living()[1].id, sim.living()[2].id] # who went
+		for id in ids:
+			sim.go_away(sim.people[id])
+		if stuck:
+			sim.state.expeditions.trip = {"place": "lost_77", "people": ids, "back": 3, "asks": 1, "meet": "guarded", "chosen": 0, "items": {}, "study": 0.0, "hurt": [], "recruits": 0, "hungry": false, "said": "", "keeps": 1.0}
+		var after := Sim.restore(sim.snapshot()) # the same game, opened again
+		t.check(after.living().size() == 5 and after.state.expeditions.trip.is_empty(), "they are still away")
+		t.check(after.tally.get("trip_found", 0) == 1, "the Chronicle doesn't say so")
+	var fine: Sim = t.flat(5) # one with a party that will come home by itself
+	fine.go_away(fine.living()[1])
+	var gone: Person = fine.residents().filter(func(p: Person) -> bool: return p.away)[0] # who went
+	fine.state.expeditions.trip = {"place": Data.more.expeditions.own.places.keys()[0], "people": [gone.id], "back": 3}
+	t.check(Sim.restore(fine.snapshot()).living().size() == 4, "a party is fetched home too soon")

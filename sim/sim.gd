@@ -111,6 +111,9 @@ var song_until: int = 0
 ## Tick at which mourners stop listening and sing. Unit: ticks. Range: 0 when no wake is on, or a tick soon. Changed by: _hold_wake(), _socialise().
 var wake_song_at: int = 0
 
+## The god's form, before and after it hatches; saves from before there was a choice have a canine. Unit: none. Range: a key of "forms" in data/more/forms.json. Changed by: set once, by the player or chance.
+var god_form: String = "canine"
+
 ## What each system in Data.SYSTEMS remembers, system -> plain data. Unit: see each system. Range: one entry for each that has any. Changed by: those systems.
 var state: Dictionary = {}
 
@@ -125,9 +128,11 @@ var _god_doer := GodDoer.new()
 
 
 ## Starts a new game from `seed_value` with `count` people. Counts above 8 are for speed tests. `biome` is the land, a key of data/biomes.json.
-static func start(seed_value: int, count: int = 8, biome: String = "forest") -> Sim:
+## `form` is what hatches, a key of "forms" in data/more/forms.json.
+static func start(seed_value: int, count: int = 8, biome: String = "forest", form: String = "canine") -> Sim:
 	var sim := Sim.new() # the new game
 	sim.world_seed = seed_value
+	sim.god_form = form
 	for key in Data.tuning:
 		sim.tune[key] = float(Data.tuning[key].value)
 	for name in STREAMS + Data.SYSTEMS:
@@ -855,7 +860,7 @@ func note(kind: String, who: Person = null, whom: Person = null, what: String = 
 				saw.append(p.id)
 	var event := { # the record
 		"id": new_id(), "tick": tick, "day": day, "kind": kind, "who": who.id if who else 0, "whom": whom.id if whom else 0, "what": what,
-		"text": template.text.format({"who": who.name if who else "", "whom": whom.name if whom else "", "what": what, "egg": god.name if god else "the egg"}),
+		"text": Forms.say(self, template.text).format({"who": who.name if who else "", "whom": whom.name if whom else "", "what": what, "egg": god.name if god else "the egg"}),
 		"map_id": map.map_id, "cell": at, "notable": template.notable, "saw": saw, "heard": [],
 	}
 	events.append(event)
@@ -1364,6 +1369,7 @@ static func restore(data: Dictionary) -> Sim:
 		sim._rng[stream] = generator
 	sim.map.rebuild()
 	Systems.begin(sim)
+	Expeditions.mend(sim)
 	return sim
 
 

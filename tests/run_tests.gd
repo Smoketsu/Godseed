@@ -1583,6 +1583,7 @@ func test_people_can_join_go_away_and_leave() -> void:
 	for k in 500:
 		sim.step()
 	check(p.hunger == hunger and p not in sim.living() and p in sim.residents(), "someone away still lives by the clock")
+	sim.state.missions.trips.append({"who": p.id, "kind": "", "tick": sim.tick + sim.ticks(24.0)}) # someone away for no reason is brought home
 	var loaded := Sim.restore(sim.snapshot()) # the same, saved and loaded
 	check(loaded.fingerprint() == sim.fingerprint() and loaded.people[p.id].away, "a save forgot who is away")
 	sim.come_back(p, at(6, 6))

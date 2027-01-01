@@ -4,6 +4,7 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+<<<<<<< HEAD
 ### Speed (Milestone 7, part 5)
 
 Measured in Chrome with a year-16 village of 80 people and a house-sized god. This computer has no graphics card, so only the game's own work can be judged here, not the drawing of pixels.
@@ -18,6 +19,28 @@ Measured in Chrome with a year-16 village of 80 people and a house-sized god. Th
 | A report says how fast the game ran and on what computer: frames a second, the slowest frames, the time the rules take, draw calls, system, processor, graphics card and window size | So that the speed on a real computer can be seen | `view/pace.gd` (new), `pace` in `Reports.write()` |
 | When every name has been used, people are called "Bede II" instead of "Bede 87694" | Seen in a long game. People who already have a number keep it | `Founding.namesake()`, `Founding.roman()` (new) |
 | Saves from milestones 3, 4 and 6 are kept as tests and must open and play on | The plan: "Old saves from every milestone are kept as tests" | `tests/saves/` (new), `tests/web_speed.py` (new) |
+=======
+### The form of the god: groundwork (Milestone 7)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A game knows which form its god has. It is set with the egg, kept through death and rebirth, and is a canine in every older save | The plan adds a slime and a serpent beside the canine | `Sim.god_form` "canine" (new), `Sim.start(…, form)`, `Forms.chance()` |
+| What differs between forms is data: names, actions and sentences, each written as a change from the canine | So that a new form is mostly a new entry in one file | `sim/systems/forms.gd` (new), `data/more/forms.json` (new): `name`, `text`, `acts`, `skips`, `words` |
+| The menu lets you choose the egg beside the land, once there is more than one form | Nothing to choose yet: only the canine is in | `Windows.form` "" (new) |
+
+### Old acts: more revolts, grandchildren, and a repair
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A game saved while a party was stuck away, because the camp with the heirloom they went for had been forgotten, brings them home when it is opened. So does one where somebody is away with no trip, caravan or mission | The bug is fixed, but games saved with it were not | `Expeditions.mend()` (new), event `trip_found` (new) |
+| Whoever leads a revolt stays until it comes, and it waits for them if they are away on a trip. If the village makes them its leader first, that settles it | It was due on the first day of a season, and that same morning they left the village, so no revolt ever came in a real game | `_step()`, `new_day()` in `sim/systems/reckonings.gd` |
+| When someone who asked for the truth dies, whoever would have followed them and is moved most takes it up, and the revolt with it | A village could end every revolt by giving its leader to the shrine | `_pass_on()`, `after`, event `reckoning_passed` (all new) |
+| Someone who leads the village doesn't ask or rise | They rose against themselves | `new_season()` in `sim/systems/reckonings.gd` |
+| More people follow a revolt: close family of anyone the village wronged, anyone at feud with the leader, the unhappy while approval is low, and everyone more the crueller the rule. It takes a fifth of the adults | In three long games none came, though two of those villages sacrificed someone almost every year | `moved()` (new), `FAMILY` 0.4, `FEUD` 0.4, `SOUR` 0.5, `RULED` 0.5 (all new), `MANY` 0.2 (was 0.25) |
+| Someone with too few behind them looks for others for a year before they leave | They left the first time, so a revolt had one chance | `PATIENT` 4 seasons (new), `waits` (new) |
+| Saying sorry is enough less often if the village has done the same again since | It could be said every year for what was done every year | `HOLLOW` 0.2 for each time (new) |
+| Grandchildren of victims remember too, more faintly: they ask once they are 16, and follow others more readily, but don't stay away from the shrine, leave or lead | People live long enough to have them now | `grand` (new), `FAINT` 0.2 (new) |
+>>>>>>> origin/main
 
 ### Attackers in narrow places
 
