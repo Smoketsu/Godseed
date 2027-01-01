@@ -4,7 +4,6 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
-<<<<<<< HEAD
 ### Speed (Milestone 7, part 5)
 
 Measured in Chrome with a year-16 village of 80 people and a house-sized god. This computer has no graphics card, so only the game's own work can be judged here, not the drawing of pixels.
@@ -19,7 +18,7 @@ Measured in Chrome with a year-16 village of 80 people and a house-sized god. Th
 | A report says how fast the game ran and on what computer: frames a second, the slowest frames, the time the rules take, draw calls, system, processor, graphics card and window size | So that the speed on a real computer can be seen | `view/pace.gd` (new), `pace` in `Reports.write()` |
 | When every name has been used, people are called "Bede II" instead of "Bede 87694" | Seen in a long game. People who already have a number keep it | `Founding.namesake()`, `Founding.roman()` (new) |
 | Saves from milestones 3, 4 and 6 are kept as tests and must open and play on | The plan: "Old saves from every milestone are kept as tests" | `tests/saves/` (new), `tests/web_speed.py` (new) |
-=======
+
 ### The form of the god: groundwork (Milestone 7)
 
 | Change | Why | Variables affected |
@@ -40,7 +39,6 @@ Measured in Chrome with a year-16 village of 80 people and a house-sized god. Th
 | Someone with too few behind them looks for others for a year before they leave | They left the first time, so a revolt had one chance | `PATIENT` 4 seasons (new), `waits` (new) |
 | Saying sorry is enough less often if the village has done the same again since | It could be said every year for what was done every year | `HOLLOW` 0.2 for each time (new) |
 | Grandchildren of victims remember too, more faintly: they ask once they are 16, and follow others more readily, but don't stay away from the shrine, leave or lead | People live long enough to have them now | `grand` (new), `FAINT` 0.2 (new) |
->>>>>>> origin/main
 
 ### Attackers in narrow places
 

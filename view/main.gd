@@ -146,7 +146,6 @@ func _morning() -> void:
 			windows.open("year")
 
 
-<<<<<<< HEAD
 ## Writes the game `data`, a snapshot, as the autosave, a step in each frame so that the picture doesn't stop.
 func _autosave(data: Dictionary) -> void:
 	await get_tree().process_frame
@@ -156,13 +155,9 @@ func _autosave(data: Dictionary) -> void:
 		hud.tell("The autosave failed. Is the disk full?")
 
 
-## A new game from `seed_value`, in the land chosen in the menu or else one that goes with the seed.
-=======
 ## A new game from `seed_value`, in the land and with the egg chosen in the menu, or else those that go with the seed.
->>>>>>> origin/main
 func _new(seed_value: int) -> Sim:
 	return Sim.start(seed_value, 8, windows.land if windows.land else WorldMap.chance_land(seed_value), _form(seed_value))
-
 
 
 ## The form chosen in the menu for the next god, or else the one that goes with `seed_value`.
