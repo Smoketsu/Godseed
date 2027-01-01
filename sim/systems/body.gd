@@ -325,7 +325,7 @@ static func patient(sim: Sim, p: Person) -> Person:
 	if p.fallen or p.priorities.get("heal", 0) == 0:
 		return null
 	for q in sim.beings():
-		if Giant.big(sim, q): # a crew sees to it: see Groom
+		if q is God and Growing.size(sim) > 0: # a crew sees to it: see Groom
 			continue
 		if (q.wounds.is_empty() and q.illness.is_empty() and not q.fallen) or sim.held.has("t%d" % q.id) or need(sim, q) == "" or (q == p and need(sim, q) != "treat"):
 			continue

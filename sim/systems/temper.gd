@@ -67,7 +67,7 @@ static func _learn(sim: Sim, by: float) -> void:
 
 ## What is making it angry, as keys of RISES.
 static func reasons(sim: Sim, g: God) -> Array:
-	var wrong := {"hungry": g.hunger < 0.12, "cut off from what it needs": not sim.state.giant.want.is_empty(), "lonely": g.company < 0.1, "frightened": g.safety < 0.3, "bored": g.play < 0.08, "sore": sim.state.groom.sores >= Groom.HURTS} # each of them, and whether it is so
+	var wrong := {"hungry": g.hunger < 0.12, "cut off from what it needs": not sim.state.giant.want.is_empty(), "lonely": g.company < 0.1, "frightened": g.safety < 0.3, "bored": g.play < 0.08, "sore": sim.state.groom.sores >= Groom.HURTS or sim.state.slime.sick >= Slime.SOUR} # each of them, and whether it is so
 	return RISES.keys().filter(func(key: String) -> bool: return wrong[key])
 
 
@@ -86,13 +86,14 @@ static func update(sim: Sim) -> void:
 		own.anger = maxf(0.0, own.anger - COOLS * (2.0 if Den.calm(sim) else 1.0) * days)
 	else:
 		for key in wrong:
-			own.anger = minf(1.0, own.anger + RISES[key] * (1.3 - own.control) * sim.tune.god_anger * Vows.anger(sim) * days)
+			own.anger = minf(1.0, own.anger + RISES[key] * Forms.of(sim).anger * (1.3 - own.control) * sim.tune.god_anger * Vows.anger(sim) * days)
 	if own.anger >= 1.0 and own.rage_at < 0 and g.awake() and not g.task.get("job", "").begins_with("sleep_") and sim.tick >= sim.state.giant.mild_until:
 		own.rage_at = sim.tick + int(WARNS * Sim.TICKS_PER_SECOND)
 		sim._god_doer.stop(sim, g)
 		g.think_at = sim.tick
-		sim.note("god_fumes", null, null, " and ".join(wrong) if not wrong.is_empty() else "angry")
-	_wag(sim, g)
+		sim.note("god_fumes", null, null, " and ".join(wrong.map(func(key: String) -> String: return Forms.say(sim, key))) if not wrong.is_empty() else "angry")
+	if Forms.of(sim).get("tail", false):
+		_wag(sim, g)
 
 
 ## A happy god's tail may knock over something beside it, and whoever stands there. Self-control and open space prevent it.
@@ -104,7 +105,7 @@ static func _wag(sim: Sim, g: God) -> void:
 	for y in range(-side, side + 1):
 		for x in range(-side, side + 1):
 			var c := g.cell + Vector3i(x, y, 0) # a tile beside it
-			if WorldMap.inside(c) and _light(sim, WorldMap.index(c)):
+			if WorldMap.inside(c) and light(sim, WorldMap.index(c)):
 				near.append(WorldMap.index(c))
 	if near.is_empty():
 		return
@@ -121,7 +122,7 @@ static func _wag(sim: Sim, g: God) -> void:
 
 
 ## True if a tail can knock over what stands on grid position `i`: furniture, doors and fences, and for a house-sized god wooden walls too.
-static func _light(sim: Sim, i: int) -> bool:
+static func light(sim: Sim, i: int) -> bool:
 	var b: Building = sim.buildings.get(sim.map.building_at[i]) # what stands there
 	if b == null or not b.built or b.kind in ["grave", "campfire"] or Data.buildings[b.kind].has("stairs") or Data.buildings[b.kind].has("shrine"):
 		return false
@@ -175,7 +176,7 @@ static func do_rampage(sim: Sim, p: Person, step: Array) -> int:
 		return Doer.DONE
 	var c := WorldMap.cell_of(i) # where that is
 	if not Giant.at(sim, p, c):
-		return Doer.FAILED if sim._god_doer._walk(sim, p, ["go", c]) == Doer.FAILED else Doer.RUNNING
+		return Doer.FAILED if sim._god_doer._walk(sim, p, ["near", c]) == Doer.FAILED else Doer.RUNNING
 	if sim.tick < p.strike_at:
 		return Doer.RUNNING
 	p.path = []
@@ -193,7 +194,7 @@ static func do_rampage(sim: Sim, p: Person, step: Array) -> int:
 
 ## Grid position of the nearest thing to `from` that it can get to and smash, a building or a tree, or -1.
 static func _target(sim: Sim, from: Vector3i) -> int:
-	var c := sim.map.nearest_where(from, LOOKS, func(t: Vector3i) -> bool: return _breaks(sim, WorldMap.index(t)) and sim.can_get(sim.god, t)) # the tile
+	var c := sim.map.nearest_where(from, LOOKS, func(t: Vector3i) -> bool: return _breaks(sim, WorldMap.index(t)) and sim.spot_by(sim.god, t, true) != Vector3i.MAX) # the tile
 	return -1 if c == Vector3i.MAX else WorldMap.index(c)
 
 
@@ -217,5 +218,7 @@ static func god_lines(sim: Sim, g: God) -> Array:
 	if Growing.size(sim) == 0:
 		return []
 	var own: Dictionary = sim.state.temper # shorthand
-	var wrong := reasons(sim, g) # what it is angry about
+	var wrong := reasons(sim, g).map(func(key: String) -> String: return Forms.say(sim, key)) # what it is angry about
+	if Forms.hidden(sim):
+		return [["Self-control %d of 100. It has broken %d things. You can't tell how angry it is" % [roundi(own.control * 100), own.broke], "plain"]]
 	return [["Self-control %d of 100. It grows when you talk it down. It has broken %d things" % [roundi(own.control * 100), own.broke], "plain"], ["Anger %d of 100%s" % [roundi(own.anger * 100), ": " + ", ".join(wrong) if not wrong.is_empty() else ""], "bad" if own.anger > 0.6 else "quiet"]]

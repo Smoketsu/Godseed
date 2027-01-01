@@ -148,7 +148,7 @@ func _do_wake(sim: Sim, p: Person, _step: Array) -> int:
 	for q in sim.living():
 		if q.cell.z == p.cell.z and WorldMap.distance(q.cell, p.cell) < 12.0:
 			q.rest = maxf(0.0, q.rest - 0.04)
-			q.remember("howling", "Kept awake by howling", -4, sim.tick + sim.ticks(0.6))
+			q.remember("howling", Forms.say(sim, "Kept awake by howling"), -4, sim.tick + sim.ticks(0.6))
 	p.company = minf(1.0, p.company + 0.25)
 	return DONE
 
@@ -165,7 +165,7 @@ func _do_sniff(_sim: Sim, p: Person, step: Array) -> int:
 func _do_bring(sim: Sim, p: Person, _step: Array) -> int:
 	var find: Dictionary = Data.god.finds[sim.rng("god").randi() % Data.god.finds.size()] # what it found
 	sim.drop(find.item, int(find.count), p.cell)
-	p.task.steps.append(["deed", find.text])
+	p.task.steps.append(["deed", Forms.say(sim, find.text)])
 	return DONE
 
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpkxakl8vwrrs"
-path="res://.godot/imported/god.png-9f0cfcc0221a7bde919331fcfe7c2c05.ctex"
+uid="uid://dvpsicrabch5l"
+path="res://.godot/imported/god_slime.png-453914d20910877af77675f4b0499e82.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/god.png"
-dest_files=["res://.godot/imported/god.png-9f0cfcc0221a7bde919331fcfe7c2c05.ctex"]
+source_file="res://art/god_slime.png"
+dest_files=["res://.godot/imported/god_slime.png-453914d20910877af77675f4b0499e82.ctex"]
 
 [params]
 
