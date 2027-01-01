@@ -104,6 +104,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `LEVELS` | Priority levels, tried in this order. |  |  | Fixed |
 | `TENDERS` | Most people tending the egg at once. | people | people | Fixed |
 | `APART` | Room people leave between themselves and someone they can't stand. | tiles | tiles | Fixed |
+| `DYING` | Share of its fuel below which an indoor fire is fed before anyone rests, in frost. | share | share | Fixed |
+| `OUT_AGAIN` | Warmth someone needs to go out in the frost for wood. | need points | need points | Fixed |
 
 ## sim/building.gd
 

@@ -22,6 +22,10 @@ const LEVELS := [1, 2, 3, 4]
 const TENDERS := 2
 ## Room people leave between themselves and someone they can't stand. Unit: tiles.
 const APART := 4.0
+## Share of its fuel below which an indoor fire is fed before anyone rests, in frost. Unit: share.
+const DYING := 0.2
+## Warmth someone needs to go out in the frost for wood. Unit: need points.
+const OUT_AGAIN := 0.3
 
 
 ## Makes a task. `job`, `label`, `steps`, `keys` and `promised` (item pairs) fill the fields described above.
@@ -35,6 +39,8 @@ func think(sim: Sim, p: Person) -> void:
 	var hungry := (0.2 if sim.is_night() else 0.42) * Systems.times("hungry_at", [sim, p]) # eat when hunger falls below this
 	if plan.is_empty() and p.hunger < hungry:
 		plan = _eat(sim, p)
+	if plan.is_empty() and sim.outdoor < 0.0 and p.warmth > OUT_AGAIN and p.priorities.get("haul", 0) > 0 and false not in Systems.ask("can_work", [sim, p, "haul"]):
+		plan = _refuel(sim, p, DYING, func(b: Building) -> bool: return sim.map.room_of(WorldMap.index(b.cell)) >= 0) # or all sit round it until it goes out
 	if plan.is_empty() and p.warmth < 0.35 and sim.temp_at(p.cell) < sim.tune.comfort_temp + 4.0:
 		plan = _warm(sim, p)
 	if plan.is_empty():
@@ -90,16 +96,19 @@ func begin(sim: Sim, p: Person, plan: Dictionary) -> void:
 
 ## The first job `p` can do in `sim`, by priority level and then in the order of data/jobs.json.
 ## What keeps everyone alive comes first for all who do that job at all, or their other jobs would keep them busy until they froze or starved:
+## in autumn and winter bringing felled wood home until the fires have enough for the winter, as the way to it kills in the cold,
 ## felling when there is hardly wood for the fires, or for one if they are all out, and fieldwork when food is short. Those who would rather cook go on cooking.
 func _work(sim: Sim, p: Person) -> Dictionary:
 	var pressing: Array[String] = [] # jobs that can't wait
+	if sim.season() >= 2 and _wood_home(sim) < sim.winter_wood():
+		pressing.append("haul")
 	if sim.stock("wood") < maxf(sim.fuel_a_day(), sim.tune.fuel_per_day) * Sim.LOW_WOOD:
 		pressing.append("chop")
 	if sim.season() != 3 and Government.food_days(sim) < Sim.LOW_FOOD and p.priorities.get("cook", 0) != 1:
 		pressing.append("farm")
 	for job in pressing:
 		if p.priorities.get(job, 0) > 0 and false not in Systems.ask("can_work", [sim, p, job]):
-			var plan: Dictionary = _job_chop(sim, p) if job == "chop" else _job_farm(sim, p) # a marked tree, or the fields
+			var plan: Dictionary = _job_chop(sim, p) if job == "chop" else (_job_farm(sim, p) if job == "farm" else _store(sim, p, _nearest_loose(sim, p, "wood"))) # a marked tree, the fields, or wood left where it fell
 			if not plan.is_empty():
 				return plan
 	for level in LEVELS:
@@ -492,14 +501,19 @@ func _job_haul(sim: Sim, p: Person) -> Dictionary:
 	return plan if not plan.is_empty() else _store(sim, p, _nearest_loose(sim, p))
 
 
-## Nearest stack for `p` that lies outside its proper store and has somewhere better to go, or null.
-func _nearest_loose(sim: Sim, p: Person) -> Item:
+## Wood that lies in a store. Unit: pieces.
+func _wood_home(sim: Sim) -> int:
+	return sim.items.values().reduce(func(sum: int, item: Item) -> int: return sum + (item.count if item.kind == "wood" and store_rank(sim, "wood", item.cell) > 0 else 0), 0)
+
+
+## Nearest stack for `p` that lies outside its proper store and has somewhere better to go, or null. `only` is the kind to look for, "" for any.
+func _nearest_loose(sim: Sim, p: Person, only: String = "") -> Item:
 	var room := {} # item with its mark -> whether [the best kind of store, any store] has space
 	var tiles := _stores(sim) # every place to store things
 	var best: Item = null # best stack so far
 	var best_distance := INF # its distance
 	for item in sim.items.values():
-		if item.count - item.reserved <= 0 or item.keeper:
+		if item.count - item.reserved <= 0 or item.keeper or (only and item.kind != only):
 			continue
 		var d := WorldMap.distance(p.cell, item.cell) # how far it is
 		var rank := store_rank(sim, item.kind, item.cell) # how good its place is now
