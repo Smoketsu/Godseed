@@ -1070,6 +1070,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SORRY` | Chance that saying sorry is enough, with a leader of middling speech. | share | share | Fixed |
 | `SPEECH` | What each level of the leader's speech above or below 5 adds to it. | share | share | Fixed |
 | `AGAIN` | How long before someone can say sorry for the same thing again. | days | days | Fixed |
+| `HOLLOW` | How much less often saying sorry is enough for each time the village has done the same again since. | share | share | Fixed |
 | `STONE` | Stone for a memorial. | pieces | pieces | Fixed |
 | `SHUT` | How long whoever stands trial is shut away. | days | days | Fixed |
 | `BREWS` | How long a revolt brews. | days | days | Fixed |
@@ -1078,6 +1079,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `FOLLOWS` | How far someone must be moved to follow. | share | share | Fixed |
 | `HEIRS` | What remembering an old wrong oneself adds to it, and having seen a dark act within the last half year. | share | share | Fixed |
 | `SAW` | See HEIRS. | share | share | Fixed |
+| `FAINT` | What it adds to be a grandchild of a victim, close family of one, or at feud with the leader. | share | share | Fixed |
+| `FAMILY` | See FAINT. | share | share | Fixed |
+| `FEUD` | See FAINT. | share | share | Fixed |
+| `SOUR` | What approval near 0 adds for someone unhappy, and less the nearer it is to 50. | share | share | Fixed |
+| `RULED` | How much the village's rule at its worst adds, and at its best takes away. | share | share | Fixed |
+| `PATIENT` | Seasons someone looks for others before they leave. | seasons | seasons | Fixed |
 | `FIGHT` | Longest that a fight lasts. | days | days | Fixed |
 | `YIELDS` | Health below which someone gives up in it. | share | share | Fixed |
 | `BROKEN` | Share of a side still standing below which it has lost. | share | share | Fixed |
