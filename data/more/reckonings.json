@@ -22,7 +22,7 @@
   "ways": {
    "sorry": {
     "name": "Say sorry",
-    "does": "The truth, aloud. Six times in ten that ends it, and more often with a leader who speaks well. Rule +2, approval -3"
+    "does": "The truth, aloud. Six times in ten that ends it: more often with a leader who speaks well, less often if it has happened again since. Rule +2, approval -3"
    },
    "memorial": {
     "name": "Raise a memorial",
@@ -49,6 +49,10 @@
   },
   "reckoning_leaves": {
    "text": "{who} left the village, because nobody would answer for {what}.",
+   "notable": true
+  },
+  "reckoning_passed": {
+   "text": "{who} took up where {whom} left off, over {what}.",
    "notable": true
   },
   "reckoning_sorry": {
