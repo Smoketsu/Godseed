@@ -8,6 +8,9 @@ extends RefCounted
 ##   roads       how wide a way it needs at each size of body, in tiles; 1 goes wherever people go: through doors, and below ground
 ##   hand, copies  how much it learns from the player's hand, and from copying people, beside a canine
 ##   lonely, anger how fast its company runs down and its anger rises, beside a canine
+##   gulp        how many days of food one full meal is. Hunger runs down that much slower
+##   eats_at     the hunger level below which it goes to the stores
+##   steady      true if it never stops learning as it grows old
 ##   tail        true if a wagging tail knocks things over
 ##   hides       true if what it feels is only told once it trusts the player
 ##   plugs       true if it fills gaps at any size, and broken walls by itself

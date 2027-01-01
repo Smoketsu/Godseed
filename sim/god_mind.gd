@@ -93,7 +93,7 @@ static func update(sim: Sim) -> void:
 	var g := sim.god # shorthand
 	var days := 1.0 / sim.day_ticks() # share of a day in one tick
 	var asleep: bool = g.task.get("job", "").begins_with("sleep_") and g.path.is_empty() # already lying down
-	g.hunger = maxf(0.0, g.hunger - sim.tune.hunger_per_day * days * (0.6 if asleep else 1.0))
+	g.hunger = maxf(0.0, g.hunger - sim.tune.hunger_per_day / Forms.of(sim).gulp * days * (0.6 if asleep else 1.0))
 	if not asleep:
 		g.rest = maxf(0.0, g.rest - sim.tune.rest_per_day * days)
 		g.play = maxf(0.0, g.play - sim.tune.god_play_per_day * days)
@@ -506,8 +506,8 @@ static func _feed(sim: Sim, g: God) -> void:
 	var food := hand_food(sim, g) # what to give it
 	if food == null or g.hunger > 0.9:
 		return
-	var each: float = Data.items[food.kind].food / Growing.appetite(sim) # hunger restored by one piece
-	var amount := mini(clampi(roundi((1.0 - g.hunger) / each), 1, int(6 * Growing.appetite(sim))), food.count - food.reserved) # pieces given
+	var each: float = Data.items[food.kind].food / Growing.belly(sim) # hunger restored by one piece
+	var amount := mini(clampi(roundi((1.0 - g.hunger) / each), 1, int(6 * Growing.belly(sim))), food.count - food.reserved) # pieces given
 	_touched(g)
 	trusts(g, 0.02 if g.hunger < 0.5 else 0.005, "meals from you")
 	g.hunger = minf(1.0, g.hunger + each * amount)
@@ -532,7 +532,7 @@ static func _obey(sim: Sim, g: God) -> void:
 	start(sim, g, option, true)
 
 
-## What it should do at tile `c`: eat, carry, sleep, use its strength, get warm, sit with someone, or just go there. Empty if it can't get there.
+## What it should do at tile `c`: eat, carry, sleep, use its strength, guard something, get warm, sit with someone, or just go there. Empty if it can't get there.
 static func _order_at(sim: Sim, g: God, c: Vector3i) -> Dictionary:
 	var i := WorldMap.index(c) # the tile
 	for p in sim.living():
@@ -554,6 +554,8 @@ static func _order_at(sim: Sim, g: God, c: Vector3i) -> Dictionary:
 		var job := Strength.haul_tree(sim, g, c) if sim.map.feature[i] == WorldMap.Feature.TREE else (Strength.plough(sim, g, c) if sim.map.zone[i] == WorldMap.Zone.FIELD else (Strength.show(sim, c) if sim.can_get(g, c) and Strength.gap(sim, c) else {})) # heavy work there
 		if not job.is_empty():
 			return job
+	if b and b.built and sim.god_form == "serpent":
+		return Serpent.show(sim, g, b)
 	var spot := sim.map.nearest_where(c, 4, func(t: Vector3i) -> bool: return sim.can_get(g, t)) # closest tile it can stand on
 	return {} if spot == Vector3i.MAX else {"act": "come", "steps": [["go", spot], ["deed"], ["stay", 8]]}
 
@@ -595,14 +597,14 @@ static func _awake(p: Person) -> bool:
 
 ## Chance to eat stack `food`.
 static func _eat(sim: Sim, g: God, food: Item) -> Dictionary:
-	var each: float = Data.items[food.kind].food / Growing.appetite(sim) # hunger restored by one piece
-	var amount := mini(clampi(roundi((1.0 - g.hunger) / each), 1, int(6 * Growing.appetite(sim))), food.count - food.reserved) # pieces to eat
+	var each: float = Data.items[food.kind].food / Growing.belly(sim) # hunger restored by one piece
+	var amount := mini(clampi(roundi((1.0 - g.hunger) / each), 1, int(6 * Growing.belly(sim))), food.count - food.reserved) # pieces to eat
 	return {"act": "eat_store", "urge": 1.0 - g.hunger, "steps": [["go", food.cell], ["take", food.id, amount], ["deed"], ["eat", false]], "promised": [[food.id, amount]]}
 
 
 ## Hungry, and there is food in the stores.
 static func _try_eat_store(sim: Sim, g: God) -> Dictionary:
-	var food := sim._brain.food_for(sim, g) if g.hunger < 0.6 else null # what it would eat
+	var food := sim._brain.food_for(sim, g) if g.hunger < Serpent.eats_at(sim) else null # what it would eat
 	return {} if food == null else _eat(sim, g, food)
 
 
@@ -730,6 +732,11 @@ static func _try_snuff(sim: Sim, g: God) -> Dictionary:
 ## Somebody is ill, and it can take that into itself.
 static func _try_draw(sim: Sim, g: God) -> Dictionary:
 	return Slime.draw(sim, g)
+
+
+## Something is worth guarding.
+static func _try_coil(sim: Sim, g: God) -> Dictionary:
+	return Serpent.coil(sim, g)
 
 
 ## It was shown a gap to lie in, and enemies are about.

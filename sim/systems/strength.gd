@@ -177,10 +177,10 @@ static func do_block(sim: Sim, p: Person, _step: Array) -> int:
 	return Doer.RUNNING
 
 
-## True if the god lies across the way at tile `c`, so that an enemy can't pass.
+## True if the god lies across the way, or coiled round something, at tile `c`, so that an enemy can't pass.
 static func blocks(sim: Sim, c: Vector3i) -> bool:
 	var g := sim.god # shorthand
-	return lying(sim) and c.z == g.cell.z and maxi(absi(c.x - g.cell.x), absi(c.y - g.cell.y)) <= Giant.half(sim)
+	return Serpent.bars(sim, c) or lying(sim) and c.z == g.cell.z and maxi(absi(c.x - g.cell.x), absi(c.y - g.cell.y)) <= Giant.half(sim)
 
 
 ## True while it lies in the gap it was shown.

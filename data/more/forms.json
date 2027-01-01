@@ -13,7 +13,9 @@
     "copies": 1.0,
     "lonely": 1.0,
     "anger": 1.0,
-    "tail": true
+    "tail": true,
+    "gulp": 1.0,
+    "eats_at": 0.6
    },
    "slime": {
     "name": "Slime",
@@ -371,6 +373,250 @@
      "{god} hasn't blinked since breakfast.": "There's a face in {god}. It hasn't blinked since breakfast.",
      "gave it a broad face and patient eyes": "put a shield in the middle of it",
      "gave it wide, pale eyes": "set a pale stone in its middle"
+    },
+    "gulp": 1.0,
+    "eats_at": 0.6
+   },
+   "serpent": {
+    "name": "Serpent",
+    "text": "Patient, and hard to make angry or lonely. It eats seldom, but one meal can empty the store. It fits lanes, doors and tunnels at any size, and coils round the shrine, or whatever you point at, to keep enemies out. Stretched out, its length blocks the road. It learns slowly from your hand, and never stops learning.",
+    "roads": [
+     1,
+     1,
+     1
+    ],
+    "hand": 0.8,
+    "copies": 0.7,
+    "lonely": 0.4,
+    "anger": 0.5,
+    "gulp": 3.0,
+    "eats_at": 0.3,
+    "steady": true,
+    "ways": "Goes wherever people do, and below ground. Its length lies behind it, and people climb over that slowly. In a den it coils up",
+    "acts": {
+     "eat_store": {
+      "name": "Empties the stores in one meal",
+      "thought": "It is time",
+      "label": "Swallowing",
+      "deed": "swallowed a great deal of food from the stores"
+     },
+     "snatch": {
+      "thought": "That one is warm",
+      "deed": "took {who}'s food between its teeth, very carefully"
+     },
+     "give": {
+      "react": [
+       "Is this for me?",
+       "It put it down so gently.",
+       "Who taught you that?"
+      ]
+     },
+     "haul": {
+      "thought": "Smooth wood",
+      "label": "Dragging a log"
+     },
+     "play_person": {
+      "thought": "Stand still. I go round",
+      "label": "Winding round somebody",
+      "react": [
+       "All right. One minute.",
+       "It's got both my ankles.",
+       "You're a menace."
+      ]
+     },
+     "dig": {
+      "name": "Burrows through the fields",
+      "thought": "Something moved down there",
+      "label": "Burrowing in the field",
+      "deed": "burrowed under a turnip plant and brought it down",
+      "react": [
+       "Not the turnips!",
+       "The whole row just sank.",
+       "Out. Out of the field."
+      ],
+      "mood": [
+       "{god} burrowed through the field",
+       -4
+      ]
+     },
+     "comfort": {
+      "deed": "lay round {who} until they felt better",
+      "react": [
+       "You're so smooth. You're so quiet.",
+       "I'm all right. Stay a bit, though.",
+       "How did you know?"
+      ]
+     },
+     "warm": {
+      "name": "Basks by the fire",
+      "thought": "Slow. Cold"
+     },
+     "sleep_fire": {
+      "name": "Sleeps coiled by the fire",
+      "thought": "Warm stone"
+     },
+     "sleep_near": {
+      "thought": "I can hear them breathe",
+      "react": [
+       "Oh. You're there again.",
+       "Mind your length, I'm getting up.",
+       "It was watching the door for me."
+      ]
+     },
+     "sleep_bed": {
+      "thought": "Warm where they lay",
+      "deed": "coiled up asleep in {who}'s bed"
+     },
+     "sing": {
+      "name": "Sways to the singing",
+      "label": "Swaying to the song",
+      "deed": "swayed to the song with its head up",
+      "react": [
+       "Look at it. It's keeping time!",
+       "It never blinked once."
+      ]
+     },
+     "howl": {
+      "name": "Rattles at night when it is lonely",
+      "label": "Rattling",
+      "deed": "rattled its tail in the night",
+      "mood": [
+       "Kept awake by rattling",
+       -4
+      ]
+     },
+     "growl": {
+      "name": "Hisses at people its caretaker dislikes",
+      "label": "Hissing at somebody",
+      "deed": "hissed at {who}, because {keeper} doesn't like them",
+      "mood": [
+       "{god} hissed at me",
+       -6
+      ],
+      "stop": "to stop hissing at them"
+     },
+     "cower": {
+      "name": "Knots itself up when it is afraid",
+      "label": "In a knot"
+     },
+     "fetch": {
+      "deed": "brought the stick back in a loop of its tail"
+     },
+     "fight": {
+      "thought": "One bite",
+      "react": [
+       "Did you see that? It waited. And then it didn't.",
+       "Good. Good, now get back here.",
+       "It stood its ground. For us."
+      ]
+     },
+     "guard": {
+      "name": "Winds round people it loves",
+      "label": "Winding round somebody",
+      "deed": "wound round {who} until it was safe",
+      "react": [
+       "Nothing could have got to me in there.",
+       "You stayed. You stayed with me.",
+       "I'll never say a word against it again."
+      ]
+     },
+     "sleep_crops": {
+      "deed": "stretched out in the field, and flattened {what} plants"
+     },
+     "haul_tree": {
+      "name": "Drags whole trees",
+      "label": "Winding round a tree",
+      "deed": "dragged a whole tree to the store in its coils",
+      "react": [
+       "That's a day's chopping, in one loop of it.",
+       "Mind the roof. Mind the roof!",
+       "Good. Good beast."
+      ]
+     },
+     "plough": {
+      "name": "Loosens the soil of the fields",
+      "thought": "The ground is warm",
+      "label": "Winding through the field",
+      "deed": "wound through the field and left it loose",
+      "react": [
+       "Look at those furrows. They curve!",
+       "My back thanks you.",
+       "We'll eat well for that."
+      ]
+     },
+     "fume": {
+      "name": "Hisses before it loses its temper"
+     },
+     "tantrum": {
+      "name": "Thrashes when it is angry",
+      "thought": "ENOUGH",
+      "deed": "lost its temper, and thrashed until things broke"
+     },
+     "stand": {
+      "name": "Lies still to be oiled",
+      "label": "Being oiled"
+     },
+     "shelter": {
+      "name": "Coils round people in a storm",
+      "react": [
+       "I could hear its heart. Slow as anything.",
+       "It put a loop of itself over me.",
+       "I'd be dead."
+      ]
+     },
+     "coil": {
+      "name": "Coils round the shrine, or what you show it",
+      "tags": [
+       "guard",
+       "shrine",
+       "village",
+       "none"
+      ],
+      "thought": "Mine to keep",
+      "label": "Coiling round to keep watch",
+      "deed": "lay coiled round the {what} and kept watch",
+      "fit": {
+       "gentle": 0.3,
+       "bold": 0.2
+      },
+      "rest": 0.5,
+      "pose": "proud",
+      "feel": 6,
+      "react": [
+       "I walked past in the dark and it looked at me. I felt better.",
+       "Nobody's getting to that tonight.",
+       "It's been there since dusk. It hasn't moved."
+      ]
+     }
+    },
+    "words": {
+     "The egg broke open at dawn. {who} climbed out, saw {whom}, and followed.": "The egg broke open at dawn. {who} slid out, tasted the air, and went after {whom}.",
+     "Dog-sized": "As long as a man",
+     "Horse-sized": "As long as a cart",
+     "House-sized": "As long as a house",
+     "{egg} grew in the night. It is {what} now, and hasn't noticed.": "{egg} shed its skin in the night. It is {what} now.",
+     "{egg} is {what}, and growls so low that cups rattle.": "{egg} is {what}, and hisses like rain on a fire.",
+     "{who} and others brushed {egg} from nose to tail.": "{who} and others oiled {egg} from nose to tail.",
+     "It took a whole crew to brush {egg}. {who} got the ears.": "It took a whole crew to oil {egg}. {who} got the chin.",
+     "{egg} has sores under its matted coat.": "{egg} has sores where old skin won't come off.",
+     "Its coat is %s. It takes %d people at once to groom it%s": "Its skin is %s. It takes %d people at once to oil it%s",
+     "well kept": "smooth",
+     "matted": "dry, and peeling",
+     "matted, and it has sores": "cracked, and it has sores",
+     "Nobody can reach %s's back to groom it. Keep a ladder in store, on the Crafting page": "Nobody can reach %s's back to oil it. Keep a ladder in store, on the Crafting page",
+     "%s has sores. It takes %d people at once to groom it: raise Egg in their work": "%s has sores. It takes %d people at once to oil it: raise Egg in their work",
+     "Grooming %s": "Oiling %s",
+     "it leans into the brush": "it lies so still while we oil it",
+     "%s leans into your hand": "%s slides under your hand",
+     "Kept awake by howling": "Kept awake by rattling",
+     "Did you see its ears?": "Did you see it yawn?",
+     "It knows my step.": "It knows my step. It feels it in the ground.",
+     "It stared at me all through supper.": "It doesn't blink. Has anybody noticed that?",
+     "some berries, slightly chewed": "some berries, not chewed at all",
+     "a broad, calm sheepdog's face": "a broad hood, held open like a shield",
+     "a wolf's jaw": "a jaw that opens much too far",
+     "a still face, like a mask": "a white face, like a mask",
+     "gave it a broad face and patient eyes": "gave it a hood and patient eyes"
     }
    }
   }

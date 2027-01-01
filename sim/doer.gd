@@ -98,7 +98,7 @@ func _walk(sim: Sim, p: Person, step: Array) -> int:
 		p.path = sim.map.find_wide_path(p.cell, goal, Giant.road(sim)) if big else sim.map.find_path(p.cell, goal)
 		if p.path.is_empty():
 			return FAILED
-	p.move += sim.tune.walk_speed * Body.walk_pace(p) * _speed(sim, p) * (WorldMap.PAVED_PACE if sim.map.floor_at[WorldMap.index(p.cell)] == WorldMap.PAVED else 1.0) * TICK * (LOADED if step.size() > 2 else 1.0)
+	p.move += sim.tune.walk_speed * Body.walk_pace(p) * _speed(sim, p) * Serpent.slows(sim, p) * (WorldMap.PAVED_PACE if sim.map.floor_at[WorldMap.index(p.cell)] == WorldMap.PAVED else 1.0) * TICK * (LOADED if step.size() > 2 else 1.0)
 	while not p.path.is_empty():
 		var next: Vector3i = p.path[0] # next tile
 		if p is Creature and Strength.blocks(sim, next): # the god lies across the way
@@ -325,7 +325,7 @@ func _do_eat(sim: Sim, p: Person, step: Array) -> int:
 		return FAILED
 	if not _work(sim, p, 2.5):
 		return RUNNING
-	var worth: float = Data.items[p.carry_kind].food * p.carry_count / (Growing.appetite(sim) if p is God else 1.0) # hunger it restores
+	var worth: float = Data.items[p.carry_kind].food * p.carry_count / (Growing.belly(sim) if p is God else 1.0) # hunger it restores
 	var other := Traits.hungriest_near(sim, p) if Traits.has(p, "generous") else null # who gets half of it
 	p.hunger = minf(1.0, p.hunger + (worth * 0.5 if other else worth))
 	if p is God:
@@ -433,7 +433,7 @@ func _do_feed_god(sim: Sim, p: Person, _step: Array) -> int:
 	var g := sim.god # shorthand
 	if p.carry_count <= 0 or g.cell.z != p.cell.z or WorldMap.distance(g.cell, p.cell) > 2.5 + Giant.half(sim):
 		return FAILED
-	g.hunger = minf(1.0, g.hunger + Data.items[p.carry_kind].food * p.carry_count / Growing.appetite(sim))
+	g.hunger = minf(1.0, g.hunger + Data.items[p.carry_kind].food * p.carry_count / Growing.belly(sim))
 	Strength.fed(sim, p.carry_kind, p.carry_count)
 	g.opinion[p.id] = mini(100, g.opinion.get(p.id, 0) + 4)
 	p.carry_count = 0

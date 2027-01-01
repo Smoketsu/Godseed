@@ -237,7 +237,7 @@ static func die(sim: Sim, cause: String) -> void:
 ## What only the dead god knew or was is over: lessons, vows, anger, its size and what it wanted.
 static func _forget(sim: Sim) -> void:
 	sim.state.growing.merge({"size": 0, "lived": 0.0, "mend_at": 0}, true)
-	for pair in [["vows", Vows], ["temper", Temper], ["groom", Groom], ["giant", Giant], ["strength", Strength], ["den", Den], ["slime", Slime]]:
+	for pair in [["vows", Vows], ["temper", Temper], ["groom", Groom], ["giant", Giant], ["strength", Strength], ["den", Den], ["slime", Slime], ["serpent", Serpent]]:
 		sim.state[pair[0]] = pair[1].start(sim)
 	sim.state.deeds.merge({"trust_cap": 1.0, "taste": 0, "open": {}}, true)
 	sim.small_prayer = {}

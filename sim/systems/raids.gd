@@ -133,7 +133,7 @@ static func plan(sim: Sim, c: Creature) -> Dictionary:
 		return Squads.leaving(sim, c)
 	var near: Person = null # someone close enough to fight
 	for p in sim.beings():
-		if not p.fallen and p.awake() and (p is not God or ((group.want == "god" or Growing.size(sim) == 2 or Strength.lying(sim)) and (p.condition > BLED or group.get("kill", false)))) and p.cell.z == c.cell.z and WorldMap.distance(p.cell, c.cell) < (maxf(TURNS, Squads.weapon(c).reach) + Giant.girth(sim, p, p) if near == null else WorldMap.distance(near.cell, c.cell)) and Squads.clear_line(sim, c.cell, p.cell):
+		if not p.fallen and p.awake() and (p is not God or ((group.want == "god" or Growing.size(sim) == 2 or Strength.lying(sim) or Serpent.coiled(sim)) and (p.condition > BLED or group.get("kill", false)))) and p.cell.z == c.cell.z and WorldMap.distance(p.cell, c.cell) < (maxf(TURNS, Squads.weapon(c).reach) + Giant.girth(sim, p, p) if near == null else WorldMap.distance(near.cell, c.cell)) and Squads.clear_line(sim, c.cell, p.cell):
 			near = p
 	if near and group.thief:
 		return Squads.leaving(sim, c)
