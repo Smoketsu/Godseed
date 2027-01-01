@@ -117,12 +117,16 @@ static func patient(sim: Sim, donor: Person) -> Person:
 ## Why `act` can't be done to `p` (null for acts without a victim), or "".
 static func why_not_do(sim: Sim, act: String, p: Person) -> String:
 	var state: Dictionary = sim.state.deeds # shorthand
-	if sim.tune["allow_" + act] == 0.0:
+	if sim.tune["allow_" + ("vats" if act == "silence" or Vats.is_one(p) else act)] == 0.0 or sim.tune.get("allow_" + act, 1.0) == 0.0:
 		return "Turned off in the tuning panel"
 	if not state.open.is_empty():
 		return "Something is already being done"
-	if act in ["harvest", "feed", "sacrifice"] and (p == null or not (adult(p) or Prisoners.held(p))):
+	if act in ["harvest", "feed", "sacrifice"] and (p == null or not (adult(p) or Prisoners.held(p) or Vats.is_one(p))):
 		return "Not a child"
+	if act == "silence" and (not Vats.is_one(p) or Vats.asleep(p)):
+		return "Nobody there is awake"
+	if act != "silence" and Vats.is_one(p) and not Vats.asleep(p):
+		return "They are awake"
 	if act in ["feed", "blood"] and sim.god == null:
 		return "There is no god yet"
 	if act in ["feed", "blood", "sacrifice", "tithe"] and Worship.shrines(sim).is_empty():
@@ -138,6 +142,7 @@ static func why_not_do(sim: Sim, act: String, p: Person) -> String:
 static func willing(sim: Sim, p: Person, victim: Person, act: String) -> float:
 	var love: float = p.opinion.get(victim.id, 0) if victim else p.god_opinion # what they feel for the victim
 	var out := 0.35 + dread(sim) / 200.0 - rule(sim) / 250.0 + (Worship.devotion(p) - 0.5) * 0.4 - love / 100.0 # the sum
+	out += (1.0 - Vats.harm(sim, victim)) * Vats.EASIER
 	return out + Customs.used_to(sim, p, act) + (0.15 if Traits.has(p, "hot_tempered") else 0.0) - (0.3 if Traits.has(p, "generous") else 0.0)
 
 
@@ -207,6 +212,8 @@ static func call_act(sim: Sim, act: String, p: Person, victim: Person) -> void:
 			Body.hurt(sim, victim, "cut", "torso", 0.7, "")
 			victim.scars.torso = 0.5
 			victim.condition -= 0.35
+			if Vats.is_one(victim): # nobody mends them
+				_kill(sim, victim, "")
 		"feed":
 			event = sim.note("deed_feed", victim, p)
 			Worship.add(sim, 0.0, FEED_ICHOR)
@@ -228,10 +235,16 @@ static func call_act(sim: Sim, act: String, p: Person, victim: Person) -> void:
 			g.opinion[p.id] = -80
 			g.safety = 0.1
 			_teach(sim, "growl", "follow")
-	add_rule(sim, own.acts[act].rule, event.text)
-	Trials.dark(sim, p)
+		"silence":
+			event = sim.note("deed_silence", victim, p)
+			_teach(sim, "growl", "comfort")
+			Vats.silenced(sim, victim)
+			_kill(sim, victim, "")
+	add_rule(sim, own.acts[act].rule * Vats.harm(sim, victim), event.text)
+	if Vats.felt(sim, victim):
+		Trials.dark(sim, p)
 	p.speak(own.done[sim.rng("deeds").randi() % own.done.size()], sim.tick + 60)
-	if victim:
+	if victim and Vats.felt(sim, victim):
 		_witnessed(sim, act, event, p, victim)
 
 
@@ -248,7 +261,9 @@ static func _teach(sim: Sim, more: String, less: String) -> void:
 ## Kills `victim`, of `cause`. They still count in what the others' faith is worth.
 static func _kill(sim: Sim, victim: Person, cause: String) -> void:
 	mine(victim).victim = true
-	if victim is Creature:
+	if Vats.is_one(victim):
+		Vats.gone(sim, victim)
+	elif victim is Creature:
 		Prisoners.die(sim, victim, cause, "dark")
 	else:
 		sim._die(victim, cause)
@@ -418,10 +433,10 @@ static func mood(sim: Sim, _p: Person) -> Array:
 	return [["We look after people here", PRIDE]] if rule(sim) > 0.0 else [["The things we do here", -PRIDE]]
 
 
-## Warns while something dark is about to be done.
+## Warns while something dark is about to be done, and about the vats, which are on this system's page.
 static func alerts(sim: Sim) -> Array:
 	var open: Dictionary = sim.state.deeds.open # what was ordered
-	return [] if open.is_empty() else ["%s has agreed to do it" % sim.people[open.who].name]
+	return ([] if open.is_empty() else ["%s has agreed to do it" % sim.people[open.who].name]) + Vats.notices(sim)
 
 
 ## What an act did to `p`, for their card. `tab` is the open tab.
@@ -438,7 +453,7 @@ static func person_buttons(sim: Sim, p: Person, tab: String) -> Array:
 	return act_buttons(sim, p) if tab == "work" and adult(p) else []
 
 
-## The dark acts that could be done to `p`, a grown villager or a prisoner, once the player has asked to see them.
+## The dark acts that could be done to `p`, a grown villager, a prisoner or a vatborn, once the player has asked to see them.
 static func act_buttons(sim: Sim, p: Person) -> Array:
 	if not sim.state.deeds.shown:
 		return []
@@ -446,7 +461,7 @@ static func act_buttons(sim: Sim, p: Person) -> Array:
 	for act in ["harvest", "feed", "sacrifice"]:
 		if why_not_do(sim, act, p) == "":
 			var info: Dictionary = Data.more.deeds.own.acts[act] # what it is
-			out.append([info.name, {"do": "deed", "act": act, "person": p.id}, "%s Rule %d. It can't be undone." % [info.does, info.rule]])
+			out.append([info.name, {"do": "deed", "act": act, "person": p.id}, "%s Rule %d. It can't be undone." % [info.does, roundi(info.rule * Vats.harm(sim, p))]])
 	return out
 
 
