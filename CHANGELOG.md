@@ -17,6 +17,12 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Saying sorry is enough less often if the village has done the same again since | It could be said every year for what was done every year | `HOLLOW` 0.2 for each time (new) |
 | Grandchildren of victims remember too, more faintly: they ask once they are 16, and follow others more readily, but don't stay away from the shrine, leave or lead | People live long enough to have them now | `grand` (new), `FAINT` 0.2 (new) |
 
+### More children
+
+| Change | Why | Variables affected |
+|---|---|---|
+| Newcomers are 42 at most, and the young find partners before the old do | In one fifteen-year test game eight couples formed and all were too old for children. Only half the games saw a founder's grandchild | `NEWCOMERS_OLD` 42 (was 50), `Families.new_day()` |
+
 ### Customs and old acts (Milestone 6, part 5)
 
 | Change | Why | Variables affected |
