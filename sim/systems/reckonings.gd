@@ -209,7 +209,8 @@ static func _step(sim: Sim, p: Person, heir: Dictionary, wrong: Dictionary) -> v
 				if heir.waits >= PATIENT or sim.tune.allow_revolts == 0.0:
 					_leave(sim, p, wrong)
 		3:
-			_leave(sim, p, wrong)
+			if sim.state.reckonings.revolt.get("who", 0) != p.id: # else it is still to come
+				_leave(sim, p, wrong)
 
 
 ## `p` leaves the village over `wrong`, unless they are too badly hurt to walk.
@@ -267,11 +268,14 @@ static func new_day(sim: Sim) -> void:
 		return
 	var p: Person = sim.people[revolt.who] # who leads it
 	var wrong := wrong_of(sim, revolt.wrong) # what it is about
-	if not p.here() or wrong.is_empty() or wrong.settled != "":
+	if not p.alive or p.gone or wrong.is_empty() or wrong.settled != "":
 		_fade(sim)
 		return
+	if p == Government.leader(sim): # the village chose them in the meantime
+		_take_over(sim, p, wrong)
+		return
 	_gather(sim)
-	if Deeds.dread(sim) >= FEAR: # nobody dares today
+	if p.away or Deeds.dread(sim) >= FEAR: # they aren't there, or nobody dares today
 		revolt.due = maxi(revolt.due, sim.day + 1)
 	var lines: Array = Data.more.reckonings.own.grumbles # what they say
 	for id in revolt.with.slice(0, 2):

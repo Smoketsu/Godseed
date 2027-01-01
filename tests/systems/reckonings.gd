@@ -107,6 +107,26 @@ func test_a_revolt_is_seen_coming(t: SceneTree) -> void:
 	t.check(sim.state.reckonings.revolt.is_empty(), "it goes on over something that was settled")
 
 
+## The day a revolt is due is also the first of a season, and whoever leads it may be away on a trip before.
+func test_whoever_leads_a_revolt_stays_for_it(t: SceneTree) -> void:
+	var sim := haunted(t, 8) # the game
+	var child: Person = sim.living()[-1] # who leads it
+	for p in sim.living():
+		p.opinion = {child.id: 80}
+	for _k in 3:
+		sim.state.matters.open = {}
+		Reckonings.new_season(sim)
+	child.away = true
+	sim.day += Reckonings.BREWS
+	Reckonings.new_day(sim)
+	t.check(not sim.state.reckonings.revolt.is_empty() and sim.state.matters.open.is_empty(), "it comes or ends without them: %s" % sim.state.reckonings.revolt)
+	child.away = false
+	sim.day += 1
+	Reckonings.new_day(sim)
+	Reckonings.new_season(sim)
+	t.check(not child.gone and sim.state.matters.open.get("key", "") == "revolt", "they left on the day it was due")
+
+
 func test_a_revolt_ends_in_talk_or_a_new_leader(t: SceneTree) -> void:
 	for k in [0, 1]:
 		var sim := haunted(t, 8) # the game
