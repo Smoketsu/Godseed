@@ -107,6 +107,13 @@ func test_a_revolt_is_seen_coming(t: SceneTree) -> void:
 	t.check(sim.state.reckonings.revolt.is_empty(), "it goes on over something that was settled")
 
 
+func test_the_leader_does_not_rise_against_themselves(t: SceneTree) -> void:
+	var sim := haunted(t, 8) # the game
+	sim.state.government.leader = sim.living()[-1].id
+	Reckonings.new_season(sim)
+	t.check(sim.state.matters.open.is_empty() and sim.state.reckonings.heirs[0].step == 0, "the leader asks the leader")
+
+
 ## The day a revolt is due is also the first of a season, and whoever leads it may be away on a trip before.
 func test_whoever_leads_a_revolt_stays_for_it(t: SceneTree) -> void:
 	var sim := haunted(t, 8) # the game

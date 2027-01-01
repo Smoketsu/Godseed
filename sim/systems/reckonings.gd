@@ -168,7 +168,7 @@ static func event(sim: Sim, event: Dictionary) -> void:
 		_keep(sim, event.kind, who, sim.people.get(event.whom), event.saw)
 
 
-## Each season those who are grown take the next step, unless they are afraid, and what nobody remembers is forgotten.
+## Each season those who are grown take the next step, unless they are afraid or lead the village, and what nobody remembers is forgotten.
 static func new_season(sim: Sim) -> void:
 	var mine: Dictionary = sim.state.reckonings # shorthand
 	mine.wrongs = mine.wrongs.filter(func(wrong: Dictionary) -> bool: return sim.day - wrong.day < KEPT or (wrong.settled == "" and not heirs(sim, wrong).is_empty()))
@@ -178,7 +178,7 @@ static func new_season(sim: Sim) -> void:
 	for heir in mine.heirs.duplicate():
 		var p: Person = sim.people[heir.who] # who remembers
 		var wrong := wrong_of(sim, heir.wrong) # what
-		if p.here() and p.age_years >= ADULT and wrong.settled == "" and sim.day - wrong.day >= SILENT and burden(sim, p) == heir:
+		if p.here() and p != Government.leader(sim) and p.age_years >= ADULT and wrong.settled == "" and sim.day - wrong.day >= SILENT and burden(sim, p) == heir:
 			_step(sim, p, heir, wrong)
 
 
