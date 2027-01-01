@@ -322,7 +322,7 @@ static func need(sim: Sim, q: Person) -> String:
 
 ## The person `p` should see to now, or null. The nearest person able to does it; those who should be in bed themselves come last, and treating oneself last of all.
 static func patient(sim: Sim, p: Person) -> Person:
-	if p.fallen or p.priorities.get("heal", 0) == 0:
+	if p.fallen or p.age_years < Families.HELPS or p.priorities.get("heal", 0) == 0:
 		return null
 	for q in sim.beings():
 		if q is God and Growing.size(sim) > 0: # a crew sees to it: see Groom
@@ -332,7 +332,7 @@ static func patient(sim: Sim, p: Person) -> Person:
 		var cost := func(r: Person) -> float: return WorldMap.distance(r.cell, q.cell) + (200.0 if r == q else (100.0 if needs_bed(r) else 0.0)) # how poorly placed someone is to help
 		var best := p # best placed so far
 		for r in sim.living():
-			if r != p and not r.fallen and r.awake() and r.warmth > SHIVERS and not Squads.threat(sim, r.cell, Squads.NOTICE) and r.priorities.get("heal", 0) > 0 and r.task.get("job", "") != "heal" and not r.task.get("ordered", false) and cost.call(r) < cost.call(best) and sim.map.can_reach(r.cell, q.cell):
+			if r != p and r.age_years >= Families.HELPS and not r.fallen and r.awake() and r.warmth > SHIVERS and not Squads.threat(sim, r.cell, Squads.NOTICE) and r.priorities.get("heal", 0) > 0 and r.task.get("job", "") != "heal" and not r.task.get("ordered", false) and cost.call(r) < cost.call(best) and sim.map.can_reach(r.cell, q.cell):
 				best = r
 		if best == p and sim.map.can_reach(p.cell, q.cell):
 			return q

@@ -147,7 +147,7 @@ static func share_danger(sim: Sim, group: Array, key: String) -> void:
 
 ## The friend `p` should help now, or null. It only looks. Their own needs come first, and only one person helps at a time.
 static func friend_in_need(sim: Sim, p: Person) -> Person:
-	if sim.tick < maxi(p.help_at, p.break_until) or p.hunger < 0.3 or p.warmth < 0.5 or p.rest < 0.2 or p.id in sim.singers:
+	if p.age_years < Lives.FOLLOWS or sim.tick < maxi(p.help_at, p.break_until) or p.hunger < 0.3 or p.warmth < 0.5 or p.rest < 0.2 or p.id in sim.singers:
 		return null
 	for id in p.opinion:
 		var q: Person = sim.people[id] # one of the others

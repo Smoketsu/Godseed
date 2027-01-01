@@ -231,6 +231,42 @@ func test_low_wood_sends_farmers_to_the_trees() -> void:
 	check(sim._brain._work(sim, p).get("job") != "chop", "they chop with plenty of wood in store")
 
 
+func test_wood_comes_home_before_winter() -> void:
+	var sim := flat(1) # someone who would rather farm
+	var p := first(sim) # them
+	p.priorities = {"farm": 1, "haul": 4}
+	sim.drop("meal", 40, at(10, 9))
+	sim.map.set_zone(WorldMap.index(at(4, 4)), WorldMap.Zone.FIELD)
+	sim.map.set_zone(WorldMap.index(at(7, 7)), WorldMap.Zone.STORE)
+	sim.finish_building(sim._add_building("campfire", at(8, 8)), p)
+	sim.drop("wood", 60, at(30, 9)) # left where it was felled
+	sim.map.refresh()
+	check(sim._brain._work(sim, p).get("job") == "farm", "they haul wood in spring, with a field to dig")
+	sim.day = Sim.DAYS_PER_SEASON * 2
+	check("wood" in sim._brain._work(sim, p).get("label", ""), "the wood lies far away in autumn")
+
+
+func test_a_dying_fire_is_fed_before_anyone_rests() -> void:
+	var sim := flat(1) # someone tired and cold
+	var p := first(sim) # them
+	for x in range(-3, 4):
+		for y in range(-3, 4):
+			if absi(x) == 3 or absi(y) == 3:
+				sim.finish_building(sim._add_building("door" if x == 0 and y == 3 else "wall", at(12 + x, 12 + y)), p)
+	var fire := sim._add_building("campfire", at(12, 12)) # in a closed room
+	sim.finish_building(fire, p)
+	sim.drop("wood", 60, at(20, 20))
+	sim.map.refresh()
+	p.cell = at(13, 13)
+	p.hunger = 1.0
+	p.rest = 0.1
+	p.warmth = 0.34
+	sim.outdoor = -20.0
+	fire.fuel = 1.0
+	sim._brain.think(sim, p)
+	check(p.task.label == "Feeding the fire", "%s while the fire goes out" % p.task.label)
+
+
 func test_hungry_people_see_to_the_fields() -> void:
 	var sim := flat(1) # someone who would rather chop
 	var p := first(sim) # them

@@ -1315,6 +1315,11 @@ func fuel_a_day() -> float:
 	return fires().size() * tune.fuel_per_day * Workplaces.burns(self)
 
 
+## Wood that every finished fire would eat in the days WINTER_WOOD stands for. Unit: pieces.
+func winter_wood() -> float:
+	return buildings.values().filter(func(b: Building) -> bool: return b.built and Data.buildings[b.kind].has("fuel")).size() * tune.fuel_per_day * Workplaces.burns(self) * WINTER_WOOD
+
+
 ## Tiles marked `mark` that people can get to from the egg.
 func reachable(mark: int) -> Array:
 	var from := doorstep() # where they come from
