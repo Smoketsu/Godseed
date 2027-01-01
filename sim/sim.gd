@@ -15,6 +15,8 @@ const DAYS_PER_SEASON := 5
 const SEASONS: Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
 ## Ticks between slow updates: plants, rooms, spoiling and the egg. Unit: ticks.
 const SLOW := 20
+## About how many people may plan what to do in the same tick. In a larger village they take turns over a few ticks, as all of them at once, such as at bedtime, stopped the picture. Unit: people.
+const CROWD := 16.0
 ## Independent random streams. Every system in Data.SYSTEMS has one of its own name too, so none can disturb the others.
 const STREAMS: Array[String] = ["map", "weather", "people", "social", "egg", "traits", "god"]
 ## Most routine events kept. Chronicle events stay, except those that fade. Unit: events.
@@ -299,9 +301,11 @@ func step() -> void:
 		_update_egg()
 		_socialise()
 		Systems.ask("update", [self])
-	for p in living():
+	var all := living() # everyone at home
+	var turns := ceili(all.size() / CROWD) # ticks it takes for everyone to have a turn at planning
+	for p in all:
 		if p.alive: # not killed a moment ago by someone else
-			_update_person(p)
+			_update_person(p, (tick + p.id) % turns == 0)
 	if god:
 		GodMind.update(self)
 	Systems.ask("tick", [self])
@@ -710,8 +714,8 @@ func story(p: Person, count: int = 8) -> Array:
 	return mine.slice(0, count)
 
 
-## Updates person `p`'s needs, mood, health and current task.
-func _update_person(p: Person) -> void:
+## Updates person `p`'s needs, mood, health and current task. With `turn` false they wait to plan the next one, as others are planning.
+func _update_person(p: Person, turn: bool = true) -> void:
 	var days := 1.0 / day_ticks() # share of a day in one tick
 	var asleep: bool = p.task.get("job", "") == "sleep" and p.task.at > 0 # already lying down
 	p.hunger = maxf(0.0, p.hunger - tune.hunger_per_day * days * (0.6 if asleep else 1.0) * Trials.share(p, "hunger"))
@@ -723,7 +727,7 @@ func _update_person(p: Person) -> void:
 		if not p.alive:
 			return
 	if p.task.is_empty():
-		if tick >= p.think_at:
+		if turn and tick >= p.think_at:
 			p.think_at = tick + 8 + p.id % 5
 			_brain.think(self, p)
 	else:

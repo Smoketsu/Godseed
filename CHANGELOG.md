@@ -4,6 +4,21 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### Speed (Milestone 7, part 5)
+
+Measured in Chrome with a year-16 village of 80 people and a house-sized god. This computer has no graphics card, so only the game's own work can be judged here, not the drawing of pixels.
+
+| Change | Why | Variables affected |
+|---|---|---|
+| The map, the names and the rain are sent to the screen together instead of one by one: about 310 draw calls a frame instead of 1,550 | Each call costs time in the browser. In a small window a paused frame went from 38 to 22 ms, and one at 6× speed from 60 to about 42 ms | `Art.fill()`, `Art.blank` (new), `Overlay._words` (new), `Overlay._write()` (new) |
+| In a village of more than 16 people, they take turns at planning over a few ticks | At bedtime everyone planned in the same tick, which took 215 ms. The slowest tick now takes about 70 ms | `Sim.CROWD` 16 people (new), `turn` in `Sim._update_person()` |
+| The morning's autosave is spread over three frames, and copying the game takes half as long | It stopped the picture for about 200 ms each morning | `Main._autosave()` (new), `Reports.put()`, `Reports.path_of()` (new), `SimRecord._saved` (new) |
+| The Chronicle shows the newest 120 entries, with a button for older ones | Opening it in year 16 took 300 ms, and now takes about 5 | `Windows.PAGE` 120 entries (new) |
+| What all people share of their comfort is worked out once, not once for each of them | It took 25 ms each time | `Comfort.shared()` (new), `Comfort.around()` |
+| A report says how fast the game ran and on what computer: frames a second, the slowest frames, the time the rules take, draw calls, system, processor, graphics card and window size | So that the speed on a real computer can be seen | `view/pace.gd` (new), `pace` in `Reports.write()` |
+| When every name has been used, people are called "Bede II" instead of "Bede 87694" | Seen in a long game. People who already have a number keep it | `Founding.namesake()`, `Founding.roman()` (new) |
+| Saves from milestones 3, 4 and 6 are kept as tests and must open and play on | The plan: "Old saves from every milestone are kept as tests" | `tests/saves/` (new), `tests/web_speed.py` (new) |
+
 ### Sound and music (Milestone 7, part 4)
 
 | Change | Why | Variables affected |
@@ -34,6 +49,13 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | Someone with too few behind them looks for others for a year before they leave | They left the first time, so a revolt had one chance | `PATIENT` 4 seasons (new), `waits` (new) |
 | Saying sorry is enough less often if the village has done the same again since | It could be said every year for what was done every year | `HOLLOW` 0.2 for each time (new) |
 | Grandchildren of victims remember too, more faintly: they ask once they are 16, and follow others more readily, but don't stay away from the shrine, leave or lead | People live long enough to have them now | `grand` (new), `FAINT` 0.2 (new) |
+
+### A Windows version (Milestone 7, part 5)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| The game can be downloaded for Windows: one file to unzip and start, from the same automatic steps as the browser version. Each build is started on a Windows computer and plays a year-16 village for half a minute before it is published | The plan: "A Windows build is made by the same automatic steps as the web build" | `export_presets.cfg`, `.github/workflows/web.yml`, `Main._measure()` (new) |
+| Saves can be moved between the two. In the browser, the Menu downloads a save or adds one from a file. On Windows, it opens the folder the saves are in | The plan: "Saves can be moved between the two" | `Main._bring_in()`, `Main._brought_in()`, `Main._chosen` (new); requests `take_out` and `bring_in` |
 
 ### Attackers in narrow places
 

@@ -372,6 +372,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `DAYS_PER_SEASON` | Days in one season. | days | days | Fixed |
 | `SEASONS` | Season names in order. |  |  | Fixed |
 | `SLOW` | Ticks between slow updates: plants, rooms, spoiling and the egg. | ticks | ticks | Fixed |
+| `CROWD` | About how many people may plan what to do in the same tick. In a larger village they take turns over a few ticks, as all of them at once, such as at bedtime, stopped the picture. | people | people | Fixed |
 | `STREAMS` | Independent random streams. Every system in Data.SYSTEMS has one of its own name too, so none can disturb the others. |  |  | Fixed |
 | `ROUTINE_EVENTS` | Most routine events kept. Chronicle events stay, except those that fade. | events | events | Fixed |
 | `FADES` | Years after which everyday events leave the Chronicle and nobody remembers what the dead thought. | years | years | Fixed |
@@ -425,6 +426,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_doer` | Carries out what people decided. | none | one | never. |
 | `_god_doer` | Carries out what the hatchling decided. | none | one | never. |
 | `WINTER_WOOD` | Days of wood below which autumn brings a warning. | days | days | Fixed |
+
+## sim/sim_record.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `_saved` | Names of the variables of each kind of record, script -> list. Asking the engine each time made saving slow. | none | filled as kinds are first saved | to_dict(). |
 
 ## sim/systems.gd
 
@@ -1356,6 +1363,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TILE` | Pixels along one side of a tile. | pixels | pixels | Fixed |
 | `DRAWN` | The drawn sheet of 16-pixel tiles, eight to a row. |  |  | Fixed |
 | `EXTRA` | Place of the first picture made from "pixels" in the data files, below everything in the drawn sheet. |  |  | Fixed |
+| `blank` | Place of a plain white tile in the last row, for Art.fill(). | none | EXTRA upward, or 0 without a screen | loading, once. |
 | `PAINT` | Letters for "pixels" in the data files, letter -> colour. Any other letter is clear. "pixels" is a list of text lines, one letter to a pixel; a picture smaller than 16 by 16 is drawn as large as fits, in the middle, at the foot of its tile. |  |  | Fixed |
 | `painted` | Place of each picture made from "pixels", item or building kind -> atlas place. | none | EXTRA upward | loading, once. |
 | `ATLAS` | Sheet of 16-pixel tiles: the drawn ones, then those from the data files. | none | one | loading, once. |
@@ -1394,6 +1402,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `world` | The world on screen. | none | one | never. |
 | `hud` | The menus around it. | none | one | never. |
 | `windows` | The larger windows. | none | one | never. |
+| `pace` | How fast the game runs here, for the report. | none | one | _process(), _tick(), play(). |
 | `sound` | Everything heard. | none | one | never. |
 | `owed` | Ticks owed to the simulation. | ticks | 0 upward | real time and speed. |
 | `speed` | Speed now. | multiplier | 0 (paused), 1, 3 or 6 | set_speed(). |
@@ -1401,6 +1410,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `replay` | Report being replayed. | none | one, or null in ordinary play | _replay(). |
 | `checked_day` | Day of the last checkpoint. | days | 0 upward | _morning(). |
 | `ended` | True once the last page of a game that is over has been shown. | none | true or false | play(), _tick(). |
+| `_chosen` | Called by the browser with the save file the player chose, kept so that it isn't freed. | none | one, or null | _bring_in(). |
 
 ## view/overlay.gd
 
@@ -1412,6 +1422,20 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_clock` | Seconds of play shown, for falling snow. | seconds | 0 upward | every frame. |
 | `_speech` | Speech on screen, person ID -> "text", "to" (who hears it, 0 for nobody in particular), "left" (seconds), "until" (the line's closing tick, to tell a new line from an old one) and "next" (a line that waits its turn, or empty). | see each field | the living | listen(). |
 | `_heard` | Game the speech belongs to. | none | one, or null | listen(). |
+| `_words` | Words to write this frame, each [font, left end, text, font size, colour]. They are written together, which is much quicker than one by one. | see each field | any number | _text(), _write(). |
+
+## view/pace.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `KEPT` | How many of the latest frames are kept. | frames | frames | Fixed |
+| `FREEZE` | A frame that takes this long is counted as a freeze. | milliseconds | milliseconds | Fixed |
+| `frames` | How long each of the latest frames took, oldest first. | milliseconds | up to KEPT entries | frame(). |
+| `ticks` | Simulation ticks since the game was opened or cleared. | ticks | 0 upward | tick(), clear(). |
+| `spent` | Time all those ticks took. | milliseconds | 0 upward | tick(), clear(). |
+| `slowest` | The slowest of those ticks: how long it took, and its number in the game. | milliseconds, ticks | 0 upward | tick(), clear(). |
+| `freezes` | How many frames took longer than FREEZE. | frames | 0 upward | frame(), clear(). |
+| `_before` | When the last frame began, by the computer's clock, since the engine shortens the long ones it reports. | microseconds | 0 (none yet) upward | frame(), clear(). |
 
 ## view/sound.gd
 
@@ -1555,9 +1579,10 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `commanded` | The player gave a command to the simulation. |  |  | Fixed |
-| `asked` | The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit". |  |  | Fixed |
+| `asked` | The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "take_out" (name of a save to download), "bring_in" (a save file to add), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit". |  |  | Fixed |
 | `toggled` | A window opened or closed. |  |  | Fixed |
 | `AREAS` | Groups of pages in the Village window, in order. Each page in ui/pages names its own. |  |  | Fixed |
+| `PAGE` | Entries of the Chronicle shown at first, and added by its button. Showing all of a long game at once stopped the picture. | entries | entries | Fixed |
 | `world` | World in view. | none | one | set once by Main. |
 | `current` | Name of the open window. | none | "" for none, "work", "village", "chronicle", "tuning", "report", "menu", "year" or "last" | open(), close(). |
 | `replaying` | True while a report is being replayed. | none | true or false | Main. |

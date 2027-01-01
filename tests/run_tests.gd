@@ -468,6 +468,30 @@ func test_report_replays_exactly() -> void:
 	DirAccess.remove_absolute(folder)
 
 
+func test_saves_from_older_versions_open() -> void:
+	for file in DirAccess.get_files_at("res://tests/saves"):
+		var data := Reports.fetch("res://tests/saves".path_join(file)) # a save made while that milestone was the newest
+		var sim := Sim.restore(data) if data else null # the game in it
+		check(sim != null, file + " doesn't open")
+		if sim == null:
+			continue
+		var people := sim.living().size() # who lived there
+		for k in 300:
+			sim.step()
+		check(people > 0 and sim.living().size() > 0 and sim.tick > data.tick, file + " doesn't play on")
+
+
+func test_speed_is_measured() -> void:
+	var pace := Pace.new() # nothing measured yet
+	check(pace.text().contains("no frames"), "made up frames")
+	for now in [1000, 21000, 41000, 241000]: # two frames of 20 ms and a freeze of 200
+		pace.frame(now)
+	pace.tick(4.0, 7)
+	pace.tick(2.0, 8)
+	check(Array(pace.frames) == [20.0, 20.0, 200.0] and pace.freezes == 1, "frames are %s" % pace.frames)
+	check(pace.text().contains("2 ticks, 3.00 ms each, slowest 4.0 ms at tick 7"), pace.text())
+
+
 func test_every_game_makes_new_people() -> void:
 	var seen := {} # names and traits of each game's founders
 	for seed_value in range(1, 41):
