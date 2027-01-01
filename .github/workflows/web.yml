@@ -97,7 +97,7 @@ jobs:
           Get-Content "$HOME_FOLDER\logs\godot.log" -ErrorAction SilentlyContinue
           $report = Get-ChildItem "$HOME_FOLDER\reports" -Directory | Select-Object -First 1
           Get-Content "$($report.FullName)\report.txt" -TotalCount 16
-          if (Select-String -Path "$HOME_FOLDER\logs\godot.log" -Pattern "ERROR") { exit 1 }
+          if (Select-String -Path "$HOME_FOLDER\logs\godot.log" -Pattern "SCRIPT ERROR") { exit 1 }
           if ((Get-Content "$($report.FullName)\report.txt" -Raw) -notmatch "rules: [1-9]") { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()

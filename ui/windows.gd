@@ -412,11 +412,11 @@ func _fill_menu(inside: VBoxContainer) -> void:
 	Look.label(list, "Load a game", Art.GOLD, 15)
 	for save in Reports.save_names():
 		line = Look.row(list) # one save
-		var load := Look.button(line, save, func() -> void:
+		var opens := Look.button(line, save, func() -> void: # the button that loads it
 			close()
-			asked.emit("load", save)) # opens it
-		load.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		load.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			asked.emit("load", save))
+		opens.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		opens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if OS.has_feature("web"):
 			Look.button(line, "Download", func() -> void: asked.emit("take_out", save), "Keeps a copy of this save as a file, which the Windows version can open too")
 	if Reports.save_names().is_empty():
