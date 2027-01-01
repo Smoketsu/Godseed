@@ -1,0 +1,57 @@
+{
+ "own": {
+  "takes": {
+   "turnip": {
+    "colour": "9db86a",
+    "of": "turnips",
+    "temper": {
+     "bold": -1
+    }
+   },
+   "berries": {
+    "colour": "a06aa8",
+    "of": "berries",
+    "temper": {
+     "curious": 1
+    }
+   },
+   "meal": {
+    "colour": "e0b070",
+    "of": "cooked meals",
+    "temper": {
+     "gentle": 1
+    }
+   },
+   "meat": {
+    "colour": "b85a5a",
+    "of": "raw meat",
+    "temper": {
+     "gentle": -1,
+     "bold": 1
+    }
+   },
+   "honey": {
+    "colour": "e8c04a",
+    "of": "honey",
+    "temper": {
+     "gentle": 1,
+     "curious": 1
+    }
+   }
+  }
+ },
+ "events": {
+  "god_dissolves": {
+   "text": "{egg} lay still for a while, and some {what} under it dissolved.",
+   "notable": false
+  },
+  "god_sour": {
+   "text": "{egg} has taken in so much illness that it has gone cloudy.",
+   "notable": true
+  },
+  "fire_out": {
+   "text": "The last tree stopped burning. {egg} lay there and steamed.",
+   "notable": true
+  }
+ }
+}

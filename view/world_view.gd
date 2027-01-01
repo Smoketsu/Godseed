@@ -15,6 +15,8 @@ signal changed
 const ZOOMS: Array[float] = [1.0, 1.5, 2.0, 3.0, 4.0]
 ## Camera speed at zoom 1. Unit: screen pixels per second.
 const PAN := 700.0
+## The most a god that fits anywhere is drawn at indoors and below ground. Unit: multiplier.
+const SQUEEZED := 1.3
 
 ## Game being shown. Unit: none. Range: one, or null before the first game. Changed by: show_game().
 var sim: Sim
@@ -322,6 +324,8 @@ func _draw_god() -> void:
 	var pose := GodMind.pose(sim) # how it feels
 	var left: bool = facing.get(g.id, 2) == 3 # which way it looks
 	var size := Growing.scale(sim) # how large it is drawn
+	if Giant.road(sim) == 1 and (g.cell.z != 0 or sim.map.room_of(WorldMap.index(g.cell)) >= 0): # one that fits anywhere draws itself in, indoors and below ground
+		size = minf(size, SQUEEZED)
 	_actors.draw_circle(at + Vector2(0, -1), 7.0 * size, Color(0.08, 0.07, 0.11, 0.35))
 	if not g.path.is_empty() and sim.tick >= g.held_until and pose in ["calm", "hungry", "playful", "proud"]:
 		pose = "walk_%d" % (1 + int(_clock * 7.0 * maxf(1.0, sqrt(speed))) % 2)
@@ -329,7 +333,7 @@ func _draw_god() -> void:
 		at.y -= absf(sin(_clock * 6.0)) * 1.5
 	elif pose == "afraid":
 		at.x += roundf(_sway(1.0, 24.0)) * 0.6
-	Art.draw_god(_actors, at, pose, left, size)
+	Art.draw_god(_actors, at, pose, left, size, Forms.look(sim))
 	if g.carry_count > 0:
 		_actors.draw_texture_rect_region(Art.ATLAS, Rect2(at + Vector2(-13 if left else 3, -13), Vector2(10, 10)), Art.region(Art.item_place(g.carry_kind)))
 
@@ -361,10 +365,10 @@ func _draw_play() -> void:
 func _draw_egg() -> void:
 	var at := Vector2(sim.egg.cell.x, sim.egg.cell.y) * Art.TILE + Vector2(0, -8) # top-left corner
 	if sim.god:
-		_actors.draw_texture_rect_region(Art.GOD, Rect2(at + Vector2(0, 16), Vector2(32, 24)), Rect2(Art.POSES.size() * Art.GOD_SIZE.x, 0, 32, 24))
+		_actors.draw_texture_rect_region(Art.god_sheet(sim.god_form), Rect2(at + Vector2(0, 16), Vector2(32, 24)), Rect2(Art.POSES.size() * Art.GOD_SIZE.x, 0, 32, 24))
 		return
 	if Mortal.gone(sim) and sim.state.mortal.phase == "body": # where the egg was, and will be
-		Art.draw_god(_actors, at + Vector2(16, 30), "asleep", false, Growing.SCALES[sim.state.mortal.size])
+		Art.draw_god(_actors, at + Vector2(16, 30), "asleep", false, Growing.SCALES[sim.state.mortal.size], Forms.look(sim))
 		return
 	if sim.egg.feeling in ["stir", "afraid"]:
 		at.x += roundf(_sway(1.0, 24.0)) * 0.7

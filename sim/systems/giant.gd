@@ -2,6 +2,7 @@ class_name Giant
 extends RefCounted
 ## Living with a god too big for the village: where its body fits, and what it does when it can't get to something it badly wants.
 ## A dog-sized god goes wherever people do. A horse-sized one is three tiles wide and a house-sized one five, so doors and narrow gaps stop it.
+## That is so for a canine. Some forms fit through any way: see "roads" in Forms. Their bodies are as large, but none of the rest here is about them.
 ## Its cell is the middle of its body. It can use anything outdoors that is within reach of a place it fits.
 ##
 ## sim.state.giant holds
@@ -45,14 +46,19 @@ static func girth(sim: Sim, p: Person, q: Person) -> int:
 	return half(sim) if p is God or q is God else 0
 
 
+## How wide a way it needs. Unit: tiles.
+static func road(sim: Sim) -> int:
+	return int(Forms.of(sim).roads[Growing.size(sim)])
+
+
 ## True if `p` is a god too big to go where people go.
 static func big(sim: Sim, p: Person) -> bool:
-	return p is God and Growing.size(sim) > 0
+	return p is God and road(sim) > 1
 
 
 ## Where its body fits, as WorldMap.wide() gives it.
 static func _room(sim: Sim) -> Dictionary:
-	return sim.map.wide(WIDTHS[Growing.size(sim)])
+	return sim.map.wide(road(sim))
 
 
 ## The area its middle can walk in from tile `c`, or -1 where it doesn't fit.
@@ -74,7 +80,7 @@ static func spot(sim: Sim, c: Vector3i) -> Vector3i:
 
 ## True if someone at `at` is where they can use tile `c`; the god `p` need only be in reach.
 static func at(sim: Sim, p: Person, c: Vector3i) -> bool:
-	return p.cell == c or (big(sim, p) and p.cell.z == c.z and WorldMap.distance(p.cell, c) <= half(sim) + REACH)
+	return p.cell == c or (p is God and Growing.size(sim) > 0 and p.cell.z == c.z and WorldMap.distance(p.cell, c) <= half(sim) + REACH)
 
 
 ## Its body has just grown: it breaks nothing for a while, and wakes to a village that no longer fits.
@@ -254,9 +260,11 @@ static func alerts(sim: Sim) -> Array:
 	if sim.god == null or want.is_empty():
 		return []
 	var hours := (pushes_at(sim) - sim.tick) / sim.ticks(1.0 / 24.0) as float # until it has had enough
-	return [["%s %s. %s" % [sim.god.name, Data.more.giant.own.wants[want.why], "There is no way through. Cut trees or take something down" if want.has("hopeless") else ("It is about to push through" if hours <= 0.0 else "Clear a way %d tiles wide, or it will push through in %d hours" % [WIDTHS[Growing.size(sim)], ceili(hours)])], {"person": sim.god.id}]]
+	return [["%s %s. %s" % [sim.god.name, Data.more.giant.own.wants[want.why], "There is no way through. Cut trees or take something down" if want.has("hopeless") else ("It is about to push through" if hours <= 0.0 else "Clear a way %d tiles wide, or it will push through in %d hours" % [road(sim), ceili(hours)])], {"person": sim.god.id}]]
 
 
 ## How much room it needs, for its panel.
 static func god_lines(sim: Sim, _g: God) -> Array:
-	return [["Needs ways %d tiles wide, and can't use doors. Red ground is too narrow" % WIDTHS[Growing.size(sim)], "plain"]] if Growing.size(sim) > 0 else []
+	if Growing.size(sim) == 0:
+		return []
+	return [["Needs ways %d tiles wide, and can't use doors. Red ground is too narrow" % road(sim) if road(sim) > 1 else Forms.of(sim).ways, "plain"]]

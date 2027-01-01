@@ -97,7 +97,7 @@ static func update(sim: Sim) -> void:
 	if not asleep:
 		g.rest = maxf(0.0, g.rest - sim.tune.rest_per_day * days)
 		g.play = maxf(0.0, g.play - sim.tune.god_play_per_day * days)
-		g.company = maxf(0.0, g.company - sim.tune.god_company_per_day * days)
+		g.company = maxf(0.0, g.company - sim.tune.god_company_per_day * Forms.of(sim).lonely * days)
 	if sim.tick % Sim.SLOW == 0:
 		_update_slowly(sim, g)
 	if sim.tick < g.held_until:
@@ -121,7 +121,7 @@ static func _update_slowly(sim: Sim, g: God) -> void:
 		g.company = minf(1.0, g.company + 0.012)
 	if not g.sorry.is_empty() and sim.tick >= g.sorry.until:
 		g.sorry = {}
-	if Growing.size(sim) == 0 and not sim.can_get(g, sim.doorstep()): # shut in by a wall: it squeezes out, since it can't take one down yet
+	if not Giant.big(sim, g) and not sim.can_get(g, sim.doorstep()): # shut in by a wall: it squeezes out, since it can't take one down
 		var gap := sim.map.nearest_where(g.cell, 12, func(c: Vector3i) -> bool: return sim.map.can_reach(sim.doorstep(), c)) # closest tile on the right side
 		if gap != Vector3i.MAX:
 			sim._god_doer.stop(sim, g)
@@ -295,7 +295,7 @@ static func habit(g: God, key: String) -> float:
 ## `by` is who taught it. Every lesson makes the habit harder to move, and similar situations move half as much.
 static func lesson(sim: Sim, g: God, key: String, feedback: float, weight: float, by: String) -> void:
 	habit(g, key)
-	weight *= Growing.learns(sim) * Vows.firm(sim, key)
+	weight *= Growing.learns(sim) * Vows.firm(sim, key) * (Forms.of(sim).hand if by == "you" else 1.0)
 	for other in g.habits:
 		var share := match_share(key, other) # how much of it carries over
 		if share == 0.0:
@@ -402,7 +402,7 @@ static func _copy(sim: Sim, g: God, act: String, teacher: Person, weight: float)
 	if act == "growl":
 		return # it needs no lesson: it already growls at whoever its caretaker can't stand
 	var before := habit(g, key) # habit until now
-	lesson(sim, g, key, 1.0, sim.tune.god_copy_rate * weight * (1.0 if teacher.id == g.caretaker else 0.35), teacher.name)
+	lesson(sim, g, key, 1.0, sim.tune.god_copy_rate * Forms.of(sim).copies * weight * (1.0 if teacher.id == g.caretaker else 0.35), teacher.name)
 	if before < 0.15 and g.habits[key].value >= 0.15:
 		sim.tally.copied = sim.tally.get("copied", 0) + 1
 		sim.note("god_copied", g, teacher, Forms.acts(sim)[act].name.left(1).to_lower() + Forms.acts(sim)[act].name.substr(1))
@@ -438,7 +438,7 @@ static func thought(sim: Sim) -> String:
 		return "Let go"
 	if not g.order.is_empty():
 		return "Do I have to?" if g.order.at - sim.tick > 25 else "You pointed"
-	return g.doing.get("why", "") if not g.task.is_empty() else ""
+	return g.doing.get("why", "") if not g.task.is_empty() and not Forms.hidden(sim) else ""
 
 
 ## The hand does `act`: "stroke", "slap", "feed", "hold", "point" or "throw", the last two at tile `c`.
@@ -498,7 +498,7 @@ static func _judge(sim: Sim, g: God, feedback: int) -> void:
 
 ## Food the hand could give it, or null. Walls don't stop the hand, so a big god can be fed from a store it can't get into.
 static func hand_food(sim: Sim, g: God) -> Item:
-	return sim._brain.food_for(sim, g) if Growing.size(sim) == 0 else Giant.nearest_food(sim)
+	return sim._brain.food_for(sim, g) if not Giant.big(sim, g) else Giant.nearest_food(sim)
 
 
 ## The hand gives it a meal, or whatever food there is.
@@ -550,7 +550,7 @@ static func _order_at(sim: Sim, g: God, c: Vector3i) -> Dictionary:
 		return {"act": "sleep_bed", "who": sim.being(b.owner), "steps": [["go", c], ["deed"], ["doze"]]}
 	if b and b.lit:
 		return {"act": "warm", "steps": [["near", c], ["stay", 8]]}
-	if Growing.size(sim) > 0:
+	if Strength.can_block(sim):
 		var job := Strength.haul_tree(sim, g, c) if sim.map.feature[i] == WorldMap.Feature.TREE else (Strength.plough(sim, g, c) if sim.map.zone[i] == WorldMap.Zone.FIELD else (Strength.show(sim, c) if sim.can_get(g, c) and Strength.gap(sim, c) else {})) # heavy work there
 		if not job.is_empty():
 			return job
@@ -715,6 +715,21 @@ static func _try_fume(sim: Sim, g: God) -> Dictionary:
 ## Out of patience.
 static func _try_tantrum(sim: Sim, g: God) -> Dictionary:
 	return Temper.tantrum(sim, g)
+
+
+## Trees are burning, and it can put them out.
+static func _try_douse(sim: Sim, g: God) -> Dictionary:
+	return Slime.douse(sim, g)
+
+
+## Bored, and somebody's fire is right there.
+static func _try_snuff(sim: Sim, g: God) -> Dictionary:
+	return Slime.snuff(sim, g)
+
+
+## Somebody is ill, and it can take that into itself.
+static func _try_draw(sim: Sim, g: God) -> Dictionary:
+	return Slime.draw(sim, g)
 
 
 ## It was shown a gap to lie in, and enemies are about.

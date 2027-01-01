@@ -69,7 +69,7 @@ static func join(sim: Sim, p: Person) -> Dictionary:
 		return {}
 	for k in crew(sim):
 		if not sim.held.has("groom%d" % k):
-			return Brain.task("tend", "Grooming %s" % sim.god.name, [["groom"]], ["groom%d" % k])
+			return Brain.task("tend", Forms.say(sim, "Grooming %s") % sim.god.name, [["groom"]], ["groom%d" % k])
 	return {}
 
 
@@ -108,7 +108,7 @@ static func do_groom(sim: Sim, p: Person, _step: Array) -> int:
 	sim.note_first("groomed", p)
 	for q in here(sim):
 		sim.god.opinion[q.id] = mini(100, sim.god.opinion.get(q.id, 0) + 3)
-		GodMind.feels(q, 3, "it leans into the brush")
+		GodMind.feels(q, 3, Forms.say(sim, "it leans into the brush"))
 	sim.god.company = minf(1.0, sim.god.company + 0.3)
 	return Doer.DONE
 
@@ -123,8 +123,8 @@ static func alerts(sim: Sim) -> Array:
 	if sim.god == null or crew(sim) == 0:
 		return []
 	if due(sim) and not ladder(sim):
-		return [["Nobody can reach %s's back to groom it. Keep a ladder in store, on the Crafting page" % sim.god.name, {"page": "craft"}]]
-	return [["%s has sores. It takes %d people at once to groom it: raise Egg in their work" % [sim.god.name, crew(sim)], {"window": "work"}]] if sim.state.groom.sores >= HURTS else []
+		return [[Forms.say(sim, "Nobody can reach %s's back to groom it. Keep a ladder in store, on the Crafting page") % sim.god.name, {"page": "craft"}]]
+	return [[Forms.say(sim, "%s has sores. It takes %d people at once to groom it: raise Egg in their work") % [sim.god.name, crew(sim)], {"window": "work"}]] if sim.state.groom.sores >= HURTS else []
 
 
 ## Its coat, for its panel. `_g` is the god.
@@ -132,4 +132,4 @@ static func god_lines(sim: Sim, _g: God) -> Array:
 	if crew(sim) == 0:
 		return []
 	var own: Dictionary = sim.state.groom # shorthand
-	return [["Its coat is %s. It takes %d people at once to groom it%s" % ["well kept" if own.coat > SHABBY else ("matted" if own.sores < HURTS else "matted, and it has sores"), crew(sim), " and a ladder" if Growing.size(sim) == 2 else ""], "bad" if own.sores >= HURTS else "plain"]]
+	return [[Forms.say(sim, "Its coat is %s. It takes %d people at once to groom it%s") % [Forms.say(sim, "well kept" if own.coat > SHABBY else ("matted" if own.sores < HURTS else "matted, and it has sores")), crew(sim), " and a ladder" if Growing.size(sim) == 2 else ""], "bad" if own.sores >= HURTS else "plain"]]

@@ -151,6 +151,16 @@
    },
    "sleep_bed": {
     "devourer": 0.1
+   },
+   "douse": {
+    "guardian": 0.6
+   },
+   "draw": {
+    "healer": 0.8
+   },
+   "snuff": {
+    "devourer": 0.1,
+    "judge": 0.1
    }
   }
  },

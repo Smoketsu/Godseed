@@ -16,6 +16,21 @@ A scripted newcomer who does only what the goals and warnings say lived through 
 | All of this can be turned off: "Guide for new players" in the Settings | For returning players | `play/guide` in `ui/settings.gd` |
 | Long lists of warnings scroll, and no longer run under the commands | Seen at 1280 by 720 | `Hud._fit_lessons()`, `_lessons_area`, `_commands_box`, `LESSONS_WIDTH` 250 pixels (new) |
 
+### The slime (Milestone 7)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| **A second form of the god: the slime.** Choose it in the menu beside the land, or leave it to the seed | The plan: three forms, each leading to a village built differently | `data/more/forms.json`, `Windows.form` |
+| It fits wherever people go, at every size: doors, lanes, stairs and below ground. It never pushes through a wall | "Pours down lanes and stairs, into the layer below" | `roads` [1, 1, 1] (a canine: 1, 3, 5), `Giant.road()` (new), `SQUEEZED` 1.3: how large it is drawn indoors |
+| It puts out forest fires, and when it is bored it sometimes sits on a campfire or stove. Not in frost or a storm | "Puts out fires", as a help and as a nuisance | actions `douse` and `snuff`; `FAR`, `TIMES`, `COVERS` 3.5 tiles |
+| It fills a broken wall by itself when enemies are about, or a gap you show it, even when it is small | "Plugs a broken wall" | `plugs`, `Slime.breach()`, `Strength.can_block()` |
+| It draws illness out of people into itself, until it has had enough and turns sour for a while. Food within 6 tiles of it spoils half as fast | "Soaks up bad food and illness" | action `draw`; `DRAWS` 0.4, `TAKES` 0.3, `SOUR` 0.5, `CLEARS` 0.25 a day, `KEEPS` 0.5, `NEAR` 6; `sim.state.slime.sick` |
+| What it lies on may dissolve: part of a stack, or furniture under a big one. Never in its den, and less with self-control. This takes the place of the wagging tail | "Dissolves what it sits on" | `BITES` 3, 8, 20 pieces; `god_clumsy` sets how often |
+| It takes on the colour and nature of its food: meat makes it bold and rough, cooked meals gentle, berries curious, turnips timid | "Takes on what it eats" | `sim.state.slime.diet`, `BECOMES` 0.5, `SHAPES` 0.015 |
+| Until its trust is 60, its panel, bubble and label don't say what it feels or wants. Its pose always shows it | "Its mood is hard to read, so its panel says less until trust grows" | `hides`, `Forms.hidden()` |
+| It learns less from your hand and more from people, and grows lonely and angry more slowly | "Each learns in its own way" | `hand` 0.7, `copies` 1.5, `lonely` 0.8, `anger` 0.8 |
+| What people believe now changes how the god looks, for the canine too: a broad ruff, a long jaw, pale eyes or a mask. In the slime it is a shape inside its body | Until now the change was only told in words | `BELIEFS` in `view/art.gd`; `art/god_canine.png` (was `art/god.png`), `art/god_slime.png` |
+
 ### Title screen, new game and settings (Milestone 7, parts 2 and 3)
 
 | Change | Why | Variables affected |

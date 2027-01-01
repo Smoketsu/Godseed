@@ -119,12 +119,12 @@ static func new_day(sim: Sim) -> void:
 
 ## The god's looks change to those of `key`. People remark on it, and nothing explains it.
 static func _show(sim: Sim, key: String) -> void:
-	var event := sim.note("god_changed", sim.god, null, Data.more.belief.own.beliefs[key].feature) # the Chronicle's record
+	var event := sim.note("god_changed", sim.god, null, Forms.say(sim, Data.more.belief.own.beliefs[key].feature)) # the Chronicle's record
 	sim.state.belief.history.append({"day": sim.day, "belief": key, "text": event.text})
 	var awake := sim.living().filter(func(p: Person) -> bool: return p.awake()) # who might say something
 	if not awake.is_empty():
 		var p: Person = awake[sim.rng("belief").randi() % awake.size()] # who does
-		p.speak(Data.more.belief.own.beliefs[key].remark.format({"god": sim.god.name}), sim.tick + 60)
+		p.speak(Forms.say(sim, Data.more.belief.own.beliefs[key].remark).format({"god": sim.god.name}), sim.tick + 60)
 
 
 ## The god's body has just grown, or has long been full-sized: a change that shows becomes permanent.
@@ -159,7 +159,7 @@ static func new_season(sim: Sim) -> void:
 		var p: Person = able[sim.rng("belief").randi() % able.size()] # the carver
 		state.idol = lead
 		state.carver = p.id
-		state.words = Data.more.belief.own.beliefs[lead].carved if lead else "cut its face away and didn't start another"
+		state.words = Forms.say(sim, Data.more.belief.own.beliefs[lead].carved) if lead else "cut its face away and didn't start another"
 		var event := sim.note("carved", p, null, state.words) # the Chronicle's record
 		if lead:
 			state.history.append({"day": sim.day, "belief": lead, "text": event.text})
@@ -180,7 +180,7 @@ static func god_lines(sim: Sim, g: God) -> Array:
 	var keeper := sim.being(g.caretaker) # who it copies most
 	var out := [["Shaped by your hand, %s and %s" % [keeper.name if keeper else "nobody", "what they believe" if Missions.truth(sim) else "something unknown"], "quiet"]] # the lines
 	if looks(sim):
-		out.append(["It has " + Data.more.belief.own.beliefs[looks(sim)].feature, "plain"])
+		out.append(["It has " + Forms.say(sim, Data.more.belief.own.beliefs[looks(sim)].feature), "plain"])
 	return out
 
 
