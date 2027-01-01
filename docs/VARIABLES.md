@@ -91,6 +91,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `expect_wealth` | How much wealth it takes before people expect more. Higher keeps them content for longer. | multiplier | 0.2 to 5.0 | 1.0 |
 | `comfort_mood` | How much comfort above or below what people expect moves their mood. 0 turns it off. | multiplier | 0.0 to 3.0 | 1.0 |
 | `lasting_injuries` | How often a bad enough wound costs a finger, a hand, an eye or a foot for good. 0 turns that off. | multiplier | 0.0 to 3.0 | 1.0 |
+| `allow_vats` | Whether the flesh vats are in the game at all. 0 means they are never found, and any there are stop working. | 0 or 1 | 0.0 to 1.0 | 1.0 |
 | `matter_rate` | Chance that something comes up in a season that the player has to decide, from the second year. From the sixth year it is certain. | chance per season | 0.0 to 1.0 | 0.75 |
 | `custom_years` | How many years the village has to do something before it becomes a custom. | years | 1.0 to 20.0 | 6.0 |
 
@@ -372,7 +373,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `SEASONS` | Season names in order. |  |  | Fixed |
 | `SLOW` | Ticks between slow updates: plants, rooms, spoiling and the egg. | ticks | ticks | Fixed |
 | `STREAMS` | Independent random streams. Every system in Data.SYSTEMS has one of its own name too, so none can disturb the others. |  |  | Fixed |
-| `ROUTINE_EVENTS` | Most routine events kept. Chronicle events are never dropped. | events | events | Fixed |
+| `ROUTINE_EVENTS` | Most routine events kept. Chronicle events stay, except those that fade. | events | events | Fixed |
+| `FADES` | Years after which everyday events leave the Chronicle and nobody remembers what the dead thought. | years | years | Fixed |
 | `TALK` | Fewest of the newest spoken lines kept for the Chronicle. | lines | lines | Fixed |
 | `WINTER_FOOD` | Food for each mouth that a village should have by winter: the season itself, and two days of spring before anything ripens. | days | days | Fixed |
 | `LOW_WOOD` | Wood for fewer days than this is an emergency: a warning shows, and people chop marked trees before other work. | days | days | Fixed |
@@ -428,6 +430,13 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `_having` | Scripts that have each function, function -> list of [system name, script]. | none | filled as functions are first called | having(). |
+
+## sim/tale.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `A_YEAR` | Most things told of one year, besides who was born, came and died. | sentences | sentences | Fixed |
+| `NAMED` | Most of a year's dead who are named. | people | people | Fixed |
 
 ## sim/ties.gd
 
@@ -842,6 +851,17 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `LINES` | Most lines a story keeps, besides its first. | lines | lines | Fixed |
 | `DEAR` | How much dearer an heirloom is than another thing as good. | multiplier | multiplier | Fixed |
 
+## sim/systems/lineage.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `PASSES` | Share of the god's feelings for its parents that a child starts with. Theirs pass on to their own children in the same way. |  |  | Fixed |
+| `KNOWS_FROM` | Youngest grandchild that the god recognises. | years | years | Fixed |
+| `NEAR` | How near it must be. | tiles | tiles | Fixed |
+| `KNOWN` | How much it likes them then, and they it. | opinion points | opinion points | Fixed |
+| `HOME` | What sleeping in a dead parent's bed does for a mood, and for how long. | mood points, days | mood points, days | Fixed |
+| `MARKED` | What the last founder's death does to everyone's mood, and for how long. | mood points, days | mood points, days | Fixed |
+
 ## sim/systems/lives.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -930,6 +950,37 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `EDGE` | How near the edge of the map the god must get to see over it. | tiles | tiles | Fixed |
 | `SHOWN` | Trust won by showing the god what it wants to see. | share | share | Fixed |
 | `ADULT` | Age from which someone can be sent away alone. | years | years | Fixed |
+
+## sim/systems/mortal.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `WARNS` | Health at which it is said to be hurt, and in danger. | share | share | Fixed |
+| `WELL` | Health it must be back at before it counts as well. | share | share | Fixed |
+| `BLED` | Health that blows not meant to kill can't take. | share | share | Fixed |
+| `HEALS` | Health it gets back in a day while it isn't starving. | share | share | Fixed |
+| `STARVES` | Health it loses in a day with an empty belly. | share | share | Fixed |
+| `BLEEDS` | Most health its wounds cost in a day, however many they are, so that there is time to nurse it. | share | share | Fixed |
+| `DRAINS` | Health that drawing its blood takes for a long time; a bigger body gives it more easily. | share | share | Fixed |
+| `REFILLS` | How much of that comes back each season. | share | share | Fixed |
+| `EMPTY` | Drained by this much, it dies. | share | share | Fixed |
+| `NURSED` | Health below which people nurse it. | share | share | Fixed |
+| `NURSES` | Most nurses at once. | people | people | Fixed |
+| `NURSE` | Health it gets back in a day for each nurse. | share | share | Fixed |
+| `SITS` | How long one sits with it. | seconds | seconds | Fixed |
+| `LOVES` | What someone must think of it to stand in front of it. | opinion points | opinion points | Fixed |
+| `SHIELDS` | Most who do at once. | people | people | Fixed |
+| `RUNS` | How far they come from. | tiles | tiles | Fixed |
+| `ROPES` | Raiders with ropes that it takes to slow it, how near, and what is left of its pace. | raiders, tiles, share | raiders, tiles, share | Fixed |
+| `TORCHES` | Share of such raiders' blows that are torches. | share | share | Fixed |
+| `LIES` | Days the body lies there. | days | days | Fixed |
+| `PRICE` | Ichor the egg needs before it hatches. | ichor | ichor | Fixed |
+| `DRINKS` | Most of it that the egg takes in a day. | ichor | ichor | Fixed |
+| `FAITH` | Faith it takes instead of each ichor that the shrine doesn't have, as no god is there to make more. | faith | faith | Fixed |
+| `GRIEF` | How its death weighs on everyone at least, and what each point of fondness adds. | mood points | mood points | Fixed |
+| `WEIGHS` | How long it weighs. | days | days | Fixed |
+| `MOURNS` | How long everyone mourns, and how fast they work meanwhile. | days, multiplier | days, multiplier | Fixed |
+| `WITHOUT` | What a village that wants no god thinks of every day. | mood points | mood points | Fixed |
 
 ## sim/systems/nerve.gd
 
@@ -1057,6 +1108,24 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `MIXED` | Type of a room with furniture for several types. |  |  | Fixed |
+
+## sim/systems/ruins.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `WAITS` | Fewest and most days until someone comes. Nobody comes in winter. | days | days | Fixed |
+| `COME` | Fewest and most who come. | people | people | Fixed |
+| `BRINGS` | What each brings: an item and how many. | pieces | pieces | Fixed |
+| `FALLS` | Chance each day that something made of wood falls down. | share | share | Fixed |
+| `WEEDS` | Chance each day that a weed comes up on a bare tile near the village, and how far from the egg. | share, tiles | share, tiles | Fixed |
+| `FORAGES` | Hunger it never falls below while it is alone, as it finds its own food. | need points | need points | Fixed |
+| `LICKS` | How well it looks after its own wounds. | care, as a healer's | care, as a healer's | Fixed |
+| `PEACE` | Days without raiders and wolves from any day on which nobody lives here: there is nothing to take. | days | days | Fixed |
+| `KIND` | How gentle it must be to welcome them, and how cruel to frighten them. | score | score | Fixed |
+| `CRUEL` | See KIND. | score | score | Fixed |
+| `GIVES` | Food a kind one brings, in pieces for each of them. |  |  | Fixed |
+| `FIRST` | What they think of it then: after a welcome, and after a fright. | opinion points | opinion points | Fixed |
+| `FELT` | What that does to their mood, and how long. | mood points, days | mood points, days | Fixed |
 
 ## sim/systems/shelter.gd
 
@@ -1202,6 +1271,29 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `BORED` | Days of the same work that bore a quick study. | days | days | Fixed |
 | `DOUBTS` | Devotion below which someone distrusts the godtouched. | share | share | Fixed |
 
+## sim/systems/vats.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `FINDS` | Chance that a party finds the husk, by the kind of place it went to. | share of trips | share of trips | Fixed |
+| `DIGS` | Chance that it turns up under a ruin that someone clears. | share of ruins | share of ruins | Fixed |
+| `ICHOR` | Ichor that one vatborn takes. | ichor | ichor | Fixed |
+| `GROWS` | Time one takes to grow. | days | days | Fixed |
+| `NAMED` | The vatborn from which one says a name. | vatborn grown | vatborn grown | Fixed |
+| `WAKES` | Chance in a day that one wakes after that, the day it is grown included, so that using them at once doesn't avoid it. | share | share | Fixed |
+| `WAITS` | How long someone awake waits for an answer before they walk off. | days | days | Fixed |
+| `DISLIKE` | What each step of "known" does to everyone's mood while the vats are in use. | mood points | mood points | Fixed |
+| `HARM` | How much of a dark act's harm to the village's rule is left when it is done to a vatborn, for each step of "known". | share | share | Fixed |
+| `EASIER` | How much more willing people are to do it to one, when it does no harm at all. | share of willingness | share of willingness | Fixed |
+| `FACES` | Step of "known" from which whoever sees it holds it against whoever did it. |  |  | Fixed |
+| `MARK` | The Mark of someone who wakes and is taken in. | Mark points | Mark points | Fixed |
+| `AGES` | Youngest and oldest they can be. | years. Never lower the first | years. Never lower the first | Fixed |
+| `LEFT` | Share that is left of what they could do, and of what they and others felt. | share | share | Fixed |
+| `RULE` | Rule from growing one, taking one in, and sealing or shutting the vats. | rule points | rule points | Fixed |
+| `PLEASED` | What the Sealed and the Last Oath think of a husk sealed untouched, and of vats shut after they were used. | relation points | relation points | Fixed |
+| `RELIEF` | The mood that sealing it untouched leaves, and shutting the vats. | mood points | mood points | Fixed |
+| `FEELS` | How long people feel that, and mind a family grave that was opened. | days | days | Fixed |
+
 ## sim/systems/vows.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -1300,6 +1392,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `last_speed` | Speed to go back to after a pause. | multiplier | 1, 3 or 6 | set_speed(). |
 | `replay` | Report being replayed. | none | one, or null in ordinary play | _replay(). |
 | `checked_day` | Day of the last checkpoint. | days | 0 upward | _morning(). |
+| `ended` | True once the last page of a game that is over has been shown. | none | true or false | play(), _tick(). |
 
 ## view/overlay.gd
 
@@ -1416,11 +1509,11 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `commanded` | The player gave a command to the simulation. |  |  | Fixed |
-| `asked` | The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note) or "quit". |  |  | Fixed |
+| `asked` | The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit". |  |  | Fixed |
 | `toggled` | A window opened or closed. |  |  | Fixed |
 | `AREAS` | Groups of pages in the Village window, in order. Each page in ui/pages names its own. |  |  | Fixed |
 | `world` | World in view. | none | one | set once by Main. |
-| `current` | Name of the open window. | none | "" for none, "work", "village", "chronicle", "tuning", "report", "menu" or "year" | open(), close(). |
+| `current` | Name of the open window. | none | "" for none, "work", "village", "chronicle", "tuning", "report", "menu", "year" or "last" | open(), close(). |
 | `replaying` | True while a report is being replayed. | none | true or false | Main. |
 | `land` | Land for the next new game. | none | a key of data/biomes.json, or "" to leave it to the seed | the menu. |
 | `_root` | Full-screen parent of the window. | none | one | never. |

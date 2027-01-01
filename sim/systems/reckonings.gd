@@ -154,7 +154,7 @@ static func event(sim: Sim, event: Dictionary) -> void:
 		return
 	var mine: Dictionary = sim.state.reckonings # shorthand
 	var who := sim.being(event.who) if event.who else null # who it happened to
-	if who == null:
+	if who == null or not Vats.felt(sim, who): # nobody minds what is done to a vatborn, until one says a name
 		return
 	if event.kind == "death":
 		if not mine.fallen.is_empty() and who.id in mine.fallen.ids and sim.day - mine.fallen.day <= WOUNDED:

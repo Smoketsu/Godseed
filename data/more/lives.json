@@ -34,12 +34,11 @@
   "took_up": {
    "text": "{who} takes up {what}, the way {whom} does it.",
    "notable": true,
-   "recall": "{dead} learned {what} by standing next to {whom}."
+   "recall": "{dead} learned {what} by standing next to the work and asking why."
   },
   "made_peace": {
    "text": "{who} made peace with {whom}.",
-   "notable": true,
-   "recall": "{dead} made it right with {whom}, in the end."
+   "notable": true
   },
   "heir_named": {
    "text": "{who} says {whom} will have {what} one day.",

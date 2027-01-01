@@ -4,7 +4,7 @@ extends CanvasLayer
 
 ## The player gave a command to the simulation.
 signal commanded(order: Dictionary)
-## The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note) or "quit".
+## The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit".
 signal asked(what: String, value: String)
 ## A window opened or closed.
 signal toggled(open: bool)
@@ -14,7 +14,7 @@ const AREAS: Array[String] = ["People", "Village", "Beyond", "The god"]
 
 ## World in view. Unit: none. Range: one. Changed by: set once by Main.
 var world: WorldView
-## Name of the open window. Unit: none. Range: "" for none, "work", "village", "chronicle", "tuning", "report", "menu" or "year". Changed by: open(), close().
+## Name of the open window. Unit: none. Range: "" for none, "work", "village", "chronicle", "tuning", "report", "menu", "year" or "last". Changed by: open(), close().
 var current: String = ""
 ## True while a report is being replayed. Unit: none. Range: true or false. Changed by: Main.
 var replaying: bool = false
@@ -57,7 +57,7 @@ func open(name: String) -> void:
 	var inside := VBoxContainer.new() # the window's contents
 	_frame.add_child(inside)
 	var top := Look.row(inside) # title and close button
-	var title := Look.label(top, {"work": "Work", "village": "The village", "chronicle": "The Chronicle", "tuning": "Tuning", "report": "Report this moment", "menu": "Godseed", "year": "A year at the crater"}[name], Art.GOLD, 20) # window title
+	var title := Look.label(top, {"work": "Work", "village": "The village", "chronicle": "The Chronicle", "tuning": "Tuning", "report": "Report this moment", "menu": "Godseed", "year": "A year at the crater", "last": "The last page"}[name], Art.GOLD, 20) # window title
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Look.button(top, "Close", close, "Esc")
 	call("_fill_" + name, inside)
@@ -362,6 +362,8 @@ func _fill_report(inside: VBoxContainer) -> void:
 
 ## Fills `inside` with saving, loading, replays and new games.
 func _fill_menu(inside: VBoxContainer) -> void:
+	if world.sim.state.ruins.over:
+		Look.button(inside, "The last page", open.bind("last"), "How it all went, and a new game in the same country")
 	var line := Look.row(inside) # save
 	var save_name := LineEdit.new() # name of the save
 	save_name.custom_minimum_size.x = 250
@@ -437,3 +439,16 @@ func _fill_year(inside: VBoxContainer) -> void:
 	Look.label(inside, "%d meals eaten, %d songs sung, %d ruins salvaged." % [sim.meals_eaten, sim.tally.get("song", 0), sim.tally.get("salvage", 0)], Art.SLATE, 13)
 	Look.label(inside, "You can keep playing this settlement for as long as you like.", Art.SLATE, 13, 480)
 	Look.button(inside, "Begin another year", close)
+
+
+## Fills `inside` with the whole story of a game that is over, and ways to begin again.
+func _fill_last(inside: VBoxContainer) -> void:
+	Look.label(inside, "The god is dead, and nobody is left. This is what happened here.", Art.GOLD, 15, 560)
+	var list := _scroll(inside, 580, 330) # the story
+	for paragraph in world.sim.state.lineage.pages[-1][2]:
+		Look.label(list, paragraph, Art.BONE, 14, 560)
+	var line := Look.row(inside) # what now
+	Look.button(line, "New game in the same country", func() -> void:
+		close()
+		asked.emit("again", ""), "New people and a new egg in another crater, among the same settlements. This village is a ruin that they can visit, with whatever heirlooms were left").disabled = replaying
+	Look.button(line, "Other games", open.bind("menu"), "Start somewhere else, or load a save")

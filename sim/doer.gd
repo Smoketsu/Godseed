@@ -98,7 +98,7 @@ func _walk(sim: Sim, p: Person, step: Array) -> int:
 		p.path = sim.map.find_wide_path(p.cell, goal, Giant.WIDTHS[Growing.size(sim)]) if big else sim.map.find_path(p.cell, goal)
 		if p.path.is_empty():
 			return FAILED
-	p.move += sim.tune.walk_speed * Body.walk_pace(p) * _speed(p) * (WorldMap.PAVED_PACE if sim.map.floor_at[WorldMap.index(p.cell)] == WorldMap.PAVED else 1.0) * TICK * (LOADED if step.size() > 2 else 1.0)
+	p.move += sim.tune.walk_speed * Body.walk_pace(p) * _speed(sim, p) * (WorldMap.PAVED_PACE if sim.map.floor_at[WorldMap.index(p.cell)] == WorldMap.PAVED else 1.0) * TICK * (LOADED if step.size() > 2 else 1.0)
 	while not p.path.is_empty():
 		var next: Vector3i = p.path[0] # next tile
 		if p is Creature and Strength.blocks(sim, next): # the god lies across the way
@@ -126,8 +126,8 @@ func _walk(sim: Sim, p: Person, step: Array) -> int:
 
 
 ## How fast `p` moves beside a person, as a multiplier.
-func _speed(p: Person) -> float:
-	return Data.creatures[p.kind].speed if p is Creature else 1.0
+func _speed(sim: Sim, p: Person) -> float:
+	return Data.creatures[p.kind].speed if p is Creature else (Mortal.pace_of(sim, p) if p is God else 1.0)
 
 
 ## Step ["take", item ID, pieces]: picks up from a stack underfoot, or within reach of a big god.
@@ -247,6 +247,7 @@ func _do_mine(sim: Sim, p: Person, step: Array) -> int:
 		sim.drop("stone", 2 if ruin else 6, step[1])
 	if ruin:
 		Body.ruins(sim, p)
+		Vats.dug(sim)
 		sim.drop("scrap", 3, step[1])
 		sim.drop("cloth", 1, step[1])
 	Body.risk(sim, p, "mine")

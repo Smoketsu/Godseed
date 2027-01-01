@@ -65,6 +65,7 @@ static func hatch(sim: Sim) -> void:
 	g.born = sim.tick
 	for axis in g.temper:
 		g.temper[axis] = snappedf(stream.randf_range(-0.5, 0.5), 0.01)
+	Mortal.reborn(sim, g)
 	sim.god = g
 	sim.egg.cold = false
 	g.caretaker = _closest(sim, g)

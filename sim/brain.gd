@@ -319,6 +319,8 @@ func _warms_egg(sim: Sim, b: Building) -> bool:
 func _job_tend(sim: Sim, p: Person) -> Dictionary:
 	if sim.god:
 		return _tend_god(sim, p)
+	if Mortal.cold(sim): # nobody is to warm it
+		return {}
 	var plan := _refuel(sim, p, 0.5, func(b: Building) -> bool: return _warms_egg(sim, b)) # feed its fires first
 	if not plan.is_empty():
 		plan.job = "tend"

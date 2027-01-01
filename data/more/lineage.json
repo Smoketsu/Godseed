@@ -1,0 +1,83 @@
+{
+ "own": {
+  "fades": ["tale", "song", "roam_out", "roam_back", "argument", "season", "trader", "wolves_howl", "wolves_ate", "killed", "storm_near", "storm_end", "happening", "hungry", "freezing", "ill", "frost", "changed", "clue", "mission", "mission_missed", "newcomers_ask", "god_fumes", "traded", "caravan_out", "caravan_back", "egg_cold", "egg_warm", "expecting", "raid_seen", "fell", "mended", "prisoner_down", "carried", "regrown"],
+  "weights": {
+   "hatch": 10,
+   "truth": 10,
+   "god_died": 10,
+   "god_reborn": 10,
+   "last_founder": 9,
+   "deed_sacrifice": 9,
+   "deed_eat": 9,
+   "revolt_won": 9,
+   "revolt_lost": 9,
+   "revolt_lead": 8,
+   "reckoning_trial": 7,
+   "reckoning_memorial": 7,
+   "reckoning_sorry": 6,
+   "reckoning_asks": 6,
+   "custom_named": 5,
+   "vats_found": 6,
+   "vats_sealed": 6,
+   "vat_woke": 6,
+   "custom_ended": 5,
+   "god_changed": 8,
+   "god_grew": 7,
+   "burnt_down": 7,
+   "raid_lost": 6,
+   "feud": 5,
+   "raid_won": 5,
+   "banished": 5,
+   "deed_feed": 9,
+   "deed_blood": 7,
+   "village": 7,
+   "brawl": 2,
+   "born": 4,
+   "heirloom": 5,
+   "enemies": 5,
+   "feud_over": 5,
+   "prisoner_held": 3,
+   "won_over": 5,
+   "leader_chosen": 3,
+   "leader_imposed": 4,
+   "masterwork": 4,
+   "shrine_open": 6,
+   "miracle_mend": 4,
+   "god_vows": 4,
+   "god_knew": 5,
+   "made_peace": 4,
+   "couple": 3,
+   "storm": 3,
+   "trouble": 4,
+   "wolves_come": 3,
+   "idea_known": 2,
+   "built_first": 1,
+   "took_up": 3,
+   "heirloom_lost": 4,
+   "heirloom_back": 4,
+   "godbitter": 4,
+   "deed_turned": 8,
+   "egg_crack": 6,
+   "egg_still": 5,
+   "trip_back": 1,
+   "god_grief": 4,
+   "lost_part": 2,
+   "wall_in": 1,
+   "harvest_first": 3
+  }
+ },
+ "events": {
+  "last_founder": {
+   "text": "With {who}, the last of those who came to the crater first is gone. The village kept the day, and wrote down how it had been.",
+   "notable": true
+  },
+  "home_kept": {
+   "text": "{who} sleeps where {whom} slept.",
+   "notable": false
+  },
+  "god_knew": {
+   "text": "{egg} put its head down for {who}, the way it always did for {whom}.",
+   "notable": true
+  }
+ }
+}

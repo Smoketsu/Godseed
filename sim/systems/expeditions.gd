@@ -223,6 +223,8 @@ static func _return(sim: Sim) -> void:
 		else:
 			Body.hurt(sim, sim.people[h[0]], "crush", h[1], h[2], "")
 	Country.searched(sim, trip.place)
+	if not back.is_empty():
+		Vats.searched(sim, place.get("kind", trip.place))
 
 
 ## Asks for the choice while there is still time.

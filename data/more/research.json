@@ -102,6 +102,12 @@
     "after": [
      "joinery"
     ]
+   },
+   "vats": {
+    "name": "The flesh vats",
+    "text": "How to feed what was found in the husk. It grows bodies from ichor and our dead.",
+    "work": 240,
+    "found": true
    }
   }
  },
