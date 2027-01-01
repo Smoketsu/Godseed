@@ -285,7 +285,7 @@ func _hear_weather(delta: float) -> void:
 		hearth = maxf(hearth, near(b.cell))
 	var goals := {"wind": out * (0.0 if _sim.storm else (0.8 if winter else 0.3)), "storm": out * float(_sim.storm), "fire": hearth} # how loud each loop should be
 	goals.crickets = out * float(_sim.is_night() and not winter and not _sim.storm)
-	goals.rain = out * float(_sim.state.miracles.areas.any(func(area: Dictionary) -> bool: return area.kind == "rain" and near(area.cell) > 0.0))
+	goals.rain = out * (0.5 if Overlay.rains(_sim) else 0.0) + out * float(_sim.state.miracles.areas.any(func(area: Dictionary) -> bool: return area.kind == "rain" and near(area.cell) > 0.0))
 	for name in _loops:
 		_turn(_loops[name], goals[name] * book.loops[name], delta)
 	if _clock >= _bird_at:

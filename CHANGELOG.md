@@ -25,6 +25,7 @@ Measured in Chrome with a year-16 village of 80 people and a house-sized god. Th
 |---|---|---|
 | Work, fights, weather, fires, birds, buttons, warnings and great events are heard, fainter the farther they are from the middle of the screen. Blows, songs and work are heard where they happen | The game was silent | `view/sound.gd` (new): `book`, `near()`, `NEAR`, `FAR`, `AT_ONCE`; `data/sounds.json` (new); `sound` in `view/main.gd` (new) |
 | The god has a voice that follows how it feels and deepens as it grows. The slime and the serpent have theirs ready | The plan asks for it, and for showing what it feels without a panel | `voices` in `data/sounds.json`, `CALLS` |
+| Light rain in spring and autumn is heard as well as seen | It fell in silence | `Overlay.rains()` (new) |
 | Three quiet pieces of music with silence between them. In winter and for two days after a death only a thin version of each is played | The plan asks for music that thins out then | `MUSIC`, `SILENCE`, `SPARSE`, `MOURNING`, `FADE` |
 | N turns all sound off and on. Music, sounds and weather each have a level, kept in `user://settings.cfg`, ready for the settings page | Players must be able to turn it down | `KINDS`, `level()`, `set_level()`, `is_off()`, `turn_off()`, `SETTINGS` |
 | `tools/make_sound.py` makes every file from formulas, and `docs/CREDITS.md` lists what comes from others | Any file can be replaced by a better one | each explained in the script |
