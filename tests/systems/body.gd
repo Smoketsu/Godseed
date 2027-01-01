@@ -78,7 +78,7 @@ func test_other_illnesses_each_need_their_own_care(t: SceneTree) -> void:
 				Body.hurt(sim, p, "cut", "arms", 0.3, "")
 				p.wounds[0].bad = care == 0.0
 				p.wounds[0].care = care
-			for k in 200: # ten days
+			for k in 300: # fifteen days, as lung rot takes thirteen on its own
 				p.warmth = 1.0
 				p.hunger = 1.0
 				Body._sicken(sim, p, 0.05)
