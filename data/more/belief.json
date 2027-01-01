@@ -158,6 +158,9 @@
    "draw": {
     "healer": 0.8
    },
+   "coil": {
+    "guardian": 0.5
+   },
    "snuff": {
     "devourer": 0.1,
     "judge": 0.1

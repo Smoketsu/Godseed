@@ -9,7 +9,7 @@ func play(sim: Sim, _bot: Bot) -> void:
 		var buy := {} # food -> pieces
 		var sell := Trade.payment(sim, mine.trader, 300.0, 0.6) # what it can pay with
 		for kind in sell.keys():
-			if Data.items[kind].food > 0.0:
+			if Data.items[Quality.kind(kind)].food > 0.0:
 				sell.erase(kind)
 		var left := Trade.value(sim, mine.trader, sell) # points to spend
 		for kind in ["meal", "turnip", "berries", "honey"]:

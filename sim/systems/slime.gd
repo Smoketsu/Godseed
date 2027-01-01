@@ -76,7 +76,7 @@ static func _dissolve(sim: Sim, g: God) -> void:
 		var worth: float = Data.items[stack.kind].food * count # food in them
 		sim.note("god_dissolves", null, null, Data.items[stack.kind].name)
 		if worth > 0.0:
-			g.hunger = minf(1.0, g.hunger + worth / Growing.appetite(sim))
+			g.hunger = minf(1.0, g.hunger + worth / Growing.belly(sim))
 			Strength.fed(sim, stack.kind, count)
 		sim.remove_item(stack, count)
 		return

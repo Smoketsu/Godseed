@@ -82,10 +82,10 @@ static func laid_out(sim: Sim) -> float:
 	return total
 
 
-## Task for `p`, planned with `brain`: carry raw food to the feeding ground until a day of the god's food lies there. Empty if there is enough, or little to spare.
+## Task for `p`, planned with `brain`: carry raw food to the feeding ground until a full meal of the god's lies there. Empty if there is enough, or little to spare.
 static func stock(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 	var cells := sim.map.zone_cells(WorldMap.Zone.FEEDING) # its tiles
-	var short: float = Growing.appetite(sim) * sim.tune.hunger_per_day - laid_out(sim) # food still to bring
+	var short: float = Growing.belly(sim) * sim.tune.hunger_per_day - laid_out(sim) # food still to bring
 	if cells.is_empty() or short <= 0.0 or sim.held.has("feeding"):
 		return {}
 	var spare := Data.items.keys().reduce(func(sum: float, kind: String) -> float: return sum + sim.stock(kind) * Data.items[kind].food, 0.0) as float # all the food there is

@@ -16,6 +16,27 @@ A scripted newcomer who does only what the goals and warnings say lived through 
 | All of this can be turned off: "Guide for new players" in the Settings | For returning players | `play/guide` in `ui/settings.gd` |
 | Long lists of warnings scroll, and no longer run under the commands | Seen at 1280 by 720 | `Hud._fit_lessons()`, `_lessons_area`, `_commands_box`, `LESSONS_WIDTH` 250 pixels (new) |
 
+### Last balance pass (Milestone 7, part 5)
+
+The early falls in the marsh came from the scripted player, not from the land: it let people starve beside a trader, and made a prison of a cabin that they slept in.
+
+| Change | Why | Variables affected |
+|---|---|---|
+| A warning in autumn and winter when there are more people than beds | People without a bed slept outside and froze, and nothing said so | `beds` in `Sim.warnings()` (new) |
+| The scripted player buys food when it is hungry, and only makes a prison of a room nobody needs | Both are what the warnings tell a player to do | `play()` in `tests/systems/trade.gd` and `prisoners.gd` |
+
+### The serpent (Milestone 7)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| **A third form of the god: the serpent.** Choose it in the menu, or leave it to the seed | The plan: three forms, each leading to a village built differently | `data/more/forms.json`, `art/god_serpent.png` |
+| It fits wherever people go, at every size, below ground too | "Fits lanes and old tunnels" | `roads` [1, 1, 1] |
+| Its body lies behind it, longer as it grows. People climb over a big one at a third of their pace. In a den it coils up and is in nobody's way | "Its length blocks a road" | `LENGTH` 2, 6, 12 tiles, `CLIMB` 0.35; `sim.state.serpent.trail` |
+| It coils round the shrine on some evenings and whenever enemies come, or round a building you point at. No enemy gets through its coils, and it bites those who try | "Coils round the shrine or a house to protect it" | action `coil`; `RING` 1, 1, 2 tiles, `WATCH` 0.25 days, `Serpent.bars()`; `keeps`, `until` |
+| One full meal is three days of food, and it eats until it is full. In all it eats as much as a canine | "Eats rarely", and "one meal empties a store" | `gulp` 3, `eats_at` 0.3, `FULL` 0.85, `Growing.belly()` (new) |
+| It grows lonely and angry slowly, learns less from each lesson, and doesn't learn more slowly as it grows old | "Patient", and "each learns in its own way" | `lonely` 0.4, `anger` 0.5, `hand` 0.8, `copies` 0.7, `steady` |
+| What people believe shows in its hood, jaw, eyes and face | The plan | `SERPENT` in `tools/make_art.py` |
+
 ### The slime (Milestone 7)
 
 | Change | Why | Variables affected |

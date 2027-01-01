@@ -1144,6 +1144,16 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `FIRST` | What they think of it then: after a welcome, and after a fright. | opinion points | opinion points | Fixed |
 | `FELT` | What that does to their mood, and how long. | mood points, days | mood points, days | Fixed |
 
+## sim/systems/serpent.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `LENGTH` | Tiles of body behind its head, for each size. | tiles | tiles | Fixed |
+| `RING` | How far from what it guards its coils lie, for each size. | tiles | tiles | Fixed |
+| `CLIMB` | How fast people climb over it. | multiplier | multiplier | Fixed |
+| `WATCH` | How long it keeps watch. | days | days | Fixed |
+| `FULL` | How full it eats itself. | need points | need points | Fixed |
+
 ## sim/systems/shelter.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -1509,6 +1519,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `changed` | The current layer or tool changed. |  |  | Fixed |
 | `ZOOMS` | Allowed camera zooms. |  |  | Fixed |
 | `PAN` | Camera speed at zoom 1. | screen pixels per second | screen pixels per second | Fixed |
+| `THICK` | Half the width of a small serpent's body. | pixels | pixels | Fixed |
 | `SQUEEZED` | The most a god that fits anywhere is drawn at indoors and below ground. | multiplier | multiplier | Fixed |
 | `sim` | Game being shown. | none | one, or null before the first game | show_game(). |
 | `layer` | Layer in view. | layer | -1 below, 0 ground, 1 above | set_layer(). |
