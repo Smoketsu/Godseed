@@ -51,6 +51,10 @@
    "text": "{who} left the village, because nobody would answer for {what}.",
    "notable": true
   },
+  "reckoning_passed": {
+   "text": "{who} took up where {whom} left off, over {what}.",
+   "notable": true
+  },
   "reckoning_sorry": {
    "text": "The village heard the truth about {what}, and an apology.",
    "notable": true

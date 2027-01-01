@@ -107,6 +107,21 @@ func test_a_revolt_is_seen_coming(t: SceneTree) -> void:
 	t.check(sim.state.reckonings.revolt.is_empty(), "it goes on over something that was settled")
 
 
+func test_someone_takes_it_up_when_they_die(t: SceneTree) -> void:
+	var sim := haunted(t, 8) # the game
+	var child: Person = sim.living()[-1] # who leads the revolt
+	for p in sim.living():
+		p.opinion = {child.id: 80}
+	for _k in 3:
+		sim.state.matters.open = {}
+		Reckonings.new_season(sim)
+	sim._die(child, "a knife at the shrine")
+	var next: Person = sim.people[sim.state.reckonings.revolt.who] # who leads it now
+	t.check(next.here() and next.age_years >= 16 and next != Government.leader(sim) and next.id != wrong(sim).by, "nobody takes it up")
+	t.check(Reckonings.burden(sim, next).step == 3 and child.name in Reckonings.person_lines(sim, next, "thoughts")[0][0], "their card doesn't say so")
+	t.check(sim.events.any(func(event: Dictionary) -> bool: return event.kind == "reckoning_passed" and "{" not in event.text), "the Chronicle doesn't say so")
+
+
 func test_the_leader_does_not_rise_against_themselves(t: SceneTree) -> void:
 	var sim := haunted(t, 8) # the game
 	sim.state.government.leader = sim.living()[-1].id

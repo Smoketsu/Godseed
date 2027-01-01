@@ -2,7 +2,7 @@ class_name Reckonings
 extends RefCounted
 ## Old acts come back. The children of someone who was killed, maimed or sent away, and the children who watched, grow up knowing. Once they are
 ## ADULT they ask for the truth, a season later they stay away from the shrine, and from the season after that they look for others for a revolt. If too
-## few would follow them for a year, they leave.
+## few would follow them for a year, they leave. If they die first, someone who would have followed them takes it up.
 ## Grandchildren remember more faintly: they ask, and may follow someone else. The village can say sorry, raise a memorial or hold a trial, which ends it, or frighten them, which only delays it.
 ## A revolt is talked about for a season before it comes, and ends in talk, in a new leader or in blood. Nobody under ADULT takes part in any of it.
 ## It adds its warnings and lines to the Customs page.
@@ -11,7 +11,7 @@ extends RefCounted
 ##   wrongs  what was done: id, kind (the event, or "revolt"), day, victim (person ID), name (of the victim), by (person ID of whoever did it, or 0),
 ##           settled ("" or what ended it, a key of "ends") and tried (day someone last said sorry, -1 for never)
 ##   heirs   who remembers: who (person ID), wrong (its id), child (true for a child of the victim, false for others), grand (true for a grandchild;
-##           not there in older saves), waits (seasons they have looked for others) and step: 0 not yet grown or silent, 1 has asked, 2 stays away from
+##           not there in older saves), after (only for someone who took it up when another died: that one's name), waits (seasons they have looked for others) and step: 0 not yet grown or silent, 1 has asked, 2 stays away from
 ##           the shrine and looks for others, 3 has gathered them. A grandchild only asks, and follows others.
 ##   revolt  the one that is brewing or being fought, or empty: who (person ID), wrong, due (day it comes), with (IDs of those who would follow),
 ##           fight (true once it came to blows), against (IDs of those who stand in their way), until (tick by which the fight is over)
@@ -148,6 +148,25 @@ static func _grandchild(sim: Sim, p: Person, id: int) -> bool:
 	return p.kin.keys().any(func(parent: int) -> bool: return p.kin[parent] == "child" and sim.people.has(parent) and sim.people[parent].kin.get(id, "") == "child")
 
 
+## `p` has died after asking for the truth: whoever would follow them and is moved most takes it up where they left it, and the revolt too if it was theirs.
+static func _pass_on(sim: Sim, p: Person) -> void:
+	var mine: Dictionary = sim.state.reckonings # shorthand
+	var old := burden(sim, p) # what they wanted answered
+	if old.is_empty() or old.step < 1 or old.get("grand", false) or mine.revolt.get("fight", false):
+		return
+	var lead := Government.leader(sim) # whom it is against
+	var next: Person = null # who takes it up
+	for q in followers(sim, p, wrong_of(sim, old.wrong)):
+		if (next == null or moved(sim, q, lead) > moved(sim, next, lead)) and burden(sim, q).get("step", 0) == 0:
+			next = q
+	if next == null:
+		return
+	mine.heirs.append({"who": next.id, "wrong": old.wrong, "child": false, "after": p.name, "waits": 0, "step": old.step})
+	if mine.revolt.get("who", 0) == p.id:
+		mine.revolt.who = next.id
+	sim.note("reckoning_passed", next, p, words(wrong_of(sim, old.wrong)))
+
+
 ## Dark acts, banishing and deaths in a revolt are remembered, and a child born after its parent or grandparent was wronged hears of it. `event` is what was recorded.
 static func event(sim: Sim, event: Dictionary) -> void:
 	if not sim.state.has("reckonings"):
@@ -159,6 +178,7 @@ static func event(sim: Sim, event: Dictionary) -> void:
 	if event.kind == "death":
 		if not mine.fallen.is_empty() and who.id in mine.fallen.ids and sim.day - mine.fallen.day <= WOUNDED:
 			_keep(sim, "revolt", who, null, [])
+		_pass_on(sim, who)
 	elif event.kind == "born":
 		for wrong in mine.wrongs:
 			var child: bool = who.kin.get(wrong.victim, "") == "child" # whether it was their parent
@@ -499,7 +519,10 @@ static func person_lines(sim: Sim, p: Person, tab: String) -> Array:
 		if heir.who == p.id:
 			var wrong := wrong_of(sim, heir.wrong) # what
 			var by: Person = sim.people.get(wrong.by) # who did it
-			var text := "%s: %s, who %s in year %d%s" % ["Their parent" if heir.child else ("Their grandparent" if heir.get("grand", false) else "Saw it as a child"), wrong.name, Data.more.reckonings.own.kinds[wrong.kind], year(wrong), ", by %s's hand" % by.name if by else ""] # the line
+			var why: String = "Their parent" if heir.child else ("Their grandparent" if heir.get("grand", false) else "Saw it as a child") # what it is to them
+			if heir.has("after"):
+				why = "Took it up when %s died" % heir.after
+			var text := "%s: %s, who %s in year %d%s" % [why, wrong.name, Data.more.reckonings.own.kinds[wrong.kind], year(wrong), ", by %s's hand" % by.name if by else ""] # the line
 			if wrong.settled:
 				out.append(["%s. It is over: %s" % [text, Data.more.reckonings.own.ends[wrong.settled]], "quiet"])
 			else:
