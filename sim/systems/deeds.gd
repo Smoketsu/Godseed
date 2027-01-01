@@ -437,7 +437,7 @@ static func mood(sim: Sim, _p: Person) -> Array:
 ## Warns while something dark is about to be done, and about the vats, which are on this system's page.
 static func alerts(sim: Sim) -> Array:
 	var open: Dictionary = sim.state.deeds.open # what was ordered
-	return ([] if open.is_empty() else ["%s has agreed to do it" % sim.people[open.who].name]) + Vats.notices(sim)
+	return ([] if open.is_empty() else [["%s has agreed to do it" % sim.people[open.who].name, {"person": open.who}]]) + Vats.notices(sim)
 
 
 ## What an act did to `p`, for their card. `tab` is the open tab.

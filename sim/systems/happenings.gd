@@ -343,4 +343,4 @@ static func alerts(sim: Sim) -> Array:
 	var key: String = sim.state.happenings.trouble # what it is
 	if key == "" or sim.season() not in [strikes(key) - 1, strikes(key)]:
 		return []
-	return ["%s%s" % [Data.more.happenings.own.troubles[key].name, "" if troubled(sim, key) else ", next season"]]
+	return ["%s%s. The Year ahead page says what helps" % [Data.more.happenings.own.troubles[key].name, "" if troubled(sim, key) else ", next season"]]

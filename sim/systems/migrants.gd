@@ -114,4 +114,4 @@ static func alerts(sim: Sim) -> Array:
 	var count: int = sim.state.migrants.group.size() # how many wait
 	if count == 0:
 		return []
-	return ["%s to stay (V)" % ("Someone asks" if count == 1 else "%d people ask" % count)]
+	return ["%s to stay. Answer on the Newcomers page" % ("Someone asks" if count == 1 else "%d people ask" % count)]

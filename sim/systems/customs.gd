@@ -316,7 +316,7 @@ static func alerts(sim: Sim) -> Array:
 	var out := Reckonings.warnings(sim) # the warnings
 	var left := FEAST_DAY - sim.day % Sim.DAYS_PER_YEAR # days until the feast
 	if sim.state.customs.on.has("feast") and left in [1, 2, 3] and Government.food_days(sim) <= PLENTY:
-		out.append("The yearly feast is in %d days, and there isn't food for more than %d" % [left, int(PLENTY)])
+		out.append("The yearly feast is in %d days, and there isn't food for more than %d. Store more, or there is no feast" % [left, int(PLENTY)])
 	return out
 
 

@@ -5,6 +5,13 @@ extends RefCounted
 const TITLE := "Rule"
 ## Group it is listed in. One of Windows.AREAS.
 const AREA := "The god"
+## What the page is for, in one line.
+const ABOUT := "How good or evil your rule has been, and what people dare to say about it."
+
+
+## Whether the page is listed for a new player yet: once the egg has hatched. `sim` is the game.
+static func matters(sim: Sim) -> bool:
+	return sim.god != null or Ruins.lived(sim) >= Sim.DAYS_PER_YEAR
 
 
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.

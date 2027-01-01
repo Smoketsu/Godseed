@@ -167,3 +167,66 @@ func play(sim: Sim, until: int, watch: Callable = Callable()) -> void:
 			react(sim)
 		if watch.is_valid() and sim.tick % Sim.SLOW == 0:
 			watch.call(sim)
+
+
+## Plays `sim` until day `until` as someone new would, who does only what the goals on screen and the warnings say.
+func follow(sim: Sim, until: int) -> void:
+	while sim.day < until and not sim.living().is_empty():
+		if sim.tick % (Sim.SLOW * 5) == 0:
+			for k in 12: # one goal after another, as long as there is a new one
+				var goal: String = Guide.now(sim).id if not Guide.now(sim).is_empty() else "" # what the screen says
+				if goal == "begin" or not Data.guide.any(func(step: Dictionary) -> bool: return step.id == goal):
+					break
+				_obey(sim, goal)
+			if sim.alerts().any(func(line: String) -> bool: return "trees to chop" in line):
+				_obey(sim, "wood")
+			if sim.alerts().any(func(line: String) -> bool: return "erries" in line):
+				sim.command({"do": "mark", "mark": WorldMap.Mark.PICK, "cells": nearest(sim, WorldMap.Feature.BUSH, 20)})
+			load("res://tests/systems/squads.gd").new().react(sim, self)
+		sim.step()
+
+
+## Does what goal `id` of data/guide.json asks for in `sim`.
+func _obey(sim: Sim, id: String) -> void:
+	match id:
+		"fire":
+			sim.command({"do": "build", "kind": "campfire", "cells": [sim.egg.cell + Vector3i(0, 3, 0)]})
+		"wood":
+			sim.command({"do": "mark", "mark": WorldMap.Mark.CHOP, "cells": nearest(sim, WorldMap.Feature.TREE, 10)})
+		"store":
+			sim.command({"do": "zone", "zone": WorldMap.Zone.STORE, "cells": area(clear_space(sim, 5, 5, open_tile.bind(sim)), 5, 5)})
+		"berries":
+			sim.command({"do": "mark", "mark": WorldMap.Mark.PICK, "cells": nearest(sim, WorldMap.Feature.BUSH, 20)})
+		"field":
+			for shape in [Vector2i(5, 4), Vector2i(3, 3), Vector2i(2, 2)]: # smaller where there is little room
+				var at := clear_space(sim, shape.x, shape.y, soil.bind(sim)) # the field
+				if at != Vector3i.MAX:
+					sim.command({"do": "zone", "zone": WorldMap.Zone.FIELD, "cells": area(at, shape.x, shape.y)})
+					break
+		"walls":
+			cabin = sim.map.nearest_where(sim.egg.cell, 30, func(at: Vector3i) -> bool: return area(at, size.x, size.y).all(open_tile.bind(sim)) and area(at - Vector3i(1, 0, 0), size.x + 2, size.y + 1).all(sim.map.can_stand))
+			if cabin == Vector3i.MAX: # no such place, so some trees have to go first
+				cabin = sim.map.nearest_where(sim.egg.cell, 30, func(at: Vector3i) -> bool: return area(at, size.x, size.y + 1).all(func(c: Vector3i) -> bool: return WorldMap.distance(c, sim.egg.cell) > 3.0 and sim.why_not_build("wall", c) == ""))
+			if cabin == Vector3i.MAX:
+				return
+			var door := cabin + Vector3i(4, size.y - 1, 0) # gap in the south wall
+			sim.command({"do": "build", "kind": "wall", "cells": outline(cabin, size.x, size.y).filter(func(c: Vector3i) -> bool: return c != door)})
+			sim.command({"do": "build", "kind": "door", "cells": [door]})
+		"hearth":
+			sim.command({"do": "build", "kind": "campfire", "cells": [cabin + Vector3i(4, 3, 0)]})
+		"beds":
+			for x in [1, 3, 5, 7]:
+				sim.command({"do": "build", "kind": "bed", "cells": [cabin + Vector3i(x, 1, 0), cabin + Vector3i(x, 5, 0)]})
+		"ruins":
+			sim.command({"do": "mark", "mark": WorldMap.Mark.MINE, "cells": nearest(sim, WorldMap.Feature.RUIN, 8)})
+		"stove":
+			sim.command({"do": "build", "kind": "stove", "cells": [cabin + Vector3i(1, 3, 0)]})
+		"bench":
+			sim.command({"do": "build", "kind": "workbench", "cells": [clear_space(sim, 1, 1, open_tile.bind(sim))]})
+		"keep":
+			for kind in {"bandage": 6, "spear": 2, "coat": 1}:
+				sim.command({"do": "keep", "kind": kind, "count": {"bandage": 6, "spear": 2, "coat": 1}[kind]})
+		"squad":
+			for p in sim.living():
+				if p.gear.has("weapon") and p.age_years >= Squads.ADULT:
+					sim.command({"do": "squad", "person": p.id, "squad": 1})

@@ -58,7 +58,7 @@ static func new_day(sim: Sim) -> void:
 
 ## Tells of crews once the village is large enough to want them.
 static func alerts(sim: Sim) -> Array:
-	return ["Crews can share out the work (P)"] if not sim.state.crews.on and not sim.state.crews.told and sim.living().size() >= TELLS else []
+	return [["Crews can share out the work (P)", {"window": "work"}]] if not sim.state.crews.on and not sim.state.crews.told and sim.living().size() >= TELLS else []
 
 
 ## Gives everyone their priorities back, and then chooses the crews again.

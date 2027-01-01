@@ -106,4 +106,4 @@ static func about(sim: Sim, room: int) -> String:
 
 ## Warns when people have long lived worse than they expect.
 static func alerts(sim: Sim) -> Array:
-	return ["People expect to live better (V)"] if Comfort.average(sim) < Comfort.GRUMBLE else []
+	return ["People expect to live better. The Rooms page says what would help"] if Comfort.average(sim) < Comfort.GRUMBLE else []

@@ -5,6 +5,13 @@ extends RefCounted
 const TITLE := "Skills"
 ## Group it is listed in. One of Windows.AREAS.
 const AREA := "People"
+## What the page is for, in one line.
+const ABOUT := "What everyone is good at. Work they love teaches them faster."
+
+
+## Whether the page is listed for a new player yet: once the first days are over. `sim` is the game.
+static func matters(sim: Sim) -> bool:
+	return Ruins.lived(sim) >= 3
 
 
 ## Nothing to say beside this page in the list.

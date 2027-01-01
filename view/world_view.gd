@@ -148,6 +148,15 @@ func look_at_person(id: int, follow: bool = false) -> void:
 	picked.emit({"person": id})
 
 
+## Moves the camera to tile `c` and switches to its layer, unless it can be seen already.
+func look_at_tile(c: Vector3i) -> void:
+	if c.z != layer:
+		set_layer(c.z)
+	if not get_viewport_rect().grow(-120).has_point(to_screen(tile_middle(c))):
+		following = false
+		_camera.position = tile_middle(c)
+
+
 ## Tile under the mouse on the layer in view.
 func mouse_tile() -> Vector3i:
 	var at := get_global_mouse_position() / Art.TILE # position in tiles

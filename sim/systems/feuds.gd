@@ -177,4 +177,4 @@ static func person_lines(sim: Sim, p: Person, tab: String) -> Array:
 
 ## Tells the player who is at feud.
 static func alerts(sim: Sim) -> Array:
-	return sim.state.feuds.list.map(func(feud: Dictionary) -> String: return "%s and %s are at feud, with their families" % [sim.people[feud.from[0]].name, sim.people[feud.from[1]].name])
+	return sim.state.feuds.list.map(func(feud: Dictionary) -> Array: return ["%s and %s are at feud, with their families. Their Relationships tab says why" % [sim.people[feud.from[0]].name, sim.people[feud.from[1]].name], {"person": feud.from[0]}])

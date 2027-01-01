@@ -147,6 +147,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `prayers` | Small prayers: what people ask for and in which words. | none | data/prayers.json | editing that file. |
 | `events` | Event templates, key -> text and whether it enters the Chronicle. | none | data/events.json | editing that file. |
 | `lessons` | The egg's lessons in order. | none | data/lessons.json | editing that file. |
+| `guide` | Goals of the first year in the order they are shown, each with words and where it points; see ui/guide.gd. | none | data/guide.json | editing that file. |
 | `difficulties` | Difficulties of a new game, key -> name, text and "tune": tuning variable -> what its start value is multiplied by. | none | data/difficulties.json | editing that file. |
 | `tuning` | Tuning variables, key -> start value, limits, unit and meaning. | none | data/tuning.json | editing that file. |
 
@@ -1539,6 +1540,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_hand` | The hand on screen: act ("stroke", "slap" ...), at (pixels) and left (seconds). Empty when idle. | see each field | one or none | use_hand(). |
 | `_clock` | Seconds of play shown, for animation. | seconds | 0 upward | every frame. |
 
+## ui/guide.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `TOO_LATE` | Goals for planting are not shown from this season on. | season. Autumn | season. Autumn | Fixed |
+
 ## ui/hud.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -1553,6 +1560,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TABS` | Tabs of a colonist's card, key -> name on the button. Systems add lines to them by key. |  |  | Fixed |
 | `CARD_BODY` | Width and height of the open tab. | pixels | pixels | Fixed |
 | `GOD_PAGES` | Pages of the hatchling's panel, key -> [button, hint]. |  |  | Fixed |
+| `LESSONS_WIDTH` | Width of the warnings and the goal on the left. | pixels | pixels | Fixed |
 | `CARD` | Width of one colonist in that row. | pixels | pixels | Fixed |
 | `TOOLS_WIDTH` | Width of the open group of tools. | pixels | pixels | Fixed |
 | `ZONES` | Zone tools: name, zone number and explanation. |  |  | Fixed |
@@ -1582,6 +1590,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_ground_tile` | The tile it tells about. | tiles | any tile, or Vector3i.MAX for none | _process(). |
 | `_lessons` | Lessons and warnings. | none | one | _show_lessons(). |
 | `_lessons_frame` | Frame of the lessons and warnings. | none | one | _show_lessons(). |
+| `_lessons_area` | Lets them scroll when there are more than fit above the commands. | none | one | never. |
+| `_goal` | The goal on screen; see _next_goal(). | none | an entry of data/guide.json, data/lessons.json or the care steps, or empty | _show_lessons(). |
+| `_near` | The place on the map that the goal means. | tiles | any tile, or Vector3i.MAX for none | _show_lessons(). |
+| `_ring` | Draws the ring around the place the goal means, under every panel. | none | one | never. |
+| `_pointer` | Draws the frame around the button the goal points at. | none | one | never. |
+| `_commands_box` | Frame of the commands at the bottom left. | none | one | set once by _build_bottom(). |
 | `_tools` | Second row of tools. | none | one | _open_tools(). |
 | `_tools_frame` | Frame of the second row of tools. | none | one | _open_tools(). |
 | `_tools_open` | Which group of tools is open. | none | "", "Build", "Zones" or "Marks" | _open_tools(). |
@@ -1663,6 +1677,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/body.gd
 
@@ -1670,6 +1685,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/country.gd
 
@@ -1677,6 +1693,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 | `CELL` | Side of one cell. | pixels | pixels | Fixed |
 | `WATER` | Colour of water, as in the drawn atlas. |  |  | Fixed |
 | `_at` | Place the player is looking at. | none | a place in Country, or "" for the village | the player. |
@@ -1687,6 +1704,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/customs.gd
 
@@ -1694,6 +1712,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/deeds.gd
 
@@ -1701,6 +1720,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/expeditions.gd
 
@@ -1708,6 +1728,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 | `_place` | Place chosen for the next party. | none | a key of "places" in data/more/expeditions.json | the player. |
 | `_people` | IDs of the people chosen for it. | person ID | any number; two to four can go | the player. |
 
@@ -1717,6 +1738,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/government.gd
 
@@ -1724,6 +1746,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/growing.gd
 
@@ -1731,6 +1754,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/happenings.gd
 
@@ -1738,6 +1762,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/matters.gd
 
@@ -1745,6 +1770,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/migrants.gd
 
@@ -1752,6 +1778,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/miracles.gd
 
@@ -1759,6 +1786,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/missions.gd
 
@@ -1766,6 +1794,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/research.gd
 
@@ -1773,6 +1802,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/rooms.gd
 
@@ -1780,6 +1810,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/skills.gd
 
@@ -1787,6 +1818,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/squads.gd
 
@@ -1794,6 +1826,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 
 ## ui/pages/trade.gd
 
@@ -1801,6 +1834,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group of the page's button in the list of pages. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |
 | `HALF` | Width of each half of the bargain. | pixels | pixels | Fixed |
 | `_with` | Who the player is dealing with. | none | a faction, or "trader" for the one who is here | the player, and a trader who comes or leaves. |
 | `_shown` | Day on which the last trader the player was shown leaves, so that each new one is shown first, once. | days | 0 upward | a new trader. |
@@ -1814,3 +1848,4 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `TITLE` | Name on the page's button. |  |  | Fixed |
 | `AREA` | Group it is listed in. One of Windows.AREAS. |  |  | Fixed |
+| `ABOUT` | What the page is for, in one line. |  |  | Fixed |

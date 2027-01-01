@@ -233,7 +233,7 @@ static func mood(_sim: Sim, p: Person) -> Array:
 ## Warns about people who are hurt or ill with nobody on the way to them.
 static func alerts(sim: Sim) -> Array:
 	var waiting := sim.living().filter(func(p: Person) -> bool: return untreated(p) and not sim.held.has("t%d" % p.id)) # who they are
-	return [] if waiting.is_empty() else ["%s: hurt or ill, and nobody is treating them" % sim._names(waiting)]
+	return [] if waiting.is_empty() else [["%s: hurt or ill, and nobody is treating them. Raise Treat in people's work" % sim._names(waiting), {"window": "work"}]]
 
 
 ## What is wrong with `p`, worst first, for the Health tab of their card. `tab` is the open tab.

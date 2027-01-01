@@ -7,9 +7,12 @@ const Closed := preload("res://tests/systems/rooms.gd")
 const WAYS := ["win", "ransom", "work", "free"]
 
 
-## The scripted player's orders each morning in `sim`: once raiders come, a room with a bed to spare becomes the prison, and each prisoner gets the next way. `_bot` is the player.
+## The scripted player's orders each morning in `sim`: once raiders come, a room with a bed to spare becomes the prison as long as people have beds enough, and each prisoner gets the next way. `_bot` is the player.
 func play(sim: Sim, _bot: Bot) -> void:
-	if sim.state.raids.party > 0 and sim.state.prisoners.rooms.is_empty():
+	var beds := sim.buildings.values().filter(func(b: Building) -> bool: return b.is_a("bed") and b.built and b.owner >= 0).size() # beds outside the prison
+	if beds < sim.residents().size() and not sim.state.prisoners.rooms.is_empty() and Prisoners.all(sim).is_empty(): # people need the room themselves
+		sim.command({"do": "prison", "cells": [WorldMap.cell_of(sim.state.prisoners.rooms[0])]})
+	if sim.state.raids.party > 0 and sim.state.prisoners.rooms.is_empty() and beds >= sim.residents().size() + 8:
 		for b in sim.buildings.values():
 			var room := sim.map.room_of(WorldMap.index(b.cell)) # its room
 			if b.kind == "bed" and b.built and b.owner == 0 and room >= 0 and Prisoners._beds(sim, room).all(func(other: Building) -> bool: return other.owner == 0):

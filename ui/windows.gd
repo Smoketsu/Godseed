@@ -125,6 +125,7 @@ func _fill_village(inside: VBoxContainer) -> void:
 	var notes := {} # page -> label that says how it stands
 	var show := func() -> void: # draws the open page again
 		Look.clear(body)
+		Look.label(body, load("res://ui/pages/%s.gd" % _page).ABOUT, Art.SLATE, 13, 640)
 		load("res://ui/pages/%s.gd" % _page).fill(body, world.sim, func(order: Dictionary) -> void:
 			commanded.emit(order)
 			_again.call_deferred()) # a choice shows at once, and not only when the mouse leaves the page
@@ -132,14 +133,19 @@ func _fill_village(inside: VBoxContainer) -> void:
 	_again = func() -> void: # the same, if the window is still open
 		if is_instance_valid(body):
 			show.call()
+	var all := Data.SYSTEMS.filter(func(name: String) -> bool: return ResourceLoader.exists("res://ui/pages/%s.gd" % name)) # every page
+	var listed := all.filter(func(name: String) -> bool: return name == _page or not Settings.of("play", "guide") or load("res://ui/pages/%s.gd" % name).matters(world.sim)) # those a new player needs by now
 	for area in AREAS:
-		Look.label(list, area, Art.GOLD, 13)
-		for name in Data.SYSTEMS:
-			if ResourceLoader.exists("res://ui/pages/%s.gd" % name) and load("res://ui/pages/%s.gd" % name).AREA == area:
-				notes[name] = _page_button(list, name, func() -> void:
-					_page = name
-					body.get_parent().scroll_vertical = 0
-					show.call())
+		var some := listed.filter(func(name: String) -> bool: return load("res://ui/pages/%s.gd" % name).AREA == area) # those in this group
+		if not some.is_empty():
+			Look.label(list, area, Art.GOLD, 13)
+		for name in some:
+			notes[name] = _page_button(list, name, func() -> void:
+				_page = name
+				body.get_parent().scroll_vertical = 0
+				show.call())
+	if listed.size() < all.size():
+		Look.label(list, "%d more pages appear here when they start to matter. Settings can show them all now." % (all.size() - listed.size()), Art.SLATE, 12, 220)
 	show.call()
 	var timer := Timer.new() # keeps it up to date, except while something on the page is in use
 	timer.wait_time = 1.0

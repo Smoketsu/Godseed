@@ -5,6 +5,13 @@ extends RefCounted
 const TITLE := "Rooms"
 ## Group it is listed in. One of Windows.AREAS.
 const AREA := "Village"
+## What the page is for, in one line.
+const ABOUT := "What each room counts as, how comfortable it is, and what would make it better."
+
+
+## Whether the page is listed for a new player yet: once there is a room of some type. `sim` is the game.
+static func matters(sim: Sim) -> bool:
+	return not sim.state.rooms.types.is_empty() or Ruins.lived(sim) >= Sim.DAYS_PER_YEAR
 
 
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.

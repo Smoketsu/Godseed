@@ -996,6 +996,84 @@ func test_an_easy_country_has_easy_years() -> void:
 	check(hard == [6, 0], "years with a trouble: %s" % [hard])
 
 
+func test_someone_new_gets_through_the_winter_by_the_goals_alone() -> void:
+	for land in Data.biomes:
+		var sim := Sim.start(3, 8, land) # a first game in this land
+		Bot.new().follow(sim, Sim.DAYS_PER_YEAR)
+		check(sim.living().size() >= 5, "%s: %d of %d lived through the winter" % [land, sim.living().size(), sim.people.size()])
+		check(sim.egg.lessons.has("winter"), "%s: the egg didn't" % land)
+
+
+func test_goals_and_warnings_lead_somewhere() -> void:
+	await with_settings(func() -> void:
+		var screen := SubViewport.new() # where the menus are drawn
+		screen.size = Vector2i(1280, 720)
+		root.add_child(screen)
+		var world := WorldView.new() # the world on screen
+		var hud := Hud.new() # the menus
+		hud.world = world
+		screen.add_child(world)
+		screen.add_child(hud)
+		var sim := Sim.start(1) # the game
+		world.show_game(sim)
+		var asked: Array = [] # pages, windows and speeds asked for
+		hud.page_asked.connect(func(page: String) -> void: asked.append(page))
+		hud.window_asked.connect(func(name: String) -> void: asked.append(name))
+		hud.speed_chosen.connect(func(value: int) -> void: asked.append(value))
+		for step in Data.guide:
+			world.set_tool({})
+			asked.clear()
+			hud._goal = step
+			check(hud._pointed() != null, "%s points at nothing" % step.id)
+			hud.go(step.way)
+			check(not world.tool.is_empty() or not asked.is_empty(), "%s leads nowhere" % step.id)
+			check(not step.way.has("page") or ResourceLoader.exists("res://ui/pages/%s.gd" % step.way.page), "%s has no page" % step.id)
+		world.set_tool({})
+		hud.refresh()
+		check(hud._goal.id == "fire" and hud._near == sim.egg.cell, "the first goal is %s" % [hud._goal])
+		Settings.put("play", "guide", false)
+		hud.refresh()
+		check(hud._goal.is_empty(), "the goals can't be turned off")
+		for k in 12: # more warnings than fit
+			sim.people.values()[k % 8].hunger = 0.0
+		sim.outdoor = -5.0
+		sim.egg.cold = true
+		for p in sim.living():
+			p.warmth = 0.0
+			p.name = "Somebody with a long name"
+		hud.refresh()
+		await process_frame
+		await process_frame
+		hud.refresh()
+		await process_frame
+		check(not hud._lessons_frame.get_global_rect().intersects(hud._commands_box.get_global_rect()), "warnings run under the commands: %s" % hud._lessons_frame.get_global_rect())
+		for one in sim.warnings():
+			check(one[0] is String and not one[1].is_empty(), "%s leads nowhere" % [one])
+			check(not one[1].has("page") or ResourceLoader.exists("res://ui/pages/%s.gd" % one[1].page), "%s has no page" % [one])
+		screen.queue_free())
+
+
+func test_every_system_warning_has_a_page_or_a_way() -> void:
+	for pair in Systems.having("alerts"):
+		if not ResourceLoader.exists("res://ui/pages/%s.gd" % pair[0]): # then each of its warnings must say where it leads
+			var code := FileAccess.get_file_as_string("res://sim/systems/%s.gd" % pair[0]) # its rules
+			check("{\"person\"" in code or "{\"group\"" in code or "{\"window\"" in code or "{\"page\"" in code or pair[0] == "growing", "%s warns without a way" % pair[0])
+
+
+func test_village_pages_appear_when_they_matter() -> void:
+	var sim := Sim.start(1) # a new game
+	var pages := Data.SYSTEMS.filter(func(name: String) -> bool: return ResourceLoader.exists("res://ui/pages/%s.gd" % name)) # every page
+	var count := func() -> int: return pages.filter(func(name: String) -> bool: return load("res://ui/pages/%s.gd" % name).matters(sim)).size() # pages shown now
+	check(count.call() <= 2, "%d pages on the first day" % count.call())
+	sim.day = Sim.DAYS_PER_SEASON * 2
+	check(count.call() > 6 and count.call() < pages.size(), "%d pages in autumn" % count.call())
+	sim.day = Sim.DAYS_PER_YEAR
+	var hidden := pages.filter(func(name: String) -> bool: return not load("res://ui/pages/%s.gd" % name).matters(sim)) # those still hidden in year two
+	check(hidden.size() <= 1, "still hidden in year two: %s" % [hidden])
+	for name in pages:
+		check(load("res://ui/pages/%s.gd" % name).ABOUT.length() < 100, "%s says too much about itself" % name)
+
+
 func test_the_screen_is_laid_out_without_overlaps() -> void:
 	var screen := SubViewport.new() # the smallest screen the game is drawn at
 	screen.size = Vector2i(1280, 720)

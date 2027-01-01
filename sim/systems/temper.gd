@@ -210,7 +210,7 @@ static func _breaks(sim: Sim, i: int) -> bool:
 static func alerts(sim: Sim) -> Array:
 	if sim.god == null or not raging(sim):
 		return []
-	return ["%s is about to lose its temper! Hold it (R) for time, stroke it (E) or feed it (F), or point it away from the houses (G)" % sim.god.name if sim.tick < sim.state.temper.rage_at else "%s has lost its temper. Hold it (R)!" % sim.god.name]
+	return [["%s is about to lose its temper! Hold it (R) for time, stroke it (E) or feed it (F), or point it away from the houses (G)" % sim.god.name if sim.tick < sim.state.temper.rage_at else "%s has lost its temper. Hold it (R)!" % sim.god.name, {"person": sim.god.id}]]
 
 
 ## Its self-control and anger, for its panel.

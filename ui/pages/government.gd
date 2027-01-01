@@ -5,6 +5,13 @@ extends RefCounted
 const TITLE := "Government"
 ## Group it is listed in. One of Windows.AREAS.
 const AREA := "Village"
+## What the page is for, in one line.
+const ABOUT := "Who leads, what people think of how you rule, and three laws to choose."
+
+
+## Whether the page is listed for a new player yet: once the first summer is over. `sim` is the game.
+static func matters(sim: Sim) -> bool:
+	return Ruins.lived(sim) >= Sim.DAYS_PER_SEASON * 2
 
 
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.

@@ -32,7 +32,7 @@ extends RefCounted
 ##   hungry_at(sim, p) -> float    multiplies the hunger level at which they go to eat
 ##   can_work(sim, p, job) -> bool false if they may not do that job now
 ##   mood(sim, p) -> Array         [reason, mood points] pairs
-##   alerts(sim) -> Array          warnings for the player
+##   alerts(sim) -> Array          warnings for the player, which say what to do. Each is a line, which leads to the system's own page, or [line, way]; for ways see ui/guide.gd
 ##   event(sim, event)             after anything is recorded
 ##   person_lines(sim, p, tab) -> Array  [text, tone] pairs for a colonist's card, for each tab: "work", "gear", "thoughts", "ties", "history" or "health".
 ##                                 A tone is "good", "bad", "plain", "title" or "quiet"

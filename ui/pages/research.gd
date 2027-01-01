@@ -5,6 +5,13 @@ extends RefCounted
 const TITLE := "Study"
 ## Group it is listed in. One of Windows.AREAS.
 const AREA := "Village"
+## What the page is for, in one line.
+const ABOUT := "Ideas to study at a desk. Each lets people build or make something new."
+
+
+## Whether the page is listed for a new player yet: once the first season is over, or there is a desk. `sim` is the game.
+static func matters(sim: Sim) -> bool:
+	return Ruins.lived(sim) >= Sim.DAYS_PER_SEASON or sim.buildings.values().any(func(b: Building) -> bool: return b.kind == "desk")
 
 
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.

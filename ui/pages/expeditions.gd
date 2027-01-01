@@ -5,6 +5,8 @@ extends RefCounted
 const TITLE := "Expeditions"
 ## Group it is listed in. One of Windows.AREAS.
 const AREA := "Beyond"
+## What the page is for, in one line.
+const ABOUT := "Send two to four people out to look for things, people and answers."
 
 ## Place chosen for the next party. Unit: none. Range: a key of "places" in data/more/expeditions.json. Changed by: the player.
 static var _place: String = "town"
@@ -15,6 +17,11 @@ static var _people: Array = []
 ## Plans a party to `place` from now on; the World map asks for this.
 static func choose(place: String) -> void:
 	_place = place
+
+
+## Whether the page is listed for a new player yet: once the first summer is over. `sim` is the game.
+static func matters(sim: Sim) -> bool:
+	return Ruins.lived(sim) >= Sim.DAYS_PER_SEASON * 2
 
 
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.

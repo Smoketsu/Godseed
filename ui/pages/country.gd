@@ -5,6 +5,8 @@ extends RefCounted
 const TITLE := "World map"
 ## Group it is listed in. One of Windows.AREAS.
 const AREA := "Beyond"
+## What the page is for, in one line.
+const ABOUT := "The land around: who lives there, where a party could go and who is on the road."
 ## Side of one cell. Unit: pixels.
 const CELL := 25
 ## Colour of water, as in the drawn atlas.
@@ -12,6 +14,11 @@ const WATER := Color("385c74")
 
 ## Place the player is looking at. Unit: none. Range: a place in Country, or "" for the village. Changed by: the player.
 static var _at: String = ""
+
+
+## Whether the page is listed for a new player yet: once the first season is over, or a trader came. `sim` is the game.
+static func matters(sim: Sim) -> bool:
+	return Ruins.lived(sim) >= Sim.DAYS_PER_SEASON or sim.state.trade.trader != ""
 
 
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.

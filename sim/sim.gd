@@ -1249,47 +1249,64 @@ func can_mark(kind: int, c: Vector3i) -> bool:
 const WINTER_WOOD := 6.0
 
 
-## Problems the player should know about, most urgent first.
+## Problems the player should know about, most urgent first, in words.
 func alerts() -> Array[String]:
-	var out: Array[String] = [] # lines to show
+	var out: Array[String] = [] # the words alone
+	out.assign(warnings().map(func(one: Array) -> String: return one[0]))
+	return out
+
+
+## Problems the player should know about, most urgent first, as [words, way] pairs. The words say what to do about it, and the way leads there; see ui/guide.gd.
+func warnings() -> Array:
+	var out: Array = [] # the pairs
 	var alive := living() # everyone here
+	var campfire := {"group": "Build", "tool": "Campfire", "near": "egg"} # where a fire is built
+	var trees := {"group": "Marks", "tool": "Chop trees", "near": "tree"} # where wood comes from
+	var bushes := {"group": "Marks", "tool": "Pick berries", "near": "bush"} # where food comes from soonest
 	var trapped := alive.filter(func(p: Person) -> bool: return not map.can_reach(p.cell, doorstep())) # cut off from the egg
 	if not trapped.is_empty():
-		out.append("%s can't get back to the egg" % _names(trapped))
+		out.append(["%s can't get back to the egg. Take down or dig away what is between" % _names(trapped), {"person": trapped[0].id}])
 	var cut_off := buildings.values().filter(func(b: Building) -> bool: return b.built and not b.removing and (b.is_a("bed") or Data.buildings[b.kind].has("fuel")) and map.spot_beside(doorstep(), b.cell, true) == Vector3i.MAX) # fires and beds nobody can use
 	if trapped.is_empty() and not alive.is_empty() and not cut_off.is_empty():
-		out.append("Nobody can get to the %s. Something blocks the way in" % Data.buildings[cut_off[0].kind].name.to_lower())
+		out.append(["Nobody can get to the %s. Clear a way in, or build a door" % Data.buildings[cut_off[0].kind].name.to_lower(), {"cell": cut_off[0].cell}])
+	var food := Data.items.keys().reduce(func(sum: float, kind: String) -> float: return sum + stock(kind) * Data.items[kind].food, 0.0) as float # days of food for one person
 	var starving := alive.filter(func(p: Person) -> bool: return p.hunger < 0.05) # nothing in their belly
 	if not starving.is_empty():
-		out.append("%s: starving" % _names(starving))
+		out.append(["%s: starving. %s" % [_names(starving), "Mark berries to pick, or trade for food" if food < 1.0 else "Right-click food to send them to eat"], bushes if food < 1.0 else {"person": starving[0].id}])
 	var freezing := alive.filter(func(p: Person) -> bool: return p.warmth < 0.1) # dangerously cold
 	if not freezing.is_empty():
-		out.append("%s: freezing" % _names(freezing))
-	out.append_array(Systems.lines("alerts", [self]))
+		out.append(["%s: freezing. They need a fire in a closed room" % _names(freezing), {"person": freezing[0].id}])
+	for pair in Systems.having("alerts"):
+		for line in pair[1].alerts(self):
+			out.append(line if line is Array else [line, {"page": pair[0]}])
 	if egg.cold:
-		out.append("The egg is cold")
+		out.append(["The egg is cold. Keep a campfire burning within four tiles of it", campfire])
 	if god and god.hunger < 0.1:
-		out.append("%s is starving" % god.name)
-	var food := Data.items.keys().reduce(func(sum: float, kind: String) -> float: return sum + stock(kind) * Data.items[kind].food, 0.0) as float # days of food for one person
+		out.append(["%s is starving. Feed it (F), and have more food in store" % god.name, {"person": god.id}])
 	if food < alive.size() and not alive.is_empty():
-		out.append("Less than a day of food left")
+		out.append(["Less than a day of food left. Mark berries to pick, or trade for food", bushes])
 	elif season() == 2 and food < (alive.size() + (Growing.appetite(self) if god else 0.0)) * WINTER_FOOD:
-		out.append("Food for %d days, and winter lasts %d" % [floori(food / (alive.size() + (Growing.appetite(self) if god else 0.0))), DAYS_PER_SEASON])
+		out.append(["Food for %d days, and winter lasts %d. Mark berries to pick, or trade for food" % [floori(food / (alive.size() + (Growing.appetite(self) if god else 0.0))), DAYS_PER_SEASON], bushes])
 	if outdoor < 10.0 and fires().is_empty():
-		out.append("No fire is burning")
+		var built := buildings.values().any(func(b: Building) -> bool: return b.built and Data.buildings[b.kind].has("fuel")) # whether there is somewhere to burn wood
+		var planned := buildings.values().any(func(b: Building) -> bool: return Data.buildings[b.kind].has("fuel")) # whether one is on its way
+		out.append(["No fire is burning. %s" % ("The fires need wood: mark trees to chop" if built and stock("wood") == 0 else ("Keep someone free to haul wood to it" if built else ("People build it as soon as they can" if planned else "Build a campfire"))), trees if built and stock("wood") == 0 else ({"window": "work"} if built else campfire)])
 	var marked := map.mark_cells(WorldMap.Mark.CHOP).size() # trees to chop
 	var in_reach := reachable(WorldMap.Mark.CHOP) # those someone can get to
 	if in_reach.size() < marked:
-		out.append("Nobody can get to %d of the marked trees. Mark others" % (marked - in_reach.size()))
+		out.append(["Nobody can get to %d of the marked trees. Mark others" % (marked - in_reach.size()), trees])
 	var burning := fuel_a_day() # wood the fires eat in a day
 	var wood_days := (stock("wood") + in_reach.size() * Doer.TREE_WOOD) / maxf(burning, 1.0) # how long the wood lasts, with the marked trees in reach
 	if burning > 0.0 and wood_days < (WINTER_WOOD if season() == 2 else LOW_WOOD):
-		out.append("Winter is coming and there is wood for %d days. Mark trees to chop" % int(wood_days) if season() == 2 else "Less than two days of wood left. Mark trees to chop")
+		out.append(["Winter is coming and there is wood for %d days. Mark trees to chop" % int(wood_days) if season() == 2 else "Less than two days of wood left. Mark trees to chop", trees])
 	var fields := map.zone_cells(WorldMap.Zone.FIELD) # field tiles
 	if season() == 0 and not fields.is_empty() and fields.keys().reduce(func(sum: float, i: int) -> float: return sum + map.tired.get(i, 0.0), 0.0) > fields.size() * 0.3:
-		out.append("The fields are tired. Mark new ones, and clear the old ones to let them rest")
+		out.append(["The fields are tired. Mark new ones, and clear the old ones to let them rest", {"group": "Zones", "tool": "Field", "near": "soil"}])
+	var beds := buildings.values().filter(func(b: Building) -> bool: return b.is_a("bed") and not b.removing and b.owner >= 0).size() # beds for people, planned or built; those of a prison have owner -1
+	if season() >= 2 and beds > 0 and alive.size() > beds:
+		out.append(["%d people have no bed this winter. Build more in a room with a fire" % (alive.size() - beds) if alive.size() - beds > 1 else "One person has no bed this winter. Build one in a room with a fire", {"group": "Build", "tool": "Bed", "near": "room"}])
 	if season() == 2 and map.all_rooms().keys().all(func(r: int) -> bool: return WorldMap.cell_of(r).z != 0):
-		out.append("Winter is coming and there is no closed room")
+		out.append(["Winter is coming and there is no closed room. Build walls all round, with a door", {"group": "Build", "tool": "Wooden wall"}])
 	return out
 
 

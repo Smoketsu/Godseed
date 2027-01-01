@@ -230,4 +230,4 @@ static func _return(sim: Sim) -> void:
 ## Asks for the choice while there is still time.
 static func alerts(sim: Sim) -> Array:
 	var trip: Dictionary = sim.state.expeditions.trip # the party away
-	return ["The party has a decision to make (V)"] if trip.get("meet", "") and trip.chosen < 0 else []
+	return ["The party has a decision to make. Answer on the Expeditions page"] if trip.get("meet", "") and trip.chosen < 0 else []

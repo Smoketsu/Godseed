@@ -130,7 +130,7 @@ static func alerts(sim: Sim) -> Array:
 		for lost in of(p):
 			var aid: String = Data.more.losses.own.kinds[lost.key].get("aid", "") # what would help
 			if aid and lost.aid == "" and sim.stock(aid) == 0 and Craft.keep(sim, aid) == 0:
-				return ["%s lost %s. Make a %s, on the Crafting page" % [p.name, Data.more.losses.own.kinds[lost.key].name, Data.items[aid].one]]
+				return [["%s lost %s. Make a %s, on the Crafting page" % [p.name, Data.more.losses.own.kinds[lost.key].name, Data.items[aid].one], {"page": "craft"}]]
 	return []
 
 
