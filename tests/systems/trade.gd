@@ -5,6 +5,20 @@ extends RefCounted
 ## The scripted player spends part of what is spare on tools, scrap, cloth and meals, with any trader who comes and with a caravan of two each season. `sim` is the game and `_bot` the player.
 func play(sim: Sim, _bot: Bot) -> void:
 	var mine: Dictionary = sim.state.trade # shorthand
+	if mine.trader and Government.food_days(sim) < Sim.WINTER_FOOD: # hungry, so it buys food with whatever else it has
+		var buy := {} # food -> pieces
+		var sell := Trade.payment(sim, mine.trader, 300.0, 0.6) # what it can pay with
+		for kind in sell.keys():
+			if Data.items[kind].food > 0.0:
+				sell.erase(kind)
+		var left := Trade.value(sim, mine.trader, sell) # points to spend
+		for kind in ["meal", "turnip", "berries", "honey"]:
+			var count := mini(int(Trade.goods(sim, mine.trader, true).get(kind, 0)), floori(left / Trade.asks(sim, mine.trader, kind, [], true))) # pieces of it
+			if count > 0:
+				buy[kind] = count
+				left -= count * Trade.asks(sim, mine.trader, kind, [], true)
+		if not buy.is_empty():
+			sim.command({"do": "trade", "buy": buy, "sell": sell})
 	if mine.trader and Government.food_days(sim) > 12.0: # food is what it pays with most
 		var buy := _basket(sim, mine.trader, true, [], 40.0) # what to buy
 		sim.command({"do": "trade", "buy": buy[0], "sell": buy[1]})

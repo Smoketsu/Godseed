@@ -1302,6 +1302,9 @@ func warnings() -> Array:
 	var fields := map.zone_cells(WorldMap.Zone.FIELD) # field tiles
 	if season() == 0 and not fields.is_empty() and fields.keys().reduce(func(sum: float, i: int) -> float: return sum + map.tired.get(i, 0.0), 0.0) > fields.size() * 0.3:
 		out.append(["The fields are tired. Mark new ones, and clear the old ones to let them rest", {"group": "Zones", "tool": "Field", "near": "soil"}])
+	var beds := buildings.values().filter(func(b: Building) -> bool: return b.is_a("bed") and not b.removing and b.owner >= 0).size() # beds for people, planned or built; those of a prison have owner -1
+	if season() >= 2 and beds > 0 and alive.size() > beds:
+		out.append(["%d people have no bed this winter. Build more in a room with a fire" % (alive.size() - beds) if alive.size() - beds > 1 else "One person has no bed this winter. Build one in a room with a fire", {"group": "Build", "tool": "Bed", "near": "room"}])
 	if season() == 2 and map.all_rooms().keys().all(func(r: int) -> bool: return WorldMap.cell_of(r).z != 0):
 		out.append(["Winter is coming and there is no closed room. Build walls all round, with a door", {"group": "Build", "tool": "Wooden wall"}])
 	return out
