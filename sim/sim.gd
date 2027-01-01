@@ -519,8 +519,8 @@ func _end_year() -> void:
 	note("year", null, null, str(residents().size()))
 
 
-## Keeps old games short: everyday events of more than FADES years ago are dropped, others no longer list witnesses who are dead or gone,
-## and those dead as long lose their memories and opinions. What they did, their skills and their family stay.
+## Keeps old games short: everyday events of more than FADES years ago are dropped, others no longer say who heard of them or list witnesses who are dead or gone,
+## and those dead as long lose their wounds, memories and opinions. What they did, their skills and their family stay.
 func _fade() -> void:
 	var before := day - FADES * DAYS_PER_YEAR # older than this
 	var fades: Array = Data.more.lineage.own.fades # kinds of everyday events
@@ -532,11 +532,12 @@ func _fade() -> void:
 		if event.kind == "death":
 			var p: Person = people[event.who] # who died
 			p.memories = []
+			p.wounds = []
 			p.opinion = {}
 			p.asked = []
 		if event.kind != "arrive": # that one says who the founders were
 			event.saw = event.saw.filter(here)
-			event.heard = event.heard.filter(here)
+			event.heard = []
 
 
 ## Talking, singing and the comfort of not being alone.

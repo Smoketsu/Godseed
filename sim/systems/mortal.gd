@@ -29,7 +29,7 @@ const HEALS := 0.3
 ## Health it loses in a day with an empty belly. Unit: share.
 const STARVES := 0.22
 ## Most health its wounds cost in a day, however many they are, so that there is time to nurse it. Unit: share.
-const BLEEDS := 0.6
+const BLEEDS := 0.4
 ## Health that drawing its blood takes for a long time; a bigger body gives it more easily. Unit: share.
 const DRAINS := 0.3
 ## How much of that comes back each season. Unit: share.
@@ -176,10 +176,16 @@ static func _call(sim: Sim, g: God) -> void:
 		there += 1
 
 
+## True if `p` would nurse it: whoever loves it or has Egg work high, and once it is close to death everyone who does Egg work and doesn't hate it.
+static func _cares(sim: Sim, p: Person) -> bool:
+	var work: int = p.priorities.get("tend", 0) # how high Egg work is for them, 0 for never
+	return p.god_opinion >= LOVES or work in [1, 2] or (sim.state.mortal.warned == 2 and work > 0 and p.god_opinion > Ties.SOUR)
+
+
 ## Task: nurse the god while it is badly hurt and no enemy is near. Empty if there is nothing to do. `brain` plans it.
 static func urgent(sim: Sim, p: Person, brain: Brain) -> Dictionary:
 	var g := sim.god # shorthand
-	if g == null or p is God or sim.state.mortal.warned == 0 or g.condition > NURSED or p.fallen or p.drafted or p.age_years < Government.ADULT or Body.needs_bed(p) or p.rest < 0.15 or (p.god_opinion < LOVES and p.priorities.get("tend", 0) not in [1, 2]) or Squads.threat(sim, g.cell, Squads.NOTICE):
+	if g == null or p is God or sim.state.mortal.warned == 0 or g.condition > NURSED or p.fallen or p.drafted or p.age_years < Government.ADULT or Body.needs_bed(p) or p.rest < 0.15 or not _cares(sim, p) or Squads.threat(sim, g.cell, Squads.NOTICE):
 		return {}
 	for k in NURSES:
 		if not sim.held.has("nurse%d" % k):
