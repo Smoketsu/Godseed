@@ -13,19 +13,26 @@ const ENDING := ".godseed"
 static var _start: Dictionary = {}
 
 
-## Remembers `sim` as it is now and starts a new command list.
-static func checkpoint(sim: Sim) -> void:
+## Remembers `sim` as it is now and starts a new command list. Returns what it remembers, which must not be changed.
+static func checkpoint(sim: Sim) -> Dictionary:
 	sim.commands = []
 	_start = sim.snapshot()
+	return _start
 
 
-## Writes `data` to `path`, compressed. Goes through a temporary file, so a crash can't ruin an older save. Returns true if it worked.
+## Writes `data` to `path`, compressed. Returns true if it worked.
 static func store(path: String, data: Dictionary) -> bool:
+	return put(path, var_to_bytes(data))
+
+
+## Writes `bytes`, made by var_to_bytes() from a dictionary, to `path`, compressed. Goes through a temporary file, so a crash can't ruin an older save. Returns true if it worked.
+static func put(path: String, bytes: PackedByteArray) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var file := FileAccess.open_compressed(path + ".part", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD) # new file
 	if file == null:
 		return false
-	file.store_var(data)
+	file.store_32(bytes.size()) # as store_var() writes it, for fetch()
+	file.store_buffer(bytes)
 	var worked := file.get_error() == OK # false if the disk is full
 	file.close()
 	return worked and DirAccess.rename_absolute(path + ".part", path) == OK
@@ -40,9 +47,14 @@ static func fetch(path: String) -> Dictionary:
 	return data if data is Dictionary else {}
 
 
+## Where the save called `name` is kept.
+static func path_of(name: String) -> String:
+	return SAVES.path_join(name.validate_filename() + ENDING)
+
+
 ## Saves `sim` under `name`. Returns true if it worked.
 static func save_game(sim: Sim, name: String) -> bool:
-	return store(SAVES.path_join(name.validate_filename() + ENDING), sim.snapshot())
+	return store(path_of(name), sim.snapshot())
 
 
 ## Loads the save called `name`, or returns null if it is damaged or from a newer version.
@@ -69,9 +81,9 @@ static func report_names() -> Array:
 	return names
 
 
-## Saves a report on `sim` with the player's `note` and a `picture` of the screen (or null). Returns its folder, or "" if it failed.
+## Saves a report on `sim` with the player's `note`, a `picture` of the screen (or null) and `pace`, lines on how fast the game ran. Returns its folder, or "" if it failed.
 ## replay.godseed holds the checkpoint, every command since and the result; report.txt is for people to read.
-static func write(sim: Sim, note: String, picture: Image) -> String:
+static func write(sim: Sim, note: String, picture: Image, pace: String = "  not measured\n") -> String:
 	var folder := REPORTS.path_join(Time.get_datetime_string_from_system().replace(":", "-") + "_day%d" % sim.day) # a folder of its own
 	while DirAccess.dir_exists_absolute(folder):
 		folder += "b"
@@ -83,7 +95,7 @@ static func write(sim: Sim, note: String, picture: Image) -> String:
 	for key in Data.tuning:
 		if not is_equal_approx(sim.tune[key], Data.tuning[key].value):
 			changed += "  %s = %s (was %s)\n" % [key, sim.tune[key], Data.tuning[key].value]
-	var text := "GODSEED REPORT\nVersion %s, seed %d, %s, tick %d, %s day %d, %02d:%02d\n\nNOTE\n%s\n\nTUNING CHANGES\n%s\nPEOPLE\n" % [ProjectSettings.get_setting("application/config/version"), sim.world_seed, sim.map.land().name.to_lower(), sim.tick, Sim.SEASONS[sim.season()], sim.day + 1, int(sim.day_time * 24), int(sim.day_time * 1440) % 60, note, changed if changed else "  none\n"] # report.txt
+	var text := "GODSEED REPORT\nVersion %s, seed %d, %s, tick %d, %s day %d, %02d:%02d\n\nNOTE\n%s\n\nSPEED\n%s\nTUNING CHANGES\n%s\nPEOPLE\n" % [ProjectSettings.get_setting("application/config/version"), sim.world_seed, sim.map.land().name.to_lower(), sim.tick, Sim.SEASONS[sim.season()], sim.day + 1, int(sim.day_time * 24), int(sim.day_time * 1440) % 60, note, pace, changed if changed else "  none\n"] # report.txt
 	for p in sim.people.values():
 		text += "  %s%s: mood %d, food %.2f, rest %.2f, warmth %.2f, company %.2f, %s\n" % [p.name, "" if p.alive else " (dead)", p.mood, p.hunger, p.rest, p.warmth, p.company, p.task.get("label", "idle")]
 	text += "\nEGG\n  warmth %.2f, company %.2f, feeling %s, lessons %s\n\nCOMMANDS IN THE LAST DAY\n" % [sim.egg.warmth, sim.egg.attention, sim.egg.feeling, sim.egg.lessons.keys()]

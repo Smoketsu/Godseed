@@ -57,3 +57,12 @@ func test_when_newcomers_come(t: SceneTree) -> void:
 	sim.day = 20
 	Migrants.new_season(sim)
 	t.check(sim.state.migrants.due == -1, "a full village still draws people")
+
+
+func test_a_village_that_ran_out_of_names_numbers_them(t: SceneTree) -> void:
+	var sim: Sim = t.flat(2) # a small village
+	var used: Array = Data.people.names + Data.people.more_names # all taken
+	used.append_array(Data.people.names.map(func(name: String) -> String: return name + " II"))
+	var name := Founding.namesake(sim, sim.rng("traits"), used) # what the next one is called
+	t.check(name.ends_with(" III") and name not in used and name.get_slice(" ", 0) not in sim.living().map(func(p: Person) -> String: return p.name), "called " + name)
+	t.check(Founding.roman(14) == "XIV" and Founding.roman(39) == "XXXIX", "wrong numerals")

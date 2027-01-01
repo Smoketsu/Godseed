@@ -111,7 +111,7 @@ static func down(sim: Sim, c: Creature) -> bool:
 		"way": "hold", "due": -1, "will": 0.0, "care": 0.5, "told": -1, "bed": _free(sim).id}}
 	c.kind = "prisoner"
 	c.party = 0
-	c.name = names[stream.randi() % names.size()] if not names.is_empty() else "Prisoner %d" % c.id
+	c.name = names[stream.randi() % names.size()] if not names.is_empty() else Founding.namesake(sim, stream, used)
 	c.condition = 0.15
 	c.hunger = 0.6
 	sim.note("prisoner_down", c)

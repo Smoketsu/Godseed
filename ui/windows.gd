@@ -4,16 +4,19 @@ extends CanvasLayer
 
 ## The player gave a command to the simulation.
 signal commanded(order: Dictionary)
-## The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit".
+## The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "take_out" (name of a save to download), "bring_in" (a save file to add), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit".
 signal asked(what: String, value: String)
 ## A window opened or closed.
 signal toggled(open: bool)
 
 ## Groups of pages in the Village window, in order. Each page in ui/pages names its own.
 const AREAS: Array[String] = ["People", "Village", "Beyond", "The god"]
+## Entries of the Chronicle shown at first, and added by its button. Showing all of a long game at once stopped the picture. Unit: entries.
+const PAGE := 120
 
 ## World in view. Unit: none. Range: one. Changed by: set once by Main.
 var world: WorldView
+
 ## Name of the open window. Unit: none. Range: "" for none, "work", "village", "chronicle", "tuning", "report", "menu", "year" or "last". Changed by: open(), close().
 var current: String = ""
 ## True while a report is being replayed. Unit: none. Range: true or false. Changed by: Main.
@@ -260,16 +263,23 @@ func _fill_chronicle(inside: VBoxContainer) -> void:
 	show.call()
 
 
-## Fills `list` with the entries of the Chronicle that are shown.
-func _list_chronicle(list: VBoxContainer) -> void:
+## Fills `list` with the newest entries of the Chronicle that are shown, at most `most` of them, and a button for more.
+func _list_chronicle(list: VBoxContainer, most: int = PAGE) -> void:
 	var sim := world.sim # shorthand
 	var day := -1 # day of the entry above
 	var k := sim.events.size() - 1 if _chronicle.events else -1 # next event, going back
 	var t := sim.talk.size() - 1 if _chronicle.talk else -1 # next spoken line, going back
+	var shown := 0 # entries so far
 	while k >= 0 or t >= 0:
 		if k >= 0 and not sim.events[k].notable:
 			k -= 1
 			continue
+		if shown == most:
+			Look.button(list, "Show older entries", func() -> void:
+				Look.clear(list)
+				_list_chronicle(list, most + PAGE))
+			return
+		shown += 1
 		var spoken: bool = t >= 0 and (k < 0 or sim.talk[t].tick >= sim.events[k].tick) # whether the next entry is something said
 		var entry: Dictionary = sim.talk[t] if spoken else sim.events[k] # the next entry
 		if entry.day != day:
@@ -401,11 +411,22 @@ func _fill_menu(inside: VBoxContainer) -> void:
 	var list := _scroll(inside, 440, 230) # saves and reports
 	Look.label(list, "Load a game", Art.GOLD, 15)
 	for save in Reports.save_names():
-		Look.button(list, save, func() -> void:
+		line = Look.row(list) # one save
+		var opens := Look.button(line, save, func() -> void: # the button that loads it
 			close()
-			asked.emit("load", save)).alignment = HORIZONTAL_ALIGNMENT_LEFT
+			asked.emit("load", save))
+		opens.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		opens.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if OS.has_feature("web"):
+			Look.button(line, "Download", func() -> void: asked.emit("take_out", save), "Keeps a copy of this save as a file, which the Windows version can open too")
 	if Reports.save_names().is_empty():
 		Look.label(list, "No saved games yet.", Art.SLATE)
+	if OS.has_feature("web"):
+		Look.button(list, "Add a save file", func() -> void: asked.emit("bring_in", ""), "Adds a save from this computer, such as one from the Windows version")
+	else:
+		Look.button(list, "Open the saves folder", func() -> void:
+			DirAccess.make_dir_recursive_absolute(Reports.SAVES)
+			OS.shell_show_in_file_manager(ProjectSettings.globalize_path(Reports.SAVES)), "Put a save downloaded from the browser version here, and open this menu again")
 	Look.label(list, "Replay a report", Art.GOLD, 15)
 	for report in Reports.report_names():
 		Look.button(list, report, func() -> void:

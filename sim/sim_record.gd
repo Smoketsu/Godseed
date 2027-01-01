@@ -3,13 +3,18 @@ extends RefCounted
 ## Base for everything the simulation saves. Each script variable of a record is saved by name,
 ## so a new variable is saved without extra code and an older save keeps the new default.
 
+## Names of the variables of each kind of record, script -> list. Asking the engine each time made saving slow. Unit: none. Range: filled as kinds are first saved. Changed by: to_dict().
+static var _saved: Dictionary = {}
+
 
 ## Copies every script variable into a dictionary.
 func to_dict() -> Dictionary:
+	var kind: Script = get_script() # what kind of record this is
+	if not _saved.has(kind):
+		_saved[kind] = get_property_list().filter(func(prop: Dictionary) -> bool: return prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE).map(func(prop: Dictionary) -> StringName: return prop.name)
 	var out := {} # the copy, variable name -> value
-	for prop in get_property_list():
-		if prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
-			out[prop.name] = _copy(get(prop.name))
+	for name in _saved[kind]:
+		out[String(name)] = _copy(get(name))
 	return out
 
 
