@@ -1160,6 +1160,24 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `KEPT` | Days without use before a skill starts to fade. | days | days | Fixed |
 | `MASTERIES` | Levels that get a line in the chronicle. |  |  | Fixed |
 
+## sim/systems/slime.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `DRAWS` | Illness that passes into it from one person, of their own and as its own. | share, as in Body | share, as in Body | Fixed |
+| `TAKES` | See DRAWS: how much sicker that makes it. | share | share | Fixed |
+| `SOUR` | Illness in it above which it takes no more, and that spoils its temper. | share | share | Fixed |
+| `CLEARS` | Illness it gets rid of in a day. | share a day | share a day | Fixed |
+| `TASTES` | How ill someone must be before it comes. | share, as in Body | share, as in Body | Fixed |
+| `FAR` | How far it goes to someone ill, to a burning tree and to a fire it means to sit on. | tiles | tiles | Fixed |
+| `TIMES` | Time it takes to put out trees or a fire, and to draw an illness out. | seconds | seconds | Fixed |
+| `COVERS` | Burning trees it covers past its body. | tiles | tiles | Fixed |
+| `BITES` | Most pieces it dissolves at once, for each size. | pieces | pieces | Fixed |
+| `KEEPS` | How much longer food keeps near it, and how near. | multiplier of how fast it spoils, tiles | multiplier of how fast it spoils, tiles | Fixed |
+| `NEAR` | See KEEPS. | tiles | tiles | Fixed |
+| `BECOMES` | Share of it that one day's food replaces, and how far that day's food moves its nature. | share, temperament points | share, temperament points | Fixed |
+| `SHAPES` | See BECOMES. | temperament points | temperament points | Fixed |
+
 ## sim/systems/squads.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -1369,7 +1387,8 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `ATLAS` | Sheet of 16-pixel tiles: the drawn ones, then those from the data files. | none | one | loading, once. |
 | `PEOPLE` | Sheet of people: columns are front, back and side, three frames each; rows are skin, cloth and four hair shapes. |  |  | Fixed |
 | `EGG` | Sheet of the egg at four stages of waking. |  |  | Fixed |
-| `GOD` | Sheet of the hatchling: one picture for each of POSES, then its broken shell. |  |  | Fixed |
+| `_gods` | Sheets of the god that have been loaded, form -> picture. | none | art/god_FORM.png for each form in Data.more.forms | god_sheet(). |
+| `BELIEFS` | What belief makes of it, in the order of the rows of its sheets. |  |  | Fixed |
 | `GOD_SIZE` | Size of one picture of the hatchling. | pixels | pixels | Fixed |
 | `POSES` | The hatchling's pictures, in the order of its sheet. All but the walking ones are from GodMind.pose(). |  |  | Fixed |
 | `BUILDING` | Atlas place of each building kind in data/buildings.json. |  |  | Fixed |
@@ -1485,6 +1504,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `changed` | The current layer or tool changed. |  |  | Fixed |
 | `ZOOMS` | Allowed camera zooms. |  |  | Fixed |
 | `PAN` | Camera speed at zoom 1. | screen pixels per second | screen pixels per second | Fixed |
+| `SQUEEZED` | The most a god that fits anywhere is drawn at indoors and below ground. | multiplier | multiplier | Fixed |
 | `sim` | Game being shown. | none | one, or null before the first game | show_game(). |
 | `layer` | Layer in view. | layer | -1 below, 0 ground, 1 above | set_layer(). |
 | `tool` | Tool in hand: the fields of the command it gives, plus "drag", "fill" or "outline". Empty to select. | none | see Sim.command | set_tool(). |
@@ -1573,6 +1593,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `person` | Person shown. | none | anyone | set once. |
 | `zoom` | How many times larger than in the world. | multiplier | 1 to 4 | set once. |
+| `look` | How the god looks, from Forms.look(). | none | empty for a person | set once. |
 
 ## ui/windows.gd
 
