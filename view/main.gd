@@ -271,7 +271,8 @@ func _brought_in(file: String, bytes: PackedByteArray) -> void:
 		hud.tell("That file is not a save, or is from a newer version.")
 		return
 	hud.tell("Added the save \"%s\"." % name)
-	windows.open("menu")
+	windows.close() # opening an open window closes it
+	windows.open("menu") # with the new save in its list
 
 
 ## Plays the newest autosave at full speed for half a minute, saves a report and quits. Started with  Godseed.exe -- measure  to test a build.
