@@ -5,7 +5,7 @@ extends RefCounted
 ## happened before, such as a prisoner who was let go. Whoever comes from outside is made up as a newcomer is.
 ##
 ## A matter there has name, about (who it needs, see cast()), after (years that must have passed), text, options and silent (the option that
-## stands if nobody answers, which costs nothing). An option has name, does, said and maybe
+## stands if nobody answers, which costs nothing), and called (true for one that only comes when Reckonings brings it). An option has name, does, said and maybe
 ##   cost     item -> pieces, "food" -> worth of food in value points, "each" -> the same for each person living here
 ##   effects  each done by _do():
 ##     mood [[group, words, points, days], ...], where a later entry takes the place of an earlier one for the same person
@@ -13,6 +13,7 @@ extends RefCounted
 ##     folk, other, worst, folk_KEY                 relation points with those factions; worst is whoever hates the village most
 ##     hurt [[role, kind of wound, size, cause], ...], sick_guest (an illness), habit (1 to praise, -1 to scold)
 ##     heirloom_sold, heirloom_given (to `whom`), heirloom_kept (in the store), heirloom_home (comes back from the faction that has it)
+##     atone (a way to answer an old wrong), revolt ("talk", "lead" or "blood"): see Reckonings
 ##     end_feud (what ended it), step_down, wed, join (the guest stays), return (the one who left is back), raid
 ##     and those of Happenings.do_effect()
 ##   chance   [share, effects, said, other effects, other said]: the first pair that often, else the second
@@ -20,7 +21,7 @@ extends RefCounted
 ## sim.state.matters holds
 ##   due    day the next one comes, -1 for none this season
 ##   open   the one waiting for an answer, or empty: key, until (day it lapses), who, whom (person IDs, or 0), folk, other (factions, or ""),
-##          habit (a situation, see GodMind), heirloom (its ID, or 0), guest (someone from outside as plain data, or empty), past (ID of the event or person it goes back to, or 0)
+##          habit (a situation, see GodMind), heirloom (its ID, or 0), wrong (the ID of an old wrong, or 0), guest (someone from outside as plain data, or empty), past (ID of the event or person it goes back to, or 0)
 ##          and words (what fills the text)
 ##   last   keys of the last REST, which don't come again yet
 ##   used   IDs of the past events and prisoners already picked up, each of which comes back once
@@ -72,7 +73,7 @@ static func new_day(sim: Sim) -> void:
 ## Something comes up: one of the matters that have who they need, more likely one from the past in later years.
 static func bring(sim: Sim) -> void:
 	var stream := sim.rng("matters") # random numbers for matters
-	var keys := Founding.shuffled(stream, list().keys()).filter(func(key: String) -> bool: return key not in sim.state.matters.last and sim.day >= list()[key].after * Sim.DAYS_PER_YEAR) # what may come
+	var keys := Founding.shuffled(stream, list().keys()).filter(func(key: String) -> bool: return not list()[key].has("called") and key not in sim.state.matters.last and sim.day >= list()[key].after * Sim.DAYS_PER_YEAR) # what may come
 	var old := keys.filter(func(key: String) -> bool: return list()[key].after >= LATE) # those from the past
 	var fresh := keys.filter(func(key: String) -> bool: return key not in old) # the others
 	for key in (old + fresh if stream.randf() < PAST else fresh + old):
@@ -80,9 +81,9 @@ static func bring(sim: Sim) -> void:
 			return
 
 
-## Puts matter `key` before the player. Returns false if the village has nobody it could be about.
-static func open(sim: Sim, key: String) -> bool:
-	var matter := cast(sim, list()[key].about) # who it is about
+## Puts matter `key` before the player. Returns false if the village has nobody it could be about. Reckonings says with `given` who remembers which wrong.
+static func open(sim: Sim, key: String, given: Dictionary = {}) -> bool:
+	var matter := cast(sim, list()[key].about, given) # who it is about
 	if matter.is_empty():
 		return false
 	if "{who}" not in str(list()[key]): # it isn't about them
@@ -115,10 +116,11 @@ static func _any(sim: Sim, from: Array) -> Variant:
 ##   heirloom, heirloom_claim             whoever carries an heirloom, and a faction; the same, and someone else who might
 ##   heirloom_lost                        a grown person, and the faction that has an heirloom of the village's
 ##   stranger, runaway                    someone from outside; the same, from one of the factions
+##   old_wrong, revolt                    whoever remembers an old wrong, and whoever did it; whoever leads a revolt: both come from Reckonings, in `given`
 ##   folk, folks, god_folk                a faction that still talks to the village; two of them; one, once the god has hatched
 ##   freed, worked, banished, banished_child, gift, refused, grave    someone or something from the past, at least AGO days old
-static func cast(sim: Sim, about: String) -> Dictionary:
-	var out := {"who": 0, "whom": 0, "folk": "", "other": "", "habit": "", "heirloom": 0, "guest": {}, "past": 0, "words": {}} # the matter
+static func cast(sim: Sim, about: String, given: Dictionary = {}) -> Dictionary:
+	var out := {"who": 0, "whom": 0, "folk": "", "other": "", "habit": "", "heirloom": 0, "wrong": 0, "guest": {}, "past": 0, "words": {}} # the matter
 	var who: Person = null # the first person
 	var whom: Person = null # the second
 	var guest: Person = null # whoever comes from outside
@@ -161,6 +163,16 @@ static func cast(sim: Sim, about: String) -> Dictionary:
 					whom = _any(sim, Government.adults(sim).filter(func(p: Person) -> bool: return p != who and Heirlooms._free(sim, p, Data.items[one.kind].slot)))
 					if whom == null:
 						return {}
+		"old_wrong", "revolt":
+			var wrong := Reckonings.wrong_of(sim, given.get("wrong", 0)) # what they remember
+			if not wrong.is_empty():
+				who = sim.people[given.who]
+				out.wrong = wrong.id
+				var by: Person = sim.people.get(wrong.by) # whoever did it
+				whom = by if about == "old_wrong" and by and by.here() else null
+				out.words = {"past": wrong.name, "done": Data.more.reckonings.own.kinds[wrong.kind], "year": Reckonings.year(wrong), "count": sim.state.reckonings.revolt.get("with", []).size()}
+				if whom == null:
+					out.words.whom = "whoever did it"
 		"folk", "folks", "stranger", "runaway":
 			who = _any(sim, Government.adults(sim))
 		"freed", "worked":
@@ -253,6 +265,8 @@ static func _stands(sim: Sim, matter: Dictionary) -> bool:
 	var id: int = matter.get("heirloom", 0) # none in a save from before heirlooms
 	if id and not (Heirlooms.list(sim)[id].place == matter.folk if list()[matter.key].about == "heirloom_lost" else _carried(sim, id) and Heirlooms.list(sim)[id].owner == matter.who):
 		return false
+	if matter.get("wrong", 0) and Reckonings.wrong_of(sim, matter.wrong).get("settled", "over") != "":
+		return false
 	return [matter.who, matter.whom].all(func(id: int) -> bool: return id == 0 or sim.people[id].here())
 
 
@@ -285,6 +299,8 @@ static func why_not_choose(sim: Sim, matter: Dictionary, option: Dictionary) -> 
 		return "There isn't enough food to spare" if items.is_empty() else "It takes %s" % " and ".join(items.map(func(kind: String) -> String: return Factions.goods([kind, int(option.cost[kind])])))
 	if (option.effects.has("join") or option.effects.has("return")) and sim.residents().size() >= Migrants.FULL:
 		return "There is no room for %s here" % matter.words.get("guest", matter.words.get("past", ""))
+	if option.effects.has("atone"):
+		return Reckonings.why_not(sim, Reckonings.wrong_of(sim, matter.wrong), option.effects.atone)
 	return ""
 
 
@@ -395,6 +411,10 @@ static func _do(sim: Sim, matter: Dictionary, effect: String, size: Variant, why
 				one.owners.append(whom.id)
 				Heirlooms.tell(sim, matter.heirloom, "The village took it from %s and gave it to %s" % [who.name, whom.name])
 				sim.note("heirloom_passed", whom, null, one.name)
+		"atone":
+			Reckonings.atone(sim, Reckonings.wrong_of(sim, matter.wrong), size, matter.who)
+		"revolt":
+			Reckonings.answer(sim, size)
 		"heirloom_kept":
 			Heirlooms.command(sim, {"do": "heirloom", "id": matter.heirloom, "kept": true})
 		"heirloom_home":

@@ -1,0 +1,208 @@
+{
+ "own": {
+  "practices": {
+   "food_everyone": {
+    "name": "Sharing alike",
+    "text": "However little there is, everyone eats.",
+    "broken": "We always shared alike",
+    "minds": 0,
+    "law": [
+     "food",
+     "everyone"
+    ]
+   },
+   "food_workers": {
+    "name": "Workers eat first",
+    "text": "When food is short, those who can't work wait.",
+    "broken": "Those who work have always eaten first",
+    "minds": 2,
+    "law": [
+     "food",
+     "workers"
+    ]
+   },
+   "food_children": {
+    "name": "Children eat first",
+    "text": "When food is short, the grown wait.",
+    "broken": "Children have always eaten first",
+    "minds": 0,
+    "law": [
+     "food",
+     "children"
+    ]
+   },
+   "hours_short": {
+    "name": "Afternoons at the fire",
+    "text": "Work stops in the afternoon.",
+    "broken": "The afternoons used to be ours",
+    "minds": 0,
+    "law": [
+     "hours",
+     "short"
+    ]
+   },
+   "hours_long": {
+    "name": "Working after dark",
+    "text": "Work goes on into the evening.",
+    "broken": "We always worked on after dark",
+    "minds": 2,
+    "eases": 3,
+    "law": [
+     "hours",
+     "long"
+    ]
+   },
+   "crime_forgive": {
+    "name": "Forgiving",
+    "text": "Whoever steals or strikes another is forgiven.",
+    "broken": "We always forgave",
+    "minds": 0,
+    "law": [
+     "crime",
+     "forgive"
+    ]
+   },
+   "crime_confine": {
+    "name": "The day shut away",
+    "text": "Whoever steals or strikes another is shut away for a day.",
+    "broken": "Wrongs always cost a day",
+    "minds": 0,
+    "law": [
+     "crime",
+     "confine"
+    ]
+   },
+   "crime_banish": {
+    "name": "Sending wrongdoers away",
+    "text": "Whoever steals or strikes another is sent away.",
+    "broken": "Wrongdoers were always sent away",
+    "minds": 2,
+    "law": [
+     "crime",
+     "banish"
+    ]
+   },
+   "feast": {
+    "name": "The yearly feast",
+    "text": "In autumn everyone eats until they can't stand up.",
+    "broken": "There was always a feast",
+    "minds": 0,
+    "does": "On the third day of every autumn, if there is food for more than five days. Everyone is happier for four days"
+   },
+   "god_first": {
+    "name": "Feeding the god first",
+    "text": "Nobody eats while the god is hungry, if they can wait.",
+    "broken": "The god always ate first",
+    "minds": 2,
+    "does": "The god is brought food sooner, and adults wait a little longer for theirs while it is hungry"
+   },
+   "open_door": {
+    "name": "Taking strangers in",
+    "text": "Whoever asks to stay may stay.",
+    "broken": "We always took people in",
+    "minds": 0,
+    "event": "joined",
+    "breaks": "newcomers_refused"
+   },
+   "closed_door": {
+    "name": "Turning strangers away",
+    "text": "Whoever asks to stay is sent on.",
+    "broken": "We never let strangers in",
+    "minds": 1,
+    "event": "newcomers_refused",
+    "breaks": "joined"
+   },
+   "harvest": {
+    "name": "Taking from one to save another",
+    "text": "Somebody gives a part of their body when another needs it.",
+    "broken": "One was always asked to give",
+    "minds": 5,
+    "event": "deed_harvest",
+    "dark": true
+   },
+   "feed": {
+    "name": "Feeding people to the god",
+    "text": "Somebody is led to the god, and doesn't come back.",
+    "broken": "The god was always given someone",
+    "minds": 6,
+    "event": "deed_feed",
+    "dark": true
+   },
+   "sacrifice": {
+    "name": "The gift to the shrine",
+    "text": "Somebody dies at the shrine each year.",
+    "broken": "The shrine always had its gift",
+    "minds": 6,
+    "event": "deed_sacrifice",
+    "dark": true
+   },
+   "blood": {
+    "name": "Cutting the god",
+    "text": "The god's blood is drawn each year.",
+    "broken": "We always drew its blood",
+    "minds": 3,
+    "event": "deed_blood",
+    "dark": true
+   },
+   "tithe": {
+    "name": "The blood tithe",
+    "text": "Every adult gives blood.",
+    "broken": "We always gave our blood",
+    "minds": 4,
+    "event": "deed_tithe",
+    "dark": true
+   },
+   "eat": {
+    "name": "Eating the dead",
+    "text": "The dead feed the living.",
+    "broken": "The dead always fed us",
+    "minds": 5,
+    "event": "deed_eat",
+    "dark": true
+   }
+  }
+ },
+ "events": {
+  "custom_named": {
+   "text": "It is a custom now: {what}.",
+   "notable": true
+  },
+  "custom_forgotten": {
+   "text": "Nobody keeps the old custom any more: {what}.",
+   "notable": true
+  },
+  "custom_ended": {
+   "text": "The village was told that a custom is over: {what}. Those who grew up with it took it hard.",
+   "notable": true
+  },
+  "feast": {
+   "text": "The village held its yearly feast.",
+   "notable": true
+  },
+  "feast_missed": {
+   "text": "There was too little food for the yearly feast.",
+   "notable": true
+  }
+ },
+ "ties": {
+  "custom_split": {
+   "points": -10,
+   "text": "Wants our ways gone",
+   "accuse": "We have always done it. Who are you to say it's over?",
+   "deny": "Always isn't a reason.",
+   "tell": "{who} never liked how we do things. Now look."
+  }
+ },
+ "tuning": {
+  "custom_years": {
+   "group": "The village",
+   "value": 6,
+   "min": 1,
+   "max": 20,
+   "step": 1,
+   "unit": "years",
+   "meaning": "How many years the village has to do something before it becomes a custom.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}

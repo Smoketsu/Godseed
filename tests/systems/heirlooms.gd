@@ -105,6 +105,22 @@ func test_it_is_taken_and_comes_home(t: SceneTree) -> void:
 		t.check(one.place == ("gone" if way == "robbed" else "") and sim.stock("spear") == (0 if way == "robbed" else 1), "%s: it is at '%s', %d in store" % [way, one.place, sim.stock("spear")])
 
 
+## A party that went after it comes home, even if it was bought back while they were away.
+func test_a_party_comes_home_without_it(t: SceneTree) -> void:
+	var made := _village(t, 5) # [game, owner, ID]
+	var sim: Sim = made[0] # the game
+	var place := "lost_%d" % made[2] # where they look for it
+	made[1].gear = {}
+	Heirlooms.taken(sim, made[2], "husbandry")
+	sim.state.expeditions.trip = {"place": place, "people": [sim.living()[1].id, sim.living()[2].id], "back": sim.day, "asks": 0, "meet": "guarded", "chosen": 0, "items": {}, "study": 0.0, "hurt": [], "recruits": 0, "hungry": false, "said": "", "keeps": 1.0}
+	for id in sim.state.expeditions.trip.people:
+		sim.go_away(sim.people[id])
+	Factions.bring(sim, Heirlooms._key(Heirlooms.list(sim)[made[2]], made[2]), 1, sim.doorstep())
+	Expeditions.new_day(sim)
+	t.check(sim.living().size() == 5 and sim.state.expeditions.trip.is_empty(), "they never came home")
+	t.check(sim.stock("spear") == 1 and not Expeditions.places(sim).has(place), "%d in store, and the camp is still there" % sim.stock("spear"))
+
+
 ## Kept in the store it can be sold for a good price, and that hurts its owner.
 func test_selling_it_hurts(t: SceneTree) -> void:
 	var made := _village(t, 2) # [game, owner, ID]
