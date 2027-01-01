@@ -1358,6 +1358,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `FULL` | Most trees on the ground, as a share of how many there were at the start. | share | share | Fixed |
 | `CLEAR` | Tiles kept clear around anything built or painted. | tiles | tiles | Fixed |
 | `SEEDING` | Trees that seed each day at least, however few stand, so that a thin wood grows back as fast as a thick one. | trees | trees | Fixed |
+| `ROUND` | How far round a tile the way past a new tree may lead. | tiles | tiles | Fixed |
 
 ## sim/systems/workplaces.gd
 

@@ -69,3 +69,21 @@ func test_the_old_slow_down_and_settle(t: SceneTree) -> void:
 	sim._die(p, "old age")
 	Heirlooms._pass(sim, id)
 	t.check(Heirlooms.list(sim)[id].owner == r.id and not Heirlooms.list(sim)[id].has("heir"), "someone else got it")
+
+
+func test_a_newborn_neither_hides_food_nor_shouts(t: SceneTree) -> void:
+	var sim: Sim = Sim.start(2) # a normal map
+	var p: Person = sim.living()[0] # made young
+	var q: Person = sim.living()[1] # who wrongs them
+	p.traits = ["egg_drawn", "hot_tempered"]
+	sim.day_time = 0.95 # night, when the egg-drawn walk to it
+	p.hunger = 1.0
+	p.warmth = 1.0
+	p.rest = 1.0
+	p.trait_at = {}
+	t.check(Traits.wants(sim, p) == "egg_drawn", "a grown person did not follow their trait")
+	p.age_years = 0
+	p.trait_at = {}
+	t.check(Traits.wants(sim, p) == "", "a newborn followed a trait")
+	Traits.wrong(sim, p, q, "shouted", "Someone was unkind")
+	t.check(not p.trait_at.has("hot_tempered"), "a newborn shouted")

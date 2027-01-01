@@ -22,6 +22,9 @@ The early falls in the marsh came from the scripted player, not from the land: i
 
 | Change | Why | Variables affected |
 |---|---|---|
+| A new tree never grows where it would close the only way through | In the heights a tree grew across a gap behind a squad of ten. They starved with 300 food at home | `ROUND` 6 tiles (new), `SEEDING` 2000 (was 1500, so that woods grow back as fast as before), in `woods.gd` |
+| Children under three no longer follow their traits or shout when wronged | A newborn hid ten pieces of food | `Lives.FOLLOWS` in `Traits.wants()` and `Traits.wrong()` |
+| The scripted player finds a place for a cabin when no clear ground is left | On the heights it built none, and its people froze | `site()` in `tests/bot.gd` |
 | A warning in autumn and winter when there are more people than beds | People without a bed slept outside and froze, and nothing said so | `beds` in `Sim.warnings()` (new) |
 | The scripted player buys food when it is hungry, and only makes a prison of a room nobody needs | Both are what the warnings tell a player to do | `play()` in `tests/systems/trade.gd` and `prisoners.gd` |
 

@@ -37,7 +37,7 @@ static func has(p: Person, key: String) -> bool:
 
 ## The trait `p` would follow now, or "". It only looks, so it can be asked at any time.
 static func wants(sim: Sim, p: Person) -> String:
-	if p.traits.is_empty() or sim.tick < p.break_until or sim.storm or p.hunger < 0.25 or p.warmth < 0.35 or p.rest < 0.15 or p.id in sim.singers:
+	if p.age_years < Lives.FOLLOWS or p.traits.is_empty() or sim.tick < p.break_until or sim.storm or p.hunger < 0.25 or p.warmth < 0.35 or p.rest < 0.15 or p.id in sim.singers:
 		return ""
 	for key in p.traits.map(func(one: String) -> String: return "hoarder" if one == "survivor" else one): # a survivor hides food as a hoarder does
 		if sim.tick >= p.trait_at.get(key, 0) and _ready_for(sim, p, key):
@@ -237,7 +237,7 @@ static func hungriest_near(sim: Sim, p: Person) -> Person:
 static func wrong(sim: Sim, p: Person, who: Person, key: String, text: String) -> void:
 	p.remember(key, text, -6, sim.tick + sim.ticks(0.8))
 	Ties.feel(sim, p, who, key)
-	if not has(p, "hot_tempered") or not p.awake() or sim.tick < p.trait_at.get("hot_tempered", 0):
+	if p.age_years < Lives.FOLLOWS or not has(p, "hot_tempered") or not p.awake() or sim.tick < p.trait_at.get("hot_tempered", 0):
 		return
 	p.trait_at.hot_tempered = sim.tick + sim.ticks(0.5)
 	say(sim, p, "hot_tempered")
