@@ -73,9 +73,14 @@ static func appetite(sim: Sim) -> float:
 	return (most if size(sim) == 2 else minf(most, 1.0 + age(sim) * PORTION_A_YEAR)) * (1.0 + GREED * Belief.power(sim, "devourer"))
 
 
+## People's portions in one full meal: those of a day, or of several for a form that eats seldom.
+static func belly(sim: Sim) -> float:
+	return appetite(sim) * Forms.of(sim).gulp
+
+
 ## How fast the god learns at its age, beside a hatchling, as a multiplier.
 static func learns(sim: Sim) -> float:
-	return 1.0 if age(sim) < 6.0 else 0.67 if age(sim) < 16.0 else 0.33
+	return 1.0 if age(sim) < 6.0 or Forms.of(sim).get("steady", false) else 0.67 if age(sim) < 16.0 else 0.33
 
 
 ## Each day the god is a little older, and its body may grow.

@@ -345,8 +345,8 @@ func _tend_god(sim: Sim, p: Person) -> Dictionary:
 	if g.hunger < 0.4 - slack + Customs.sooner(sim):
 		var food := food_for(sim, p) # what to bring
 		if food:
-			var each: float = Data.items[food.kind].food / Growing.appetite(sim) # hunger restored by one piece
-			var amount := mini(clampi(roundi((1.0 - g.hunger) / each), 1, int(5 * Growing.appetite(sim))), food.count - food.reserved) # pieces to bring
+			var each: float = Data.items[food.kind].food / Growing.belly(sim) # hunger restored by one piece
+			var amount := mini(clampi(roundi((1.0 - g.hunger) / each), 1, int(5 * Growing.belly(sim))), food.count - food.reserved) # pieces to bring
 			return task("tend", "Feeding %s" % g.name, [["go", food.cell], ["take", food.id, amount], ["meet", g.id], ["feed_god"]], ["egg0"], [[food.id, amount]])
 	return _sit_with_egg(sim, p, 0) if g.company < 0.45 - slack else Den.stock(sim, p, self)
 

@@ -172,8 +172,9 @@ A big god needs room, and is worth it. Each of these has its own file in `sim/sy
 
 - **Canine**: loyal, and learns fastest from your hand. Once it is big it needs wide roads and can't go below ground. It misbehaves when it is lonely.
 - **Slime**: pours through doors, lanes and stairs at any size, and below ground. It puts out forest fires, fills a broken wall when enemies come, draws illness out of people into itself, and keeps food near it fresh for longer. Whatever it lies on may dissolve, so mark it a den with nothing in it. It takes on the colour and nature of what it eats. It copies people more than it minds your hand, and until it trusts you (60) its panel doesn't say what it feels, so go by its shape.
+- **Serpent**: patient, slow to grow lonely or angry, and never too old to learn. It eats about every three days, and then until it is full, so one meal can empty the store. It fits lanes, doors and tunnels at any size. Its body lies behind it, and people climb over a big one slowly, so give it a den, where it coils up. It coils round the shrine on some evenings and whenever enemies come, and no enemy gets through its coils. Point at a building (G) to have it guard that instead.
 
-`data/more/forms.json` says what differs, one entry for each form, and `sim/systems/forms.gd` explains each part of an entry. What only a slime does is in `sim/systems/slime.gd`.
+`data/more/forms.json` says what differs, one entry for each form, and `sim/systems/forms.gd` explains each part of an entry. What only one form does is in `sim/systems/slime.gd` and `sim/systems/serpent.gd`.
 
 **To add a form:** add its entry to `data/more/forms.json`, draw it in `tools/make_art.py` (`FORMS`), and give any action only it has a `_try_` function in `sim/god_mind.gd`. The tests in `tests/systems/forms.gd` say what is missing.
 

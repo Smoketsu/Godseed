@@ -4,6 +4,18 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 
 ## Unreleased
 
+### The serpent (Milestone 7)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| **A third form of the god: the serpent.** Choose it in the menu, or leave it to the seed | The plan: three forms, each leading to a village built differently | `data/more/forms.json`, `art/god_serpent.png` |
+| It fits wherever people go, at every size, below ground too | "Fits lanes and old tunnels" | `roads` [1, 1, 1] |
+| Its body lies behind it, longer as it grows. People climb over a big one at a third of their pace. In a den it coils up and is in nobody's way | "Its length blocks a road" | `LENGTH` 2, 6, 12 tiles, `CLIMB` 0.35; `sim.state.serpent.trail` |
+| It coils round the shrine on some evenings and whenever enemies come, or round a building you point at. No enemy gets through its coils, and it bites those who try | "Coils round the shrine or a house to protect it" | action `coil`; `RING` 1, 1, 2 tiles, `WATCH` 0.25 days, `Serpent.bars()`; `keeps`, `until` |
+| One full meal is three days of food, and it eats until it is full. In all it eats as much as a canine | "Eats rarely", and "one meal empties a store" | `gulp` 3, `eats_at` 0.3, `FULL` 0.85, `Growing.belly()` (new) |
+| It grows lonely and angry slowly, learns less from each lesson, and doesn't learn more slowly as it grows old | "Patient", and "each learns in its own way" | `lonely` 0.4, `anger` 0.5, `hand` 0.8, `copies` 0.7, `steady` |
+| What people believe shows in its hood, jaw, eyes and face | The plan | `SERPENT` in `tools/make_art.py` |
+
 ### The slime (Milestone 7)
 
 | Change | Why | Variables affected |

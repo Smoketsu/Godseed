@@ -533,10 +533,75 @@ def slime_pose(belief, top, eyes, mood):
     return outline(im)
 
 
+# The serpent's poses, in the order of GOD. Each gives: coils (width of each loop it rests on, lowest first), neck (points from the coils to its head),
+# and mood ("" or "tongue", "gape", "sway", "aside", "wide", "strike", "shut" or "rattle").
+SERPENT = {
+    "calm": dict(coils=(20, 14), neck=[(14, 15), (17, 11), (17, 7), (20, 5)], mood="tongue"),
+    "walk_1": dict(coils=(), neck=[(2, 19), (7, 17), (12, 20), (17, 18), (20, 14), (23, 12)], mood=""),
+    "walk_2": dict(coils=(), neck=[(2, 20), (7, 20), (12, 17), (17, 18), (20, 15), (23, 13)], mood=""),
+    "wary": dict(coils=(20, 14), neck=[(12, 15), (9, 11), (10, 7), (14, 6)], mood="wide"),
+    "hungry": dict(coils=(20,), neck=[(14, 18), (18, 14), (20, 14), (22, 16)], mood="gape"),
+    "playful": dict(coils=(16,), neck=[(12, 18), (7, 13), (14, 9), (9, 4), (16, 3)], mood="sway"),
+    "guilty": dict(coils=(22, 16), neck=[(15, 15), (19, 15), (21, 18)], mood="aside"),
+    "afraid": dict(coils=(22, 18, 12), neck=[(12, 13), (14, 12)], mood="wide"),
+    "angry": dict(coils=(20, 14), neck=[(13, 15), (9, 10), (13, 5), (20, 6)], mood="strike"),
+    "proud": dict(coils=(20, 14), neck=[(14, 15), (15, 10), (15, 4), (18, 3)], mood="shut"),
+    "howl": dict(coils=(20, 14), neck=[(14, 15), (18, 13), (20, 10)], mood="rattle"),
+    "asleep": dict(coils=(24, 18, 10), neck=[(15, 13), (18, 14)], mood="shut"),
+}
+
+
+def serpent_pose(belief, coils, neck, mood):
+    """Returns the serpent, 30 by 24 pixels and looking right, in one pose. The parts are explained above SERPENT; `belief` is one of BELIEFS.
+    The rest of its body is drawn by view/world_view.gd, in the same two colours."""
+    im = tile(30, 24)
+    draw = ImageDraw.Draw(im)
+    skin, band, belly = (PAL[name] + (255,) for name in ("sand", "rust", "bone"))  # its colours
+    for k, wide in enumerate(coils):
+        y = 19 - k * 3  # middle of this loop
+        draw.ellipse((14 - wide // 2, y - 2, 14 + wide // 2, y + 2), fill=skin, outline=PAL["clay"] + (255,))
+        for x in range(14 - wide // 2 + 3, 14 + wide // 2 - 1, 5):
+            draw.rectangle((x, y - 1, x + 1, y + 1), fill=band)
+    draw.line(neck, fill=skin, width=4, joint="curve")
+    for x, y in neck[1:-1]:
+        draw.rectangle((x - 1, y - 1, x + 1, y), fill=band)
+        im.putpixel((x, y), PAL["gold"] + (255,))
+    hx, hy = neck[-1]  # its head
+    if belief == "guardian":  # a broad hood, held open
+        draw.ellipse((hx - 6, hy - 2, hx + 1, hy + 9), fill=band)
+        draw.ellipse((hx - 5, hy - 1, hx, hy + 8), fill=belly)
+        draw.rectangle((hx - 3, hy + 2, hx - 2, hy + 4), fill=PAL["gold"] + (255,))
+    draw.ellipse((hx - 3, hy - 2, hx + 3, hy + 2), fill=skin)
+    draw.rectangle((hx + 1, hy - 1, hx + 5, hy + 1), fill=skin)
+    draw.line((hx + 1, hy + 2, hx + 4, hy + 2), fill=belly)
+    if mood in ("gape", "strike") or belief == "devourer":  # its jaw opens, and much too far if people think it hungry
+        far = 6 if belief == "devourer" else 4  # how far
+        draw.polygon([(hx, hy + 1), (min(29, hx + 7), hy), (min(29, hx + 5), min(23, hy + far))], fill=PAL["blood"] + (255,))
+        draw.line((hx, hy + 2, min(29, hx + 5), min(23, hy + far)), fill=skin, width=2)
+        for x in (hx + 4, hx + 6):
+            rect(im, min(29, x), hy + 1, min(29, x), hy + 2, "white")
+    elif mood == "tongue":
+        draw.line((hx + 6, hy + 1, min(29, hx + 9), hy + 2), fill=PAL["berry"] + (255,))
+    if belief == "judge":  # a white face
+        rect(im, hx - 2, hy - 2, hx + 4, hy + 1, "white")
+    if mood == "shut":
+        rect(im, hx, hy - 1, hx + 1, hy - 1, "slate")
+    elif belief == "healer":  # pale eyes that shine
+        rect(im, hx - 1, hy - 2, hx + 2, hy, "foam")
+        rect(im, hx, hy - 2, hx + 1, hy - 1, "white")
+    else:
+        rect(im, hx, hy - (2 if mood in ("wide", "strike") else 1), hx + 1, hy - 1, "ember" if mood == "strike" else "gold")
+        im.putpixel((hx + (0 if mood == "aside" else 1), hy - 1), PAL["ink"] + (255,))
+    if mood == "rattle":
+        for k, (x, y) in enumerate(((5, 14), (4, 11), (5, 8), (4, 5))):
+            rect(im, x, y, x + 2, y + 2, "gold" if k % 2 else "bone")
+    return outline(im)
+
+
 # What people can make of the god by believing it, in the order of the rows of its sheets; view/art.gd names the same order.
 BELIEFS = ["", "guardian", "devourer", "healer", "judge"]
 # Each form of the god -> (what draws it in one pose, its poses). Each becomes art/god_FORM.png.
-FORMS = {"canine": (god_pose, GOD), "slime": (slime_pose, SLIME)}
+FORMS = {"canine": (god_pose, GOD), "slime": (slime_pose, SLIME), "serpent": (serpent_pose, SERPENT)}
 
 
 def god_sheet(form):

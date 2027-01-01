@@ -15,6 +15,8 @@ signal changed
 const ZOOMS: Array[float] = [1.0, 1.5, 2.0, 3.0, 4.0]
 ## Camera speed at zoom 1. Unit: screen pixels per second.
 const PAN := 700.0
+## Half the width of a small serpent's body. Unit: pixels.
+const THICK := 3.0
 ## The most a god that fits anywhere is drawn at indoors and below ground. Unit: multiplier.
 const SQUEEZED := 1.3
 
@@ -324,9 +326,28 @@ func _draw_god() -> void:
 		at.y -= absf(sin(_clock * 6.0)) * 1.5
 	elif pose == "afraid":
 		at.x += roundf(_sway(1.0, 24.0)) * 0.6
+	if sim.god_form == "serpent":
+		_draw_body(at, size)
 	Art.draw_god(_actors, at, pose, left, size, Forms.look(sim))
 	if g.carry_count > 0:
 		_actors.draw_texture_rect_region(Art.ATLAS, Rect2(at + Vector2(-13 if left else 3, -13), Vector2(10, 10)), Art.region(Art.item_place(g.carry_kind)))
+
+
+## Draws the serpent's body behind its head, which is at `at` (pixels), `size` times as thick as a small one's.
+func _draw_body(at: Vector2, size: float) -> void:
+	var points: Array = [] # the middle of it, from its head back
+	if not Serpent.coiled(sim):
+		points.append(at + Vector2(0, -3))
+	for c in Serpent.body(sim).slice(0 if Serpent.coiled(sim) else 1):
+		if c.z == layer:
+			points.append(tile_middle(c) + Vector2(0, 4))
+	if Serpent.coiled(sim) and points.size() > 1:
+		points.append(points[0])
+	for pass_by in [[1.5, Art.INK], [0.0, Color("c4a06c")]]: # its edge, then its skin
+		for k in points.size() - 1:
+			for part in 4: # circles between two tiles
+				var thick := THICK * size * (1.0 if Serpent.coiled(sim) else lerpf(1.0, 0.35, (k + part / 4.0) / points.size())) # thinner toward its tail
+				_actors.draw_circle(points[k].lerp(points[k + 1], part / 4.0), thick + pass_by[0], Color("a05236") if pass_by[0] == 0.0 and part == 0 else pass_by[1])
 
 
 ## Shows the player's hand doing `act` to the hatchling, for a moment.
