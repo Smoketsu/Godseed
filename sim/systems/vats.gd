@@ -28,7 +28,7 @@ const GROWS := 5
 ## The vatborn from which one says a name. Unit: vatborn grown.
 const NAMED := 3
 ## Chance in a day that one wakes after that, the day it is grown included, so that using them at once doesn't avoid it. Unit: share.
-const WAKES := 0.2
+const WAKES := 0.35
 ## How long someone awake waits for an answer before they walk off. Unit: days.
 const WAITS := 4
 ## What each step of "known" does to everyone's mood while the vats are in use. Unit: mood points.
