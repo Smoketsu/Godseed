@@ -94,6 +94,8 @@ static func new_season(sim: Sim) -> void:
 				choices.append(key)
 		mine.trouble = choices[stream.randi() % choices.size()]
 		mine.before = mine.trouble
+		if sim.tune.hard_years < 1.0 and stream.randf() >= sim.tune.hard_years:
+			mine.trouble = "" # an easy year
 	if mine.trouble and sim.season() == strikes(mine.trouble) - 1:
 		sim.note("omen", null, null, Data.more.happenings.own.troubles[mine.trouble].omen)
 	elif mine.trouble and troubled(sim, mine.trouble):
@@ -321,7 +323,7 @@ static func weather(sim: Sim) -> float:
 	if not sim.state.has("happenings"): # a new game asks before anything has begun
 		return sim.map.land().degrees
 	var spell: Array = sim.state.happenings.weather # the last one
-	return sim.map.land().degrees + (spell[0] if sim.tick < spell[1] else 0.0) + (LONG_WINTER if troubled(sim, "long_winter") else 0.0)
+	return sim.map.land().degrees + (spell[0] if sim.tick < spell[1] else 0.0) + (LONG_WINTER * maxf(1.0, sim.tune.hard_years) if troubled(sim, "long_winter") else 0.0)
 
 
 ## A dry summer, or a dry land, slows the crop on tile `i`.

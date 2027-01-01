@@ -136,6 +136,7 @@ func _draw_path(p: Person) -> void:
 
 ## Has `text` written centred at `at` (screen pixels) in `font` at `points` in `colour`, with a dark edge so it reads over anything.
 func _text(font: Font, at: Vector2, text: String, points: int, colour: Color) -> void:
+	points = roundi(points * Look.text)
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x # width on screen
 	var start := (at - Vector2(width / 2.0, 0)).round() # left end of the line
 	_words.append([font, start, text, points, colour])

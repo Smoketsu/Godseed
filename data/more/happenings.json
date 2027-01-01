@@ -247,6 +247,16 @@
   }
  },
  "tuning": {
+  "hard_years": {
+   "group": "Danger",
+   "value": 1,
+   "min": 0,
+   "max": 2,
+   "step": 0.25,
+   "unit": "chance, or multiplier above 1",
+   "meaning": "Chance each year, from the second, that one season of it is hard, such as a long winter or a flood. Above 1, long winters are also that much colder.",
+   "changed_by": "Difficulty of a new game, tuning panel"
+  },
   "event_rate": {
    "group": "The village",
    "value": 0.85,
