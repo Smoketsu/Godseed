@@ -108,6 +108,8 @@ static func price_words(sim: Sim, key: String) -> String:
 
 ## Why `key` can't be done at tile `c` now, or "".
 static func why(sim: Sim, key: String, c: Vector3i) -> String:
+	if Mortal.gone(sim):
+		return "The god is dead, and nobody answers"
 	var shrines := Worship.shrines(sim) # where faith gathers
 	if shrines.is_empty():
 		return "Miracles need a shrine"

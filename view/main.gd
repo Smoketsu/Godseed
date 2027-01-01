@@ -27,6 +27,8 @@ var last_speed: int = 1
 var replay: Reports.Replay
 ## Day of the last checkpoint. Unit: days. Range: 0 upward. Changed by: _morning().
 var checked_day: int = -1
+## True once the last page of a game that is over has been shown. Unit: none. Range: true or false. Changed by: play(), _tick().
+var ended: bool = false
 
 
 ## Builds the screen, then continues the newest autosave or starts a new game.
@@ -64,6 +66,7 @@ func play(game: Sim) -> void:
 	windows.replaying = false
 	owed = 0.0
 	checked_day = sim.day
+	ended = false
 	Reports.checkpoint(sim)
 	world.show_game(sim)
 	hud.picked = {}
@@ -117,6 +120,11 @@ func _tick() -> void:
 		set_speed(1)
 	if sim.day != checked_day:
 		_morning()
+	if sim.state.ruins.over and not ended:
+		ended = true
+		set_speed(0)
+		windows.close()
+		windows.open("last")
 
 
 ## Autosaves and starts a new stretch for reports. Shows the summary after the first winter.
@@ -146,6 +154,12 @@ func _do(what: String, value: String) -> void:
 		"new_hatched":
 			_do("new", value)
 			give({"do": "hatch"})
+		"again":
+			var old := Ruins.legacy(sim) # what is left of this village
+			play(Sim.start(randi() % 1000000, 8, old.biome))
+			Ruins.remember(sim, old)
+			Reports.checkpoint(sim)
+			hud.tell("The same country, years later. The old village is on the World map. Press Space to begin.")
 		"save":
 			hud.tell("Saved as %s" % value if Reports.save_game(sim, value) else "The save failed. Is the disk full?")
 		"load":
@@ -165,9 +179,9 @@ func _do(what: String, value: String) -> void:
 			_quit()
 
 
-## Saves the game being played as `name`, unless it is a replay.
+## Saves the game being played as `name`, unless it is a replay or is over.
 func _keep(name: String) -> void:
-	if replay == null and not sim.living().is_empty():
+	if replay == null and not sim.state.ruins.over:
 		Reports.save_game(sim, name)
 
 

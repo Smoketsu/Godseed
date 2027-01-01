@@ -10,13 +10,22 @@ const AREA := "The god"
 ## A few words for the list beside the pages, and whether it needs the player. `sim` is the game.
 static func status(sim: Sim) -> Array:
 	var ready := Growing.stage(sim) == 0 and Growing.needs(sim).all(func(one: Array) -> bool: return one[1]) # whether the festival can be held
+	if Mortal.gone(sim):
+		return ["An egg again" if sim.state.mortal.phase == "egg" else "Dead", sim.state.mortal.phase == "egg" and sim.state.mortal.choice == ""]
 	return ["Festival ready" if ready else ("Aged %d" % int(Growing.age(sim)) if sim.god else "An egg"), ready]
 
 
 ## Fills `box` with the page about `sim`. `send` gives an order.
 static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	var own: Dictionary = Data.more.growing.own # shorthand
-	if sim.god == null:
+	if Mortal.gone(sim):
+		for line in Mortal.lines(sim):
+			Look.label(box, line[0], Art.BONE if line[1] == "plain" else Art.SLATE, 14, 620)
+		if sim.state.mortal.phase == "egg":
+			var both := Look.row(box) # the two choices
+			for choice in [["hatch", "Warm it and hatch it", "People keep fires by it, and it takes ichor from the shrine"], ["leave", "Leave it cold", "People live without a god. You can change your mind"]]:
+				Look.choice(both, choice[1], sim.state.mortal.choice == choice[0], func() -> void: send.call({"do": "egg", "choice": choice[0]}), choice[2])
+	elif sim.god == null:
 		Look.label(box, "The god is still an egg.", Art.SLATE, 14, 620)
 	else:
 		Look.label(box, "%s, aged %d" % [sim.god.name, int(Growing.age(sim))], Art.GOLD, 16)

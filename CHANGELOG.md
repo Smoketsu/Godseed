@@ -14,6 +14,43 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | **Children copy.** From three they follow a grown-up they like, learn a little of what they see, and remember who they watched at what. At sixteen they take up that trade, and often one of that person's habits. Their card says from whom | The plan: growing up shows | `sim/systems/lives.gd`, `data/more/lives.json` (new); `seen`, `from`, `trade`, `habit`; `NEAR` 6, `FAR` 25, `STAYS` 20, `APART`, `COPIES` 1, `KNOWS` 4, `TAKES_UP` 2 |
 | **The old slow down and settle their affairs.** From 55 they walk and work more slowly and teach better, and their hair goes grey. They say who gets their heirloom, which ends any quarrel about it, and go to make peace with whoever they like least. That can end a feud | The plan: growing old shows | `SLOWS` 0.015 a year, never below 0.6; `WISER` 0.03 a year, up to 0.5; `peace`, `heir` (on an heirloom), `SOFTER` 12, `ENDS` 0.35 |
 
+### What is passed on (Milestone 6, part 2)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| The Families page shows **who comes from whom**, living and dead, back to the founders. Cards name grandparents and count descendants | The plan: a family page | `sim/systems/lineage.gd`, `data/more/lineage.json` (new), `Lineage.tree()` |
+| A dead parent's **bed** goes to a child without one, or to a grown child with a worse one | The plan: children inherit their home | `HOME` +4 mood for 10 days |
+| A newborn starts with half of what the god feels for its parents, and feels half of what they feel for it. Their own children get half of that | The plan: children inherit, and grandchildren less | `PASSES` 0.5 |
+| The god **knows the grandchildren** of people it loved. When it first meets one, it puts its head down for them | The plan | `KNOWS_FROM` 3 years, `NEAR` 5 tiles, `KNOWN` +25 and +20 |
+| When the **last founder dies**, the village marks the day, and its story so far is written from the Chronicle. It can be read on the Families page | The plan | `Tale` (new), `A_YEAR` 4, `weights`, `MARKED` +5 mood for 5 days, `pages`, `last` |
+| Heirlooms now go to the owner's children. Until now they went to the owner's parents | A mistake in milestone 5: the family tie was read the wrong way round | `Heirlooms._claims()` |
+
+### The god can die (Milestone 6, part 3)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| **The god has health, and can die.** Raiders who come to kill it, hunger, wounds nobody looks after and too much blood drawn can do it. Anyone else leaves it alone once it is down to a quarter of its health, and wounds cost it at most 60% a day, so there is time to save it. There are warnings at half and at a quarter | The plan: a god that can be lost | `sim/systems/mortal.gd`, `data/more/mortal.json` (new); `WARNS` 0.5 and 0.25, `BLED` 0.25, `HEALS` 0.3, `STARVES` 0.22, `BLEEDS` 0.6, `DRAINS` 0.3, `REFILLS` 0.1, `EMPTY` 0.95; `warned`, `drained` |
+| Up to four people **nurse** a badly hurt god at once, and those who love it stand in front of it in a fight | The plan | `NURSED` 0.6, `NURSES` 4, `NURSE` 0.5 a day, `SITS` 25 s, `LOVES` 25, `SHIELDS` 6 |
+| The Last Oath may send people to **kill** it. Three with ropes slow it down, and some carry torches | The plan: spears, ropes and fire | `kill` (on a raiding party), `kills` 0.35 (share), `ROPES`, `TORCHES` 0.3 |
+| When it dies the village mourns for a day, miracles stop and every settlement says something. The body lies in the crater for three days and becomes an **egg** | The plan | `phase`, `until`, `mourn`, `dead`, `LIES` 3, `GRIEF`, `WEIGHS` 8 days, `MOURNS` |
+| The Growth page asks **whether to hatch it**. That takes 50 ichor and a winter in which the egg is kept warm. As no god is there to make ichor, three faith do instead of each that is missing. The new god has the nature and form of the old one and remembers nobody. A village may also live without one: no miracles, no help in a fight and a lower mood, but fewer attacks by the Last Oath | The plan | `choice`, `fed`, `temper`, `PRICE` 50, `DRINKS` 10 a day, `FAITH` 3, `WITHOUT` -3 |
+
+### Starting again (Milestone 6, part 4)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| **When nobody is left, the game goes on.** The god waits among the graves and finds its own food and licks its wounds, or the egg waits. Raiders and wolves stay away, and prisoners walk off. What was built of wood falls down, and bushes and trees come up between the houses. Graves, stone walls, shrines and paving stay | The plan: the village is taken back | `sim/systems/ruins.gd`, `data/more/ruins.json` (new); `since`, `FALLS` 0.05 a day, `WEEDS`, `FORAGES` 0.35, `LICKS` 0.4, `PEACE` 4 days, `lasts` |
+| What gets harder over the years, such as raids, packs of wolves and the larger troubles, is counted **from the day the first people here came**. Wanderers get the same first year as the founders did | One to three people faced raids made for a village in its fourth year, and died within days | `began`, `Ruins.lived()` |
+| After five to nine days, but never in winter, **one to three wanderers** come with a little food, and the game goes on with them. A gentle god brings them berries, and a cruel one frightens them | The plan | `due`, `times`, `WAITS`, `COME`, `BRINGS`, `KIND` 0, `CRUEL` -0.35, `GIVES` 6, `FIRST`, `FELT` |
+| The game is **lost only when the god is dead and nobody is left**. Then the last page tells the whole story, and offers a new game in the same country. The old village is a ruin there, and a party that goes to it can bring home the heirlooms that were left | The plan | `over`; `Ruins.legacy()`, `remember()`, `Heirlooms.adopt()`, `Main.ended`, window "last" |
+
+### Long games stay small
+
+| Change | Why | Variables affected |
+|---|---|---|
+| At each year's end, everyday events of more than three years ago leave the Chronicle: songs, arguments, seasons, traders and the like. What matters stays. Old events no longer list witnesses who are dead or gone, and those dead for three years lose their memories and opinions | A save of a fifteen-year game was over 4 MB, most of it lists of who saw or heard what | `Sim.FADES` 3 years, `fades` (data/more/lineage.json), `_fade()` |
+| The god's anger over something out of reach reads better in the Chronicle | It said "is can't get to what it needs" | `Temper.RISES` |
+
 ### Food and shelter in hard lands
 
 | Change | Why | Variables affected |

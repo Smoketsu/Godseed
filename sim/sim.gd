@@ -17,8 +17,10 @@ const SEASONS: Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
 const SLOW := 20
 ## Independent random streams. Every system in Data.SYSTEMS has one of its own name too, so none can disturb the others.
 const STREAMS: Array[String] = ["map", "weather", "people", "social", "egg", "traits", "god"]
-## Most routine events kept. Chronicle events are never dropped. Unit: events.
+## Most routine events kept. Chronicle events stay, except those that fade. Unit: events.
 const ROUTINE_EVENTS := 1500
+## Years after which everyday events leave the Chronicle and nobody remembers what the dead thought. Unit: years.
+const FADES := 3
 ## Fewest of the newest spoken lines kept for the Chronicle. Unit: lines.
 const TALK := 400
 ## Food for each mouth that a village should have by winter: the season itself, and two days of spring before anything ripens. Unit: days.
@@ -268,9 +270,9 @@ func beings() -> Array:
 	return living() + ([god] if god else [])
 
 
-## The person, hatchling or creature with ID `id`, or null.
+## The person, hatchling or creature with ID `id`, alive or dead, or null.
 func being(id: int) -> Person:
-	return god if god and god.id == id else people.get(id, creatures.get(id))
+	return god if god and god.id == id else people.get(id, creatures.get(id, Mortal.ghost(self, id)))
 
 
 ## Moves the whole simulation forward one tick.
@@ -320,7 +322,7 @@ func _write_down() -> void:
 func _dawn() -> void:
 	if god:
 		GodMind.morning(self)
-	if god == null and day >= DAYS_PER_YEAR and (egg.lessons.has("winter") or egg.warmth > 0.5) and not living().is_empty():
+	if god == null and day >= DAYS_PER_YEAR and (egg.lessons.has("winter") or egg.warmth > 0.5) and not living().is_empty() and Mortal.ready(self):
 		GodMind.hatch(self)
 	Systems.ask("dawn", [self])
 
@@ -506,14 +508,35 @@ func _learn(key: String) -> void:
 
 ## Closes the year: the egg cracks if it was kept warm enough through the winter.
 func _end_year() -> void:
+	_fade()
 	if living().is_empty():
 		return
-	if day == DAYS_PER_YEAR and god == null:
+	if god == null and (day == DAYS_PER_YEAR or (Mortal.gone(self) and not Mortal.cold(self) and not egg.lessons.has("winter"))):
 		if egg.winter_warmth > 0.35 * DAYS_PER_SEASON and egg.warmth > 0.2:
 			_learn("winter")
 		else:
 			note("egg_still")
 	note("year", null, null, str(residents().size()))
+
+
+## Keeps old games short: everyday events of more than FADES years ago are dropped, others no longer list witnesses who are dead or gone,
+## and those dead as long lose their memories and opinions. What they did, their skills and their family stay.
+func _fade() -> void:
+	var before := day - FADES * DAYS_PER_YEAR # older than this
+	var fades: Array = Data.more.lineage.own.fades # kinds of everyday events
+	events = events.filter(func(e: Dictionary) -> bool: return e.day >= before or e.kind not in fades)
+	var here := func(id: int) -> bool: return people.has(id) and people[id].alive and not people[id].gone # whether they live here
+	for event in events:
+		if event.day >= before:
+			break
+		if event.kind == "death":
+			var p: Person = people[event.who] # who died
+			p.memories = []
+			p.opinion = {}
+			p.asked = []
+		if event.kind != "arrive": # that one says who the founders were
+			event.saw = event.saw.filter(here)
+			event.heard = event.heard.filter(here)
 
 
 ## Talking, singing and the comfort of not being alone.
@@ -764,7 +787,7 @@ func mood_parts(p: Person) -> Array:
 	var parts := [ # needs first, then the egg
 		["Food", (p.hunger - 0.5) * 26.0], ["Rest", (p.rest - 0.5) * 20.0],
 		["Warmth", (p.warmth - 0.5) * 24.0], ["Company", (p.company - 0.5) * 20.0],
-		["The egg is cold" if egg.cold else "The egg is alive", -8.0 if egg.cold else 4.0 * egg.warmth] if god == null else ["%s is hungry" % god.name if god.hunger < 0.1 else "%s is well" % god.name, -8.0 if god.hunger < 0.1 else 4.0],
+		["The egg is cold" if egg.cold else "The egg is alive", 0.0 if Mortal.cold(self) else (-8.0 if egg.cold else 4.0 * egg.warmth)] if god == null else ["%s is hungry" % god.name if god.hunger < 0.1 else "%s is well" % god.name, -8.0 if god.hunger < 0.1 else 4.0],
 	]
 	var i := WorldMap.index(p.cell) # where they are
 	if map.room_of(i) >= 0 and map.dirt[i] > 0.6:

@@ -46,8 +46,8 @@ func test_it_passes_on(t: SceneTree) -> void:
 	var others := sim.living().filter(func(p: Person) -> bool: return p != owner) # the rest
 	Families.join(sim, owner, others[0])
 	for child in [others[1], others[2]]:
-		owner.kin[child.id] = "child"
-		others[0].kin[child.id] = "child"
+		owner.kin[child.id] = "parent"
+		others[0].kin[child.id] = "parent"
 	others[1].kin[others[2].id] = "sibling"
 	others[2].kin[others[1].id] = "sibling"
 	others[1].age_years = 20

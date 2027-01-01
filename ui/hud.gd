@@ -602,7 +602,7 @@ func _show_lessons() -> void:
 		link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		link.custom_minimum_size.x = 250
 		link.add_theme_color_override("font_color", Art.EMBER)
-	var over := sim.god != null and finished.size() == steps.size() # nothing left to explain
+	var over := (sim.god != null and finished.size() == steps.size()) or Mortal.gone(sim) # nothing left to explain
 	_lessons_frame.visible = not (over and alerts.is_empty())
 	if over:
 		return
@@ -929,7 +929,7 @@ func _show_learned(g: God) -> void:
 func use_hand(act: String) -> void:
 	var g := world.sim.god # shorthand
 	if g == null:
-		tell("The egg has not hatched yet")
+		tell("There is no god here now" if Mortal.gone(world.sim) else "The egg has not hatched yet")
 		return
 	if act in ["point", "throw"]:
 		world.set_tool({"do": "hand", "act": act})
