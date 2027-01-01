@@ -294,8 +294,12 @@ static func fetched(sim: Sim, id: int) -> void:
 	var one: Dictionary = list(sim)[id] # its entry
 	for key in sim.state.trade.stock:
 		sim.state.trade.stock[key].erase(_key(one, id))
-	sim.state.country.found.erase("lost_%d" % id)
-	sim.state.country.spots.erase("lost_%d" % id)
+	var place := "lost_%d" % id # where a party could have looked for it
+	if sim.state.expeditions.trip.get("place", "") == place and sim.state.country.found.has(place): # a party is there: they find the camp empty, and it is forgotten once they are home
+		sim.state.country.found[place].merge({"finds": {}, "left": 1}, true)
+	else:
+		sim.state.country.found.erase(place)
+		sim.state.country.spots.erase(place)
 	one.place = "road"
 
 

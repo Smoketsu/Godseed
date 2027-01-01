@@ -110,7 +110,7 @@ func _fill_village(inside: VBoxContainer) -> void:
 	sides.add_theme_constant_override("separation", 14)
 	var high := clampi(int(_root.size.y) - 158, 420, 760) # height of both, in pixels: leaves the bar with the speeds in view
 	var list := _scroll(sides, 236, high) # the pages
-	list.add_theme_constant_override("separation", 2)
+	list.add_theme_constant_override("separation", 1)
 	var body := _scroll(sides, 660, high) # the open page
 	var notes := {} # page -> label that says how it stands
 	var show := func() -> void: # draws the open page again

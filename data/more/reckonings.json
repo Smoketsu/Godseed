@@ -1,0 +1,111 @@
+{
+ "own": {
+  "kinds": {
+   "deed_sacrifice": "was killed at the shrine",
+   "deed_feed": "was given to the god",
+   "deed_harvest": "was cut open to save somebody else",
+   "banished": "was sent away for good",
+   "revolt": "died when neighbours fought each other"
+  },
+  "grumbles": [
+   "Ask them about {past}. Watch what their face does.",
+   "I'm not going to the shrine. You do what you like.",
+   "They want us to forget {past}. I don't.",
+   "Somebody has to say it. {who} is saying it."
+  ],
+  "ends": {
+   "sorry": "someone told the truth about it and said sorry",
+   "memorial": "a stone with their name stands in the village",
+   "trial": "whoever did it was tried for it",
+   "lead": "those who remembered it lead the village now"
+  },
+  "ways": {
+   "sorry": {
+    "name": "Say sorry",
+    "does": "The truth, aloud. Six times in ten that ends it, and more often with a leader who speaks well. Rule +2, approval -3"
+   },
+   "memorial": {
+    "name": "Raise a memorial",
+    "does": "A stone with their name on it, for 30 stone. That ends it"
+   },
+   "trial": {
+    "name": "Hold a trial",
+    "does": "Whoever did it is shut away for three days and never forgets it. That ends it. Approval -3"
+   },
+   "fear": {
+    "name": "Frighten them",
+    "does": "It ends nothing, but nobody dares to speak while dread lasts. Dread +50, rule -5"
+   }
+  }
+ },
+ "events": {
+  "reckoning_asks": {
+   "text": "{who} is grown now, and asked what happened to {what}.",
+   "notable": true
+  },
+  "reckoning_shrine": {
+   "text": "{who} won't kneel at the shrine any more, because of {what}.",
+   "notable": true
+  },
+  "reckoning_leaves": {
+   "text": "{who} left the village, because nobody would answer for {what}.",
+   "notable": true
+  },
+  "reckoning_sorry": {
+   "text": "The village heard the truth about {what}, and an apology.",
+   "notable": true
+  },
+  "reckoning_unmoved": {
+   "text": "{who} heard the apology for {what}, and said it wasn't enough.",
+   "notable": true
+  },
+  "reckoning_memorial": {
+   "text": "A stone was raised for {what}.",
+   "notable": true
+  },
+  "reckoning_trial": {
+   "text": "{who} stood trial for {what}, and was shut away for three days.",
+   "notable": true
+  },
+  "reckoning_fear": {
+   "text": "Everyone was told what happens to people who talk about {what}.",
+   "notable": true
+  },
+  "revolt_brews": {
+   "text": "{who} is gathering people over {what}.",
+   "notable": true
+  },
+  "revolt_fades": {
+   "text": "The talk of revolt over {what} came to nothing.",
+   "notable": true
+  },
+  "revolt_lead": {
+   "text": "{who} leads the village now, because of {what}.",
+   "notable": true
+  },
+  "revolt_blood": {
+   "text": "Neighbours took up what they had and fought each other, over {what}.",
+   "notable": true
+  },
+  "revolt_won": {
+   "text": "Those who rose with {who} won the fight.",
+   "notable": true
+  },
+  "revolt_lost": {
+   "text": "The revolt was put down. {who} lost.",
+   "notable": true
+  }
+ },
+ "tuning": {
+  "allow_revolts": {
+   "group": "The village",
+   "value": 1,
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "unit": "0 or 1",
+   "meaning": "Whether people whom an old wrong touched may gather others against whoever leads. With 0 they only ask, stay away from the shrine or leave.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}
