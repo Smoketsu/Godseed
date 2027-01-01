@@ -198,11 +198,16 @@ func _draw_tool() -> void:
 		_text(get_theme_default_font(), get_local_mouse_position() + Vector2(0, -14), "%d × %d" % [absi(span.x) + 1, absi(span.y) + 1], 14, Art.BONE)
 
 
+## True while light rain falls in `sim`. It is only seen and heard, and changes nothing.
+static func rains(sim: Sim) -> bool:
+	return sin(sim.day * 5.1 + sim.day_time * 7.0) > 0.72 and sim.season() in [0, 2]
+
+
 ## Draws snow in winter and light rain on some spring and autumn hours. Storms drive snow sideways.
 func _draw_weather() -> void:
 	var sim := world.sim # shorthand
 	var snow := sim.season() == 3 # snow or rain
-	var wet := sin(sim.day * 5.1 + sim.day_time * 7.0) > 0.72 and sim.season() in [0, 2] # whether it rains
+	var wet := rains(sim) # whether it rains
 	if not snow and not wet:
 		return
 	var wind := 620.0 if sim.storm else (30.0 if snow else -60.0) # sideways speed in pixels per second

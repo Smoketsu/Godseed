@@ -1640,6 +1640,11 @@ func test_sound_listens_and_changes_nothing() -> void:
 	check(sim.fingerprint() == silent.fingerprint(), "listening changed the game")
 	check(heard.has("horn") and heard.keys().any(func(name: String) -> bool: return name.begins_with("canine_")) and heard.keys().any(func(name: String) -> bool: return name in ["chop", "mine", "hammer", "dig", "rustle", "drop"]), "hardly anything is heard: %s" % [heard.keys()])
 	check(sound._music.stream != null and not sound._thin, "no music plays, or it is thin for no reason")
+	while not Overlay.rains(sim):
+		sim.day += 1
+	for k in 30:
+		sound._process(0.1)
+	check(sound._loops.rain.volume_linear > 0.1, "rain falls in silence")
 	sim._die(sim.living()[0], "a test")
 	for k in 1000:
 		sound._process(0.1)
