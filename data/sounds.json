@@ -1,0 +1,431 @@
+{
+ "sounds": {
+  "chop": {
+   "volume": 0.35,
+   "gap": 0.12
+  },
+  "mine": {
+   "volume": 0.3,
+   "gap": 0.12
+  },
+  "hammer": {
+   "volume": 0.35,
+   "gap": 0.12
+  },
+  "dig": {
+   "volume": 0.3,
+   "gap": 0.12
+  },
+  "rustle": {
+   "volume": 0.18,
+   "gap": 0.12
+  },
+  "sweep": {
+   "volume": 0.15,
+   "gap": 0.12
+  },
+  "sizzle": {
+   "volume": 0.2,
+   "gap": 1.2
+  },
+  "drop": {
+   "volume": 0.2,
+   "gap": 0.12
+  },
+  "swing": {
+   "volume": 0.35,
+   "gap": 0.12
+  },
+  "hit": {
+   "volume": 0.5,
+   "gap": 0.12
+  },
+  "arrow": {
+   "volume": 0.4,
+   "gap": 0.12
+  },
+  "crash": {
+   "volume": 0.5,
+   "gap": 0.4
+  },
+  "horn": {
+   "volume": 0.6,
+   "gap": 6
+  },
+  "wolf": {
+   "volume": 0.5,
+   "gap": 6
+  },
+  "toll": {
+   "volume": 0.55,
+   "gap": 4
+  },
+  "chime": {
+   "volume": 0.45,
+   "gap": 2
+  },
+  "joy": {
+   "volume": 0.5,
+   "gap": 3
+  },
+  "turn": {
+   "volume": 0.5,
+   "gap": 4
+  },
+  "dread": {
+   "volume": 0.6,
+   "gap": 4
+  },
+  "knocks": {
+   "volume": 0.45,
+   "gap": 3
+  },
+  "shimmer": {
+   "volume": 0.4,
+   "gap": 2
+  },
+  "coins": {
+   "volume": 0.35,
+   "gap": 2
+  },
+  "crack": {
+   "volume": 0.6,
+   "gap": 0.12
+  },
+  "heart": {
+   "volume": 0.7,
+   "gap": 0.12
+  },
+  "click": {
+   "volume": 0.25,
+   "gap": 0.04
+  },
+  "alert": {
+   "volume": 0.4,
+   "gap": 3
+  },
+  "bird_a": {
+   "volume": 0.08,
+   "gap": 0.12
+  },
+  "bird_b": {
+   "volume": 0.08,
+   "gap": 0.12
+  },
+  "owl": {
+   "volume": 0.15,
+   "gap": 0.12
+  },
+  "hum": {
+   "volume": 0.2,
+   "gap": 4
+  },
+  "canine_bark": {
+   "volume": 0.35,
+   "gap": 0.12
+  },
+  "canine_whine": {
+   "volume": 0.22,
+   "gap": 0.12
+  },
+  "canine_growl": {
+   "volume": 0.45,
+   "gap": 0.12
+  },
+  "canine_howl": {
+   "volume": 0.45,
+   "gap": 0.12
+  },
+  "canine_yelp": {
+   "volume": 0.3,
+   "gap": 0.12
+  },
+  "canine_pant": {
+   "volume": 0.25,
+   "gap": 0.12
+  },
+  "slime_calm": {
+   "volume": 0.3,
+   "gap": 0.12
+  },
+  "slime_play": {
+   "volume": 0.25,
+   "gap": 0.12
+  },
+  "slime_sad": {
+   "volume": 0.25,
+   "gap": 0.12
+  },
+  "slime_angry": {
+   "volume": 0.45,
+   "gap": 0.12
+  },
+  "serpent_calm": {
+   "volume": 0.3,
+   "gap": 0.12
+  },
+  "serpent_play": {
+   "volume": 0.25,
+   "gap": 0.12
+  },
+  "serpent_sad": {
+   "volume": 0.25,
+   "gap": 0.12
+  },
+  "serpent_angry": {
+   "volume": 0.45,
+   "gap": 0.12
+  }
+ },
+ "loops": {
+  "wind": 0.35,
+  "storm": 0.6,
+  "rain": 0.4,
+  "fire": 0.3,
+  "crickets": 0.05
+ },
+ "music": [
+  "ember",
+  "road",
+  "shell"
+ ],
+ "work": {
+  "chop": {
+   "sound": "chop",
+   "every": 0.9
+  },
+  "mine": {
+   "sound": "mine",
+   "every": 1
+  },
+  "build": {
+   "sound": "hammer",
+   "every": 0.7
+  },
+  "remove": {
+   "sound": "crash",
+   "every": 1.6
+  },
+  "sow": {
+   "sound": "dig",
+   "every": 0.8
+  },
+  "harvest": {
+   "sound": "rustle",
+   "every": 0.7
+  },
+  "pick": {
+   "sound": "rustle",
+   "every": 0.8
+  },
+  "forage": {
+   "sound": "rustle",
+   "every": 0.8
+  },
+  "clean": {
+   "sound": "sweep",
+   "every": 0.8
+  },
+  "cook": {
+   "sound": "sizzle",
+   "every": 1.5
+  },
+  "make": {
+   "sound": "hammer",
+   "every": 0.8
+  },
+  "fit": {
+   "sound": "hammer",
+   "every": 0.8
+  },
+  "mend": {
+   "sound": "hammer",
+   "every": 0.8
+  },
+  "plough": {
+   "sound": "dig",
+   "every": 1
+  },
+  "uproot": {
+   "sound": "crash",
+   "every": 1.5
+  },
+  "flatten": {
+   "sound": "crash",
+   "every": 1.5
+  },
+  "wreck": {
+   "sound": "crash",
+   "every": 1.2
+  },
+  "rampage": {
+   "sound": "crash",
+   "every": 1.2
+  },
+  "groom": {
+   "sound": "sweep",
+   "every": 0.8
+  },
+  "put": {
+   "sound": "drop",
+   "every": 1
+  },
+  "deliver": {
+   "sound": "drop",
+   "every": 1
+  }
+ },
+ "events": {
+  "raid_seen": "horn",
+  "raid": "horn",
+  "revolt_blood": "horn",
+  "wolves_howl": "wolf",
+  "wolves_come": "wolf",
+  "death": "toll",
+  "god_died": "toll",
+  "all_dead": "toll",
+  "all_gone": "toll",
+  "the_end": "toll",
+  "caravan_robbed": "toll",
+  "heirloom_lost": "toll",
+  "born": "joy",
+  "hatch": "joy",
+  "couple": "joy",
+  "raid_won": "joy",
+  "god_reborn": "joy",
+  "feast": "joy",
+  "revolt_won": "joy",
+  "welcome": "joy",
+  "built_first": "chime",
+  "idea_known": "chime",
+  "skilled": "chime",
+  "masterwork": "chime",
+  "joined": "chime",
+  "worship_first": "chime",
+  "shrine_open": "chime",
+  "custom_named": "chime",
+  "leader_chosen": "chime",
+  "god_grew": "chime",
+  "god_better": "chime",
+  "of_age": "chime",
+  "learned": "chime",
+  "mended": "chime",
+  "made_peace": "chime",
+  "feud_over": "chime",
+  "reckoning_sorry": "chime",
+  "reckoning_memorial": "chime",
+  "revolt_lead": "chime",
+  "heirloom_back": "chime",
+  "mission_done": "chime",
+  "won_over": "chime",
+  "storm_end": "chime",
+  "deed_harvest": "dread",
+  "deed_feed": "dread",
+  "deed_sacrifice": "dread",
+  "deed_blood": "dread",
+  "deed_eat": "dread",
+  "deed_silence": "dread",
+  "deed_bite": "dread",
+  "omen": "dread",
+  "reckoning": "dread",
+  "reckoning_fear": "dread",
+  "god_half": "dread",
+  "god_quarter": "dread",
+  "carved": "dread",
+  "egg_wound": "dread",
+  "vat_woke": "dread",
+  "vat_taken": "dread",
+  "lost_part": "dread",
+  "god_fear": "dread",
+  "revolt_lost": "dread",
+  "mission_missed": "dread",
+  "season": "turn",
+  "year": "turn",
+  "matter": "knocks",
+  "newcomers_ask": "knocks",
+  "reckoning_asks": "knocks",
+  "mission": "knocks",
+  "prayer": "knocks",
+  "trip_meet": "knocks",
+  "wanderers": "knocks",
+  "god_knocks": "knocks",
+  "miracle_mend": "shimmer",
+  "miracle_cleanse": "shimmer",
+  "miracle_calm": "shimmer",
+  "miracle_dream": "shimmer",
+  "miracle_rain": "shimmer",
+  "miracle_quicken": "shimmer",
+  "miracle_fire": "shimmer",
+  "miracle_shield": "shimmer",
+  "prayer_granted": "shimmer",
+  "mark_level": "shimmer",
+  "god_changed": "shimmer",
+  "egg_warm": "shimmer",
+  "vat_grown": "shimmer",
+  "trader": "coins",
+  "traded": "coins",
+  "caravan_back": "coins",
+  "ransomed": "coins",
+  "gift_sent": "coins",
+  "egg_crack": "crack",
+  "salvage": "crash",
+  "burnt_down": "crash",
+  "broken_in": "crash",
+  "wrecked": "crash",
+  "removed": "crash",
+  "storm_near": "alert",
+  "hungry": "alert",
+  "freezing": "alert",
+  "trouble": "alert",
+  "happening": "alert",
+  "revolt_brews": "alert",
+  "expect_more": "alert",
+  "hurt": "alert",
+  "ill": "alert",
+  "fell": "alert",
+  "feud": "alert",
+  "stolen": "alert",
+  "egg_cold": "heart",
+  "egg_still": "heart",
+  "egg_night": "heart",
+  "egg_songs": "heart",
+  "egg_meals": "heart",
+  "god_egg": "heart",
+  "egg_kept": "heart"
+ },
+ "voices": {
+  "canine": {
+   "calm": "canine_pant",
+   "wary": "canine_whine",
+   "hungry": "canine_whine",
+   "playful": "canine_bark",
+   "guilty": "canine_whine",
+   "afraid": "canine_yelp",
+   "angry": "canine_growl",
+   "proud": "canine_bark",
+   "howl": "canine_howl"
+  },
+  "slime": {
+   "calm": "slime_calm",
+   "wary": "slime_calm",
+   "hungry": "slime_sad",
+   "playful": "slime_play",
+   "guilty": "slime_sad",
+   "afraid": "slime_sad",
+   "angry": "slime_angry",
+   "proud": "slime_play",
+   "howl": "slime_sad"
+  },
+  "serpent": {
+   "calm": "serpent_calm",
+   "wary": "serpent_calm",
+   "hungry": "serpent_sad",
+   "playful": "serpent_play",
+   "guilty": "serpent_sad",
+   "afraid": "serpent_sad",
+   "angry": "serpent_angry",
+   "proud": "serpent_play",
+   "howl": "serpent_sad"
+  }
+ }
+}

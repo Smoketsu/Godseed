@@ -1591,3 +1591,83 @@ func test_twenty_people_fit_the_screen() -> void:
 	check(hud._people.size() == 21, "the row has %d of 21" % hud._people.size())
 	check(Rect2(0, 0, 1280, 720).encloses(row) and not row.intersects(hud._tools_frame.get_parent().get_global_rect()), "the row is at %s" % row)
 	screen.free()
+
+
+func test_every_sound_has_a_file_and_a_moment() -> void:
+	var book: Dictionary = Sound.book # what is heard when
+	var used: Array = ["click", "swing", "hit", "arrow", "hum", "bird_a", "bird_b", "owl"] + book.events.values() + book.work.values().map(func(work: Dictionary) -> String: return work.sound) # those view/sound.gd or the book play
+	for form in book.voices:
+		check(book.voices[form].size() == book.voices.canine.size(), "%s lacks a voice for something" % form)
+		used += book.voices[form].values()
+	for name in used:
+		check(book.sounds.has(name), "nothing says how loud %s is" % name)
+	for name in book.sounds:
+		check(name in used, "%s is never heard" % name)
+	for kind in book.events:
+		check(Data.events.has(kind), "no event is called %s" % kind)
+	for act in Data.god.acts:
+		check(book.voices.canine.has(Data.god.acts[act].pose) or Data.god.acts[act].pose == "asleep", "no voice for %s" % Data.god.acts[act].pose)
+	var size := 0 # bytes of all files
+	for name in book.sounds.keys() + book.loops.keys() + book.music.map(func(piece: String) -> String: return "music_" + piece) + book.music.map(func(piece: String) -> String: return "music_%s_thin" % piece):
+		check(load("res://sound/%s.ogg" % name) is AudioStreamOggVorbis, "there is no sound/%s.ogg" % name)
+		size += FileAccess.get_file_as_bytes("res://sound/%s.ogg" % name).size()
+	check(size < 2000000, "the sounds make the download %d bytes larger" % size)
+
+
+func test_sound_listens_and_changes_nothing() -> void:
+	var world := WorldView.new() # the world on screen
+	var sound := Sound.new() # what listens to it
+	sound.world = world
+	root.add_child(world)
+	root.add_child(sound)
+	var sim := Sim.start(3) # the game heard
+	var silent := Sim.start(3) # the same, unheard
+	world.show_game(sim)
+	world.speed = 1.0
+	for game in [sim, silent]:
+		game.command({"do": "mark", "mark": WorldMap.Mark.CHOP, "cells": Bot.nearest(game, WorldMap.Feature.TREE, 16)})
+	await process_frame # the camera takes its place
+	var heard := sound.played # every sound played
+	for k in 1500:
+		sim.step()
+		silent.step()
+		if k == 700:
+			for game in [sim, silent]:
+				game.note("raid", game.living()[0])
+				game.command({"do": "hatch"})
+		if k % 3 == 0:
+			sound._process(0.1)
+	check(sim.fingerprint() == silent.fingerprint(), "listening changed the game")
+	check(heard.has("horn") and heard.keys().any(func(name: String) -> bool: return name.begins_with("canine_")) and heard.keys().any(func(name: String) -> bool: return name in ["chop", "mine", "hammer", "dig", "rustle", "drop"]), "hardly anything is heard: %s" % [heard.keys()])
+	check(sound._music.stream != null and not sound._thin, "no music plays, or it is thin for no reason")
+	sim._die(sim.living()[0], "a test")
+	for k in 1000:
+		sound._process(0.1)
+	check(heard.has("toll") and sound._death == sim.day, "a death isn't noticed")
+	check(sound._thin and "_thin" in sound._music.stream.resource_path, "music goes on as before after a death")
+	var button := Button.new() # one added to the menus later
+	root.add_child(button)
+	button.pressed.emit()
+	check(heard.has("click"), "a button makes no sound")
+	for node in [button, sound, world]:
+		node.queue_free()
+
+
+func test_sound_levels_are_kept() -> void:
+	var before := FileAccess.get_file_as_string(Sound.SETTINGS) # the settings of whoever runs this
+	var file := ConfigFile.new() # settings with something of another page
+	file.set_value("screen", "full", true)
+	file.save(Sound.SETTINGS)
+	Sound._levels = {}
+	Sound.set_level("Music", 0.3)
+	Sound.turn_off(true)
+	Sound._levels = {} # as after a restart
+	check(is_equal_approx(Sound.level("Music"), 0.3) and Sound.is_off() and is_equal_approx(Sound.level("Weather"), 0.8), "levels are forgotten")
+	file = ConfigFile.new()
+	file.load(Sound.SETTINGS)
+	check(file.get_value("screen", "full", false), "others' settings are lost")
+	Sound.turn_off(false)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Sound.SETTINGS))
+	if before:
+		FileAccess.open(Sound.SETTINGS, FileAccess.WRITE).store_string(before)
+	Sound._levels = {}

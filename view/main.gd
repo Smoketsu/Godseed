@@ -17,6 +17,8 @@ var world := WorldView.new()
 var hud := Hud.new()
 ## The larger windows. Unit: none. Range: one. Changed by: never.
 var windows := Windows.new()
+## Everything heard. Unit: none. Range: one. Changed by: never.
+var sound := Sound.new()
 ## Ticks owed to the simulation. Unit: ticks. Range: 0 upward. Changed by: real time and speed.
 var owed: float = 0.0
 ## Speed now. Unit: multiplier. Range: 0 (paused), 1, 3 or 6. Changed by: set_speed().
@@ -34,6 +36,8 @@ var ended: bool = false
 ## Builds the screen, then continues the newest autosave or starts a new game.
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
+	sound.world = world
+	add_child(sound) # first, so that it hears every button added after it
 	add_child(world)
 	var labels := CanvasLayer.new() # names and weather sit between world and menus
 	labels.layer = 1
