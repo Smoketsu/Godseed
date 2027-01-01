@@ -34,6 +34,7 @@ func test_a_law_kept_for_years_becomes_a_custom(t: SceneTree) -> void:
 	people[1].age_years = 40
 	people[1].more.customs.came = sim.day - 5
 	people[2].age_years = 60
+	people[3].age_years = 60
 	t.check([0, 1, 2].map(func(k: int) -> int: return Customs.stand(sim, people[k], "crime_banish")) == [1, -1, 0], "the wrong people mind")
 	t.check(Customs.mood(sim, people[1])[0][1] < 0.0 and Customs.mood(sim, people[0])[0][1] > 0.0, "nobody feels anything about it")
 	t.check(Government.reasons(sim).any(func(pair: Array) -> bool: return pair[0] == "Law: banish" and pair[1] > -6.0 and pair[1] < 0.0), "those who grew up with the law mind it as much: %s" % [Government.reasons(sim)])
