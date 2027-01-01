@@ -23,6 +23,7 @@ The early falls in the marsh came from the scripted player, not from the land: i
 | Change | Why | Variables affected |
 |---|---|---|
 | A new tree never grows where it would close the only way through | In the heights a tree grew across a gap behind a squad of ten. They starved with 300 food at home | `ROUND` 6 tiles (new), `SEEDING` 2000 (was 1500, so that woods grow back as fast as before), in `woods.gd` |
+| Lung rot passes for most people who are treated soon and rest in a warm bed. It still kills those who aren't | Its note says it needs a warm bed, yet everyone watched in a test game died in one, a few hours short of getting well | `lungs.fights` 0.2 (was 0.155) in `body.json` |
 | In autumn and winter people bring felled wood home before other work, until every fire has enough for six days | The commonest end on the heights: 300 wood lay where it was felled, far from the fires, and people froze on the way to it at 30 below | `Sim.winter_wood()`, `WINTER_WOOD` 6 days; `_wood_home()` in `brain.gd` |
 | In frost, anyone awake and warm enough feeds an indoor fire that is nearly out before they rest | Whole villages sat round one fire, each too cold or tired to work, until it went out with wood in store | `DYING` 0.2, `OUT_AGAIN` 0.3 in `brain.gd` (new) |
 | Children under three no longer fetch or feed others, and those under six no longer treat or carry the sick | A newborn carried a grown man to bed | `Lives.FOLLOWS` in `Ties.friend_in_need()`, `Families.HELPS` in `Body.patient()` |

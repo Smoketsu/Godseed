@@ -114,3 +114,20 @@ func test_the_ill_sleep_apart_when_they_can(t: SceneTree) -> void:
 	t.check(Body.free_bed(sim, p) == beds[0], "their own bed while they are well")
 	Body.sicken(sim, p)
 	t.check(Body.free_bed(sim, p) == beds[2], "apart once they are ill")
+
+
+func test_lung_rot_passes_in_a_warm_bed_with_plain_care(t: SceneTree) -> void:
+	var sim: Sim = t.flat(1) # mild weather
+	var p: Person = t.first(sim) # who is ill
+	var bed := sim._add_building("bed", t.at(5, 5)) # where they rest
+	sim.finish_building(bed, p)
+	for care in [0.45, 0.0]: # how well they are treated; 0 for not at all
+		p.cell = bed.cell
+		p.condition = 1.0
+		p.illness = {"kind": "lungs", "sick": 0.3, "fight": 0.0, "care": care}
+		sim._brain.begin(sim, p, Brain.task("rest", "Resting in bed", [["lie", bed.id]]))
+		for k in 1000: # ten days at most, in hundredths of a day
+			p.condition -= Body._sicken(sim, p, 0.01) * 0.01
+			if p.illness.is_empty() or p.condition <= 0.0:
+				break
+		t.check((p.condition > 0.0) == (care > 0.0), "health %.2f with care %.2f" % [p.condition, care])

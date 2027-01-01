@@ -140,7 +140,7 @@
     "note": "It needs a warm bed. Herbs help",
     "starts": 0.1,
     "grows": 0.34,
-    "fights": 0.155,
+    "fights": 0.2,
     "harm": 0.6,
     "catch": 0.07,
     "chill": 0.35
