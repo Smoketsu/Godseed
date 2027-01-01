@@ -123,6 +123,23 @@ static func make_family(stream: RandomNumberGenerator, a: Person, b: Person) -> 
 	younger.opinion[older.id] = Sim.KIN_OPINION
 
 
+## A name for when every name has been used: that of someone dead or gone if it can be, with a number after it, such as "Bede II". `used` holds every name so far.
+static func namesake(sim: Sim, stream: RandomNumberGenerator, used: Array) -> String:
+	var here := sim.residents().map(func(q: Person) -> String: return q.name.get_slice(" ", 0)) # first names of those who live here
+	var free: Array = Data.people.names.filter(func(name: String) -> bool: return name not in here) # names nobody here answers to
+	var name: String = (free if not free.is_empty() else Data.people.names)[stream.randi() % (free.size() if not free.is_empty() else Data.people.names.size())] # the one chosen
+	var count := 2 # which one of that name this is
+	while "%s %s" % [name, roman(count)] in used:
+		count += 1
+	return "%s %s" % [name, roman(count)]
+
+
+## Whole number `value`, from 1 to 39, in Roman numerals.
+static func roman(value: int) -> String:
+	@warning_ignore("integer_division")
+	return "X".repeat(value / 10) + ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"][value % 10]
+
+
 ## Someone new who isn't one of the founders, with a name nobody here has had and that isn't in `taken`, a past, two traits and no ties. Give them to Sim.add_person().
 static func newcomer(sim: Sim, taken: Array = []) -> Person:
 	var stream := sim.rng("traits") # random numbers for making people
@@ -134,7 +151,7 @@ static func newcomer(sim: Sim, taken: Array = []) -> Person:
 		names = shuffled(stream, words.more_names).filter(func(name: String) -> bool: return name not in used)
 	var p := Person.new() # the new person
 	p.id = sim.new_id()
-	p.name = names[0] if not names.is_empty() else "%s %d" % [words.names[stream.randi() % words.names.size()], p.id]
+	p.name = names[0] if not names.is_empty() else namesake(sim, stream, used)
 	p.bio = past.bio
 	p.age_years = stream.randi_range(18, NEWCOMERS_OLD)
 	var hairs: Array = words.greys if p.age_years > 54 else words.hairs # colours for their age

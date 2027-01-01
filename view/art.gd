@@ -8,6 +8,8 @@ const TILE := 16
 const DRAWN: Texture2D = preload("res://art/atlas.png")
 ## Place of the first picture made from "pixels" in the data files, below everything in the drawn sheet.
 const EXTRA := 80
+## Place of a plain white tile in the last row, for Art.fill(). Unit: none. Range: EXTRA upward, or 0 without a screen. Changed by: loading, once.
+static var blank: int = 0
 ## Letters for "pixels" in the data files, letter -> colour. Any other letter is clear. "pixels" is a list of text lines, one letter to a pixel;
 ## a picture smaller than 16 by 16 is drawn as large as fits, in the middle, at the foot of its tile.
 const PAINT := {"k": Color("18161f"), "n": Color("2b2a3d"), "s": Color("7d8098"), "p": Color("a9acbb"), "b": Color("ded6c4"), "y": Color("f6c45e"), "e": Color("e67a36"), "r": Color("8e3b32"), "u": Color("a4593a"), "l": Color("8fae62"), "m": Color("4c6b46"), "w": Color("8a6242"), "d": Color("5b4033"), "f": Color("9fbcd8"), "t": Color("488a84"), "v": Color("7b5a86")}
@@ -79,10 +81,11 @@ static func _paint_atlas() -> Texture2D:
 				painted[kind] = EXTRA + kinds.size()
 				kinds.append(group[kind].pixels)
 	var from := DRAWN.get_image() # the drawn part, or null without a screen
-	if from == null or kinds.is_empty():
+	if from == null:
 		return DRAWN
+	blank = EXTRA + kinds.size()
 	from.convert(Image.FORMAT_RGBA8)
-	var sheet := Image.create_empty(8 * TILE, (ceili(kinds.size() / 8.0) + 10) * TILE, false, Image.FORMAT_RGBA8) # the new sheet
+	var sheet := Image.create_empty(8 * TILE, (ceili((kinds.size() + 1) / 8.0) + 10) * TILE, false, Image.FORMAT_RGBA8) # the new sheet
 	sheet.blit_rect(from, Rect2i(Vector2i.ZERO, from.get_size()), Vector2i.ZERO)
 	for k in kinds.size():
 		var rows: Array = kinds[k] # one picture
@@ -92,7 +95,13 @@ static func _paint_atlas() -> Texture2D:
 			for x in rows[y].length():
 				if PAINT.has(rows[y][x]):
 					sheet.fill_rect(Rect2i(corner + Vector2i(x, y) * scale, Vector2i.ONE * scale), PAINT[rows[y][x]])
+	sheet.fill_rect(Rect2i(region(blank)), Color.WHITE)
 	return ImageTexture.create_from_image(sheet)
+
+
+## Fills `box` (pixels) with `colour` on `canvas`, using the atlas: pictures and plain shapes that take turns are then sent to the screen together, not one by one.
+static func fill(canvas: CanvasItem, box: Rect2, colour: Color) -> void:
+	canvas.draw_texture_rect_region(ATLAS, box, region(blank).grow(-4), colour)
 
 
 ## The pictures of the god's form `form`: its poses side by side, a row for each of BELIEFS, and its broken shell at the end of the first row.

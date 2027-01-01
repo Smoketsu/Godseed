@@ -372,6 +372,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `DAYS_PER_SEASON` | Days in one season. | days | days | Fixed |
 | `SEASONS` | Season names in order. |  |  | Fixed |
 | `SLOW` | Ticks between slow updates: plants, rooms, spoiling and the egg. | ticks | ticks | Fixed |
+| `CROWD` | About how many people may plan what to do in the same tick. In a larger village they take turns over a few ticks, as all of them at once, such as at bedtime, stopped the picture. | people | people | Fixed |
 | `STREAMS` | Independent random streams. Every system in Data.SYSTEMS has one of its own name too, so none can disturb the others. |  |  | Fixed |
 | `ROUTINE_EVENTS` | Most routine events kept. Chronicle events stay, except those that fade. | events | events | Fixed |
 | `FADES` | Years after which everyday events leave the Chronicle and nobody remembers what the dead thought. | years | years | Fixed |
@@ -425,6 +426,12 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_doer` | Carries out what people decided. | none | one | never. |
 | `_god_doer` | Carries out what the hatchling decided. | none | one | never. |
 | `WINTER_WOOD` | Days of wood below which autumn brings a warning. | days | days | Fixed |
+
+## sim/sim_record.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `_saved` | Names of the variables of each kind of record, script -> list. Asking the engine each time made saving slow. | none | filled as kinds are first saved | to_dict(). |
 
 ## sim/systems.gd
 
@@ -1153,6 +1160,24 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `KEPT` | Days without use before a skill starts to fade. | days | days | Fixed |
 | `MASTERIES` | Levels that get a line in the chronicle. |  |  | Fixed |
 
+## sim/systems/slime.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `DRAWS` | Illness that passes into it from one person, of their own and as its own. | share, as in Body | share, as in Body | Fixed |
+| `TAKES` | See DRAWS: how much sicker that makes it. | share | share | Fixed |
+| `SOUR` | Illness in it above which it takes no more, and that spoils its temper. | share | share | Fixed |
+| `CLEARS` | Illness it gets rid of in a day. | share a day | share a day | Fixed |
+| `TASTES` | How ill someone must be before it comes. | share, as in Body | share, as in Body | Fixed |
+| `FAR` | How far it goes to someone ill, to a burning tree and to a fire it means to sit on. | tiles | tiles | Fixed |
+| `TIMES` | Time it takes to put out trees or a fire, and to draw an illness out. | seconds | seconds | Fixed |
+| `COVERS` | Burning trees it covers past its body. | tiles | tiles | Fixed |
+| `BITES` | Most pieces it dissolves at once, for each size. | pieces | pieces | Fixed |
+| `KEEPS` | How much longer food keeps near it, and how near. | multiplier of how fast it spoils, tiles | multiplier of how fast it spoils, tiles | Fixed |
+| `NEAR` | See KEEPS. | tiles | tiles | Fixed |
+| `BECOMES` | Share of it that one day's food replaces, and how far that day's food moves its nature. | share, temperament points | share, temperament points | Fixed |
+| `SHAPES` | See BECOMES. | temperament points | temperament points | Fixed |
+
 ## sim/systems/squads.gd
 
 | Name | Meaning | Unit | Range | Changed by |
@@ -1356,12 +1381,14 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `TILE` | Pixels along one side of a tile. | pixels | pixels | Fixed |
 | `DRAWN` | The drawn sheet of 16-pixel tiles, eight to a row. |  |  | Fixed |
 | `EXTRA` | Place of the first picture made from "pixels" in the data files, below everything in the drawn sheet. |  |  | Fixed |
+| `blank` | Place of a plain white tile in the last row, for Art.fill(). | none | EXTRA upward, or 0 without a screen | loading, once. |
 | `PAINT` | Letters for "pixels" in the data files, letter -> colour. Any other letter is clear. "pixels" is a list of text lines, one letter to a pixel; a picture smaller than 16 by 16 is drawn as large as fits, in the middle, at the foot of its tile. |  |  | Fixed |
 | `painted` | Place of each picture made from "pixels", item or building kind -> atlas place. | none | EXTRA upward | loading, once. |
 | `ATLAS` | Sheet of 16-pixel tiles: the drawn ones, then those from the data files. | none | one | loading, once. |
 | `PEOPLE` | Sheet of people: columns are front, back and side, three frames each; rows are skin, cloth and four hair shapes. |  |  | Fixed |
 | `EGG` | Sheet of the egg at four stages of waking. |  |  | Fixed |
-| `GOD` | Sheet of the hatchling: one picture for each of POSES, then its broken shell. |  |  | Fixed |
+| `_gods` | Sheets of the god that have been loaded, form -> picture. | none | art/god_FORM.png for each form in Data.more.forms | god_sheet(). |
+| `BELIEFS` | What belief makes of it, in the order of the rows of its sheets. |  |  | Fixed |
 | `GOD_SIZE` | Size of one picture of the hatchling. | pixels | pixels | Fixed |
 | `POSES` | The hatchling's pictures, in the order of its sheet. All but the walking ones are from GodMind.pose(). |  |  | Fixed |
 | `BUILDING` | Atlas place of each building kind in data/buildings.json. |  |  | Fixed |
@@ -1394,12 +1421,15 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `world` | The world on screen. | none | one | never. |
 | `hud` | The menus around it. | none | one | never. |
 | `windows` | The larger windows. | none | one | never. |
+| `pace` | How fast the game runs here, for the report. | none | one | _process(), _tick(), play(). |
+| `sound` | Everything heard. | none | one | never. |
 | `owed` | Ticks owed to the simulation. | ticks | 0 upward | real time and speed. |
 | `speed` | Speed now. | multiplier | 0 (paused), 1, 3 or 6 | set_speed(). |
 | `last_speed` | Speed to go back to after a pause. | multiplier | 1, 3 or 6 | set_speed(). |
 | `replay` | Report being replayed. | none | one, or null in ordinary play | _replay(). |
 | `checked_day` | Day of the last checkpoint. | days | 0 upward | _morning(). |
 | `ended` | True once the last page of a game that is over has been shown. | none | true or false | play(), _tick(). |
+| `_chosen` | Called by the browser with the save file the player chose, kept so that it isn't freed. | none | one, or null | _bring_in(). |
 
 ## view/overlay.gd
 
@@ -1411,6 +1441,58 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `_clock` | Seconds of play shown, for falling snow. | seconds | 0 upward | every frame. |
 | `_speech` | Speech on screen, person ID -> "text", "to" (who hears it, 0 for nobody in particular), "left" (seconds), "until" (the line's closing tick, to tell a new line from an old one) and "next" (a line that waits its turn, or empty). | see each field | the living | listen(). |
 | `_heard` | Game the speech belongs to. | none | one, or null | listen(). |
+| `_words` | Words to write this frame, each [font, left end, text, font size, colour]. They are written together, which is much quicker than one by one. | see each field | any number | _text(), _write(). |
+
+## view/pace.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `KEPT` | How many of the latest frames are kept. | frames | frames | Fixed |
+| `FREEZE` | A frame that takes this long is counted as a freeze. | milliseconds | milliseconds | Fixed |
+| `frames` | How long each of the latest frames took, oldest first. | milliseconds | up to KEPT entries | frame(). |
+| `ticks` | Simulation ticks since the game was opened or cleared. | ticks | 0 upward | tick(), clear(). |
+| `spent` | Time all those ticks took. | milliseconds | 0 upward | tick(), clear(). |
+| `slowest` | The slowest of those ticks: how long it took, and its number in the game. | milliseconds, ticks | 0 upward | tick(), clear(). |
+| `freezes` | How many frames took longer than FREEZE. | frames | 0 upward | frame(), clear(). |
+| `_before` | When the last frame began, by the computer's clock, since the engine shortens the long ones it reports. | microseconds | 0 (none yet) upward | frame(), clear(). |
+
+## view/sound.gd
+
+| Name | Meaning | Unit | Range | Changed by |
+|---|---|---|---|---|
+| `KINDS` | Kinds of sound with a level of their own. |  |  | Fixed |
+| `SETTINGS` | Where the levels are kept, in the section "sound". Other sections belong to others. |  |  | Fixed |
+| `AT_ONCE` | Sounds heard at once, not counting loops and music. | sounds | sounds | Fixed |
+| `MUSIC` | Loudness of music at full level. | share | share | Fixed |
+| `SILENCE` | Seconds of silence between two pieces, shortest and longest, and how much longer it is when music is thin. | seconds | seconds | Fixed |
+| `SPARSE` | See SILENCE. | multiplier | multiplier | Fixed |
+| `MOURNING` | Days after a death in which music is thin. | days | days | Fixed |
+| `FADE` | How fast a loop or piece fades. | share of full loudness per second | share of full loudness per second | Fixed |
+| `NEAR` | Distance from the middle of the screen at which a sound begins to fade and is gone. | half the screen's width | half the screen's width | Fixed |
+| `FAR` | See NEAR. | half the screen's width | half the screen's width | Fixed |
+| `CALLS` | Seconds between two calls of the god while it feels the same, when calm and when not. | seconds | seconds | Fixed |
+| `book` | What is heard when; see the top. | none | data/sounds.json | editing that file. |
+| `_levels` | Level of each of KINDS. | share | 0 to 1 | set_level(), or read from SETTINGS when first asked for. |
+| `world` | The world it listens to. | none | one | whoever makes this, once. |
+| `played` | Times each sound was played, for tests. | times | 1 upward | play(). |
+| `_clock` | Real time since it began. | seconds | 0 upward | each frame. |
+| `_sim` | The game it knows. | none | one or null | _process() when another game is shown. |
+| `_heard` | The last event it knows. | event ID | 0 upward | _hear_events(). |
+| `_death` | Day of the last death. | days | -99 for none, 0 upward | _hear_events(). |
+| `_free_at` | When each sound may be heard again. | seconds of _clock | 0 upward | play(). |
+| `_work_at` | When each person's work is heard next, ID -> time. | seconds of _clock | 0 upward | _hear_people(). |
+| `_known` | The last blow and the last song heard of each, ID -> [tick of the next blow, tick until which they sing]. | ticks | 0 upward | _hear_people(). |
+| `_pose` | How the god felt when last heard, and when it is heard next. | none and seconds of _clock | a pose or "" | _hear_god(). |
+| `_call_at` | See _pose. | seconds of _clock | 0 upward | _hear_god(). |
+| `_bird_at` | When a bird or an owl is heard next. | seconds of _clock | 0 upward | _hear_weather(). |
+| `_files` | Files, name -> stream. | none | every file named in the book | _ready(). |
+| `_players` | Players of single sounds, taken in turn. | none | AT_ONCE | _ready(). |
+| `_loops` | Players of loops, name -> player. | none | one for each loop | _ready(). |
+| `_music` | The player of music. | none | one | never. |
+| `_piece` | The piece played last. | none | one of the book's music, or "" | _play_music(). |
+| `_thin` | Whether that is the thin version. | none | true or false | _play_music(). |
+| `_left` | Seconds until that piece ends and, below 0, the silence after it has passed. | seconds | any | _play_music(). |
+| `_wait` | Seconds of silence before the next piece. | seconds | 0 upward | _play_music(). |
 
 ## view/world_view.gd
 
@@ -1422,6 +1504,7 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 | `changed` | The current layer or tool changed. |  |  | Fixed |
 | `ZOOMS` | Allowed camera zooms. |  |  | Fixed |
 | `PAN` | Camera speed at zoom 1. | screen pixels per second | screen pixels per second | Fixed |
+| `SQUEEZED` | The most a god that fits anywhere is drawn at indoors and below ground. | multiplier | multiplier | Fixed |
 | `sim` | Game being shown. | none | one, or null before the first game | show_game(). |
 | `layer` | Layer in view. | layer | -1 below, 0 ground, 1 above | set_layer(). |
 | `tool` | Tool in hand: the fields of the command it gives, plus "drag", "fill" or "outline". Empty to select. | none | see Sim.command | set_tool(). |
@@ -1510,15 +1593,17 @@ Start values live in `data/tuning.json`. The tuning panel (F1) changes them whil
 |---|---|---|---|---|
 | `person` | Person shown. | none | anyone | set once. |
 | `zoom` | How many times larger than in the world. | multiplier | 1 to 4 | set once. |
+| `look` | How the god looks, from Forms.look(). | none | empty for a person | set once. |
 
 ## ui/windows.gd
 
 | Name | Meaning | Unit | Range | Changed by |
 |---|---|---|---|---|
 | `commanded` | The player gave a command to the simulation. |  |  | Fixed |
-| `asked` | The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit". |  |  | Fixed |
+| `asked` | The player asked for something Main does: "new" or "new_hatched" (seed), "save" (name), "load" (name), "take_out" (name of a save to download), "bring_in" (a save file to add), "replay" (folder), "report" (note), "again" (a new game in the same country) or "quit". |  |  | Fixed |
 | `toggled` | A window opened or closed. |  |  | Fixed |
 | `AREAS` | Groups of pages in the Village window, in order. Each page in ui/pages names its own. |  |  | Fixed |
+| `PAGE` | Entries of the Chronicle shown at first, and added by its button. Showing all of a long game at once stopped the picture. | entries | entries | Fixed |
 | `world` | World in view. | none | one | set once by Main. |
 | `current` | Name of the open window. | none | "" for none, "work", "village", "chronicle", "tuning", "report", "menu", "year" or "last" | open(), close(). |
 | `replaying` | True while a report is being replayed. | none | true or false | Main. |

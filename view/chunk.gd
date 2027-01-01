@@ -42,14 +42,14 @@ func _draw_ground(c: Vector3i, at: Vector2) -> void:
 			WorldMap.Terrain.ROCK: Art.draw(self, Art.ROCK if c.z == 0 else Art.ROCK_DARK, at)
 			WorldMap.Terrain.AIR: _draw_roof(c, at)
 	if sim.season() == 3 and c.z == 0 and map.floor_at[i] == 0 and map.room_of(i) < 0 and map.terrain[i] in [WorldMap.Terrain.SOIL, WorldMap.Terrain.ASH, WorldMap.Terrain.STONY, WorldMap.Terrain.ROCK]:
-		draw_rect(Rect2(at, Vector2(16, 16)), Color(0.81, 0.84, 0.88, 0.55))
+		Art.fill(self, Rect2(at, Vector2(16, 16)), Color(0.81, 0.84, 0.88, 0.55))
 	_draw_edges(c, i, at)
 	var dirty := int(map.dirt[i] * 3.0) # 0 clean to 3 filthy
 	if dirty:
 		Art.draw(self, Art.DIRT + dirty - 1, at)
 	if show_zones and map.zone[i]:
 		var tint: Color = [Art.SLATE, Art.GOLD, Art.EMBER, Art.LEAF, Art.FROST, Color("c07adf"), Color("e08a4a"), Color("7fd6e8"), Color("b79adf")][map.zone[i]] # colour of this zone
-		draw_rect(Rect2(at, Vector2(16, 16)), Color(tint, 0.16))
+		Art.fill(self, Rect2(at, Vector2(16, 16)), Color(tint, 0.16))
 		for side in WorldMap.SIDES:
 			if not WorldMap.inside(c + side) or map.zone[WorldMap.index(c + side)] != map.zone[i]:
 				_edge(at, side, 1, Color(tint, 0.65))
@@ -74,7 +74,7 @@ func _draw_edges(c: Vector3i, i: int, at: Vector2) -> void:
 ## Draws a strip `wide` pixels wide in `colour` along the `side` of the tile at `at` (pixels).
 func _edge(at: Vector2, side: Vector3i, wide: int, colour: Color) -> void:
 	var start := Vector2(16 - wide if side.x == 1 else 0, 16 - wide if side.y == 1 else 0) # corner of the strip
-	draw_rect(Rect2(at + start, Vector2(wide if side.x else 16, wide if side.y else 16)), colour)
+	Art.fill(self, Rect2(at + start, Vector2(wide if side.x else 16, wide if side.y else 16)), colour)
 
 
 ## Draws a roof at `at` (pixels) over the room or wall below upper tile `c`.
@@ -111,7 +111,8 @@ func _draw_things(c: Vector3i, at: Vector2) -> void:
 		Art.draw(self, Art.item_place(item.kind), at)
 	if map.mark[i]:
 		var colour: Color = [Art.BONE, Art.EMBER, Art.FROST, Art.LEAF][map.mark[i]] # colour of this mark
-		draw_rect(Rect2(at + Vector2(1.5, 1.5), Vector2(13, 13)), colour, false, 1.0)
+		for side in WorldMap.SIDES: # a frame just inside the tile
+			Art.fill(self, Rect2(at + Vector2(14 if side.x == 1 else 1, 14 if side.y == 1 else 1), Vector2(1 if side.x else 14, 1 if side.y else 14)), colour)
 	if b and b.removing:
 		draw_line(at + Vector2(3, 3), at + Vector2(13, 13), Art.EMBER, 2.0)
 		draw_line(at + Vector2(13, 3), at + Vector2(3, 13), Art.EMBER, 2.0)
@@ -134,5 +135,5 @@ func _draw_building(b: Building, c: Vector3i, at: Vector2) -> void:
 			need += int(Data.buildings[b.kind].cost[kind])
 			have += b.delivered.get(kind, 0)
 		if need:
-			draw_rect(Rect2(at + Vector2(2, 13), Vector2(12, 2)), Art.INK)
-			draw_rect(Rect2(at + Vector2(2, 13), Vector2(12.0 * have / need, 2)), Art.GOLD)
+			Art.fill(self, Rect2(at + Vector2(2, 13), Vector2(12, 2)), Art.INK)
+			Art.fill(self, Rect2(at + Vector2(2, 13), Vector2(12.0 * have / need, 2)), Art.GOLD)

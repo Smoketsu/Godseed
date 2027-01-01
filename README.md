@@ -28,6 +28,7 @@ You start paused with 100 wood and about a day of food. A good first morning: a 
 | E, Q, F, R | The hand, once the egg has hatched: stroke, slap, feed, hold still |
 | G, T | Point somewhere for the hatchling to go, or throw it a stick, then click. With it selected, right click points too |
 | P, H | Work priorities; the Chronicle |
+| N | All sound off and on |
 | **F1** | **Tuning panel**: change the rules while you play |
 | **F2** | **Report**: save this moment with a note |
 | Esc | Put the tool away; menu with save, load and replays |
@@ -196,6 +197,7 @@ Open the project in Godot once first, so it can import the art. Then, from this 
 godot --headless --script tests/run_tests.gd            # every rule, about a minute
 godot --headless --script tests/run_tests.gd -- egg     # only tests with "egg" in the name
 godot --headless --script tests/bench.gd -- 50          # speed with 50 people
+python3 tests/web_speed.py build/web tests/saves/milestone_6.godseed out   # speed in Chrome, with 80 people and a house-sized god
 godot --headless --script tests/write_docs.gd           # rewrite docs/VARIABLES.md
 ```
 

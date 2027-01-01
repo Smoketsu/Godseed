@@ -15,6 +15,8 @@ var _clock: float = 0.0
 var _speech: Dictionary = {}
 ## Game the speech belongs to. Unit: none. Range: one, or null. Changed by: listen().
 var _heard: Sim
+## Words to write this frame, each [font, left end, text, font size, colour]. They are written together, which is much quicker than one by one. Unit: see each field. Range: any number. Changed by: _text(), _write().
+var _words: Array = []
 
 
 ## Lets clicks through to the world.
@@ -86,10 +88,8 @@ func _draw() -> void:
 	if world.to_screen(Vector2.RIGHT).x - world.to_screen(Vector2.ZERO).x >= 2.0:
 		_draw_counts(font)
 	_draw_enemies(font)
-	var talking := bubbles() # who has a bubble
-	for p in world.sim.beings():
-		if p.cell.z != world.layer or not world.shown.has(p.id):
-			continue
+	var seen := world.sim.beings().filter(func(p: Person) -> bool: return p.cell.z == world.layer and world.shown.has(p.id)) # who is on this layer
+	for p in seen:
 		var at := world.to_screen(world.shown[p.id] + Vector2(0, 9 + (Giant.half(world.sim) * 11 if p is God else 0))) # just under their feet
 		var chosen: bool = p.id == world.selected # whether they are selected
 		if chosen:
@@ -97,13 +97,15 @@ func _draw() -> void:
 			_draw_path(p)
 		if show_names or chosen:
 			_text(font, at + Vector2(0, 12), p.name, 13, Art.GOLD if chosen or p is God else Art.BONE)
+		if chosen and p is not God and not p.task.is_empty() and not _speech.get(p.id, {}).get("text", ""):
+			_text(font, world.to_screen(world.shown[p.id] + Vector2(0, -15)), p.task.label, 12, Art.BONE)
+	_write()
+	var talking := bubbles() # who has a bubble
+	for p in seen: # over the names
 		if p is God:
 			_draw_thought(font, world.to_screen(world.shown[p.id] + Vector2(0, -17 * Growing.scale(world.sim))), GodMind.thought(world.sim))
-			continue
-		if talking.has(p.id):
+		elif talking.has(p.id):
 			_bubble(font, world.to_screen(world.shown[p.id] + Vector2(0, -16)), talking[p.id])
-		elif chosen and not p.task.is_empty():
-			_text(font, world.to_screen(world.shown[p.id] + Vector2(0, -15)), p.task.label, 12, Art.BONE)
 
 
 ## Writes the name of each enemy in view under it, in `font`.
@@ -132,12 +134,21 @@ func _draw_path(p: Person) -> void:
 		draw_polyline(points, Color(Art.GOLD, 0.35), 2.0)
 
 
-## Draws `text` centred at `at` (screen pixels) in `font` at `points` in `colour`, with a dark edge so it reads over anything.
+## Has `text` written centred at `at` (screen pixels) in `font` at `points` in `colour`, with a dark edge so it reads over anything.
 func _text(font: Font, at: Vector2, text: String, points: int, colour: Color) -> void:
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x # width on screen
 	var start := (at - Vector2(width / 2.0, 0)).round() # left end of the line
-	draw_string_outline(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, points, 5, Art.INK)
-	draw_string(font, start, text, HORIZONTAL_ALIGNMENT_LEFT, -1, points, colour)
+	_words.append([font, start, text, points, colour])
+
+
+## Writes the words collected so far: every dark edge first, then every word, size by size.
+func _write() -> void:
+	_words.sort_custom(func(a: Array, b: Array) -> bool: return a[3] < b[3])
+	for w in _words:
+		draw_string_outline(w[0], w[1], w[2], HORIZONTAL_ALIGNMENT_LEFT, -1, w[3], 5, Art.INK)
+	for w in _words:
+		draw_string(w[0], w[1], w[2], HORIZONTAL_ALIGNMENT_LEFT, -1, w[3], w[4])
+	_words = []
 
 
 ## Draws a speech bubble without words, its tail at `at` (screen pixels): three dots, or a note in `font` if they are `singing`.
@@ -207,6 +218,7 @@ func _draw_weather() -> void:
 		return
 	var wind := 620.0 if sim.storm else (30.0 if snow else -60.0) # sideways speed in pixels per second
 	var fall := 240.0 if sim.storm else (45.0 if snow else 640.0) # downward speed in pixels per second
+	var streaks: PackedVector2Array = [] # both ends of each raindrop
 	for k in DROPS * (4 if sim.storm else 1):
 		var spread := Vector2(absf(fmod(sin(k * 12.9898) * 43758.5, size.x + 40)), absf(fmod(sin(k * 78.233) * 43758.5, size.y + 40))) # where this one starts
 		var pace := 0.7 + (k % 7) * 0.1 # some fall faster
@@ -214,4 +226,6 @@ func _draw_weather() -> void:
 		if snow:
 			draw_rect(Rect2(at.round(), Vector2.ONE * (2 + k % 2)), Color(0.93, 0.95, 1.0, 0.65))
 		else:
-			draw_line(at, at + Vector2(-2, 12), Color(0.62, 0.74, 0.85, 0.35), 1.0)
+			streaks.append_array([at, at + Vector2(-2, 12)])
+	if not streaks.is_empty():
+		draw_multiline(streaks, Color(0.62, 0.74, 0.85, 0.35), 1.0)
