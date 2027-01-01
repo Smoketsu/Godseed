@@ -191,7 +191,8 @@ func redraw_all() -> void:
 func _move_camera(delta: float) -> void:
 	var push := Vector2.ZERO # direction asked for
 	if get_viewport().gui_get_focus_owner() == null:
-		push = Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)), float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+		var held := func(action: String, arrow: int) -> float: return float(Input.is_physical_key_pressed(Settings.key(action)) or Input.is_key_pressed(arrow)) # 1 while the key of an action, or its arrow, is held
+		push = Vector2(held.call("right", KEY_RIGHT) - held.call("left", KEY_LEFT), held.call("down", KEY_DOWN) - held.call("up", KEY_UP))
 	if push != Vector2.ZERO:
 		following = false
 		_camera.position += push.normalized() * PAN / _camera.zoom.x * delta
@@ -239,18 +240,23 @@ func _update_light() -> void:
 	var used := 0 # lights placed
 	for b in sim.fires():
 		if b.cell.z == layer and used < _lights.size() - 1:
-			_place_light(_lights[used], tile_middle(b.cell), Color("ff9d4a"), (0.12 + night * 1.15) * (1.0 + 0.06 * sin(_clock * 9.0 + b.id)), 1.0)
+			_place_light(_lights[used], tile_middle(b.cell), Color("ff9d4a"), (0.12 + night * 1.15) * (1.0 + _sway(0.06, 9.0, b.id)), 1.0)
 			used += 1
 	if sim.god and sim.god.cell.z == layer and shown.has(sim.god.id):
 		_place_light(_lights[used], shown[sim.god.id], Art.GOLD, 0.05 + night * 0.35, 0.7)
 		used += 1
 	elif layer == 0 and sim.god == null:
-		var pulse := pow(maxf(0.0, sin(_clock * (1.5 + sim.egg.warmth))), 6.0) # one slow heartbeat
+		var pulse := pow(maxf(0.0, _sway(1.0, 1.5 + sim.egg.warmth)), 6.0) # one slow heartbeat
 		var look: Array = {"calm": [Color("f6c45e"), 0.35], "cold": [Color("6d8fc0"), 0.12], "glow": [Color("ffe6a0"), 1.5], "stir": [Color("ffd070"), 1.2], "grief": [Color("404a80"), 0.05], "afraid": [Color("b48cff"), 0.7]}[sim.egg.feeling] # light colour and strength
 		_place_light(_lights[used], tile_middle(sim.egg.cell) + Vector2(8, 0), look[0], look[1] * (0.1 + night * 0.7) * (0.3 + sim.egg.wake) * (0.5 + pulse * sim.egg.warmth), 0.9 + sim.egg.wake * 0.5)
 		used += 1
 	for k in range(used, _lights.size()):
 		_lights[k].enabled = false
+
+
+## A quick to and fro of `size` either way, `pace` radians a second, `shift` radians along; nothing for players who chose no flickering.
+func _sway(size: float, pace: float, shift: float = 0.0) -> float:
+	return 0.0 if Settings.of("screen", "calm") else size * sin(_clock * pace + shift)
 
 
 ## Puts `light` at `at` (pixels) with `colour`, `strength` and `size`, a multiple of its normal reach.
@@ -319,9 +325,10 @@ func _draw_god() -> void:
 	elif pose in ["playful", "howl"]:
 		at.y -= absf(sin(_clock * 6.0)) * 1.5
 	elif pose == "afraid":
-		at.x += roundf(sin(_clock * 24.0)) * 0.6
+		at.x += roundf(_sway(1.0, 24.0)) * 0.6
 	if sim.god_form == "serpent":
 		_draw_body(at, size)
+	Art.draw_god(_actors, at, pose, left, size, Forms.look(sim))
 	Art.draw_god(_actors, at, pose, left, size, Forms.look(sim))
 	if g.carry_count > 0:
 		_actors.draw_texture_rect_region(Art.ATLAS, Rect2(at + Vector2(-13 if left else 3, -13), Vector2(10, 10)), Art.region(Art.item_place(g.carry_kind)))
@@ -377,7 +384,7 @@ func _draw_egg() -> void:
 		Art.draw_god(_actors, at + Vector2(16, 30), "asleep", false, Growing.SCALES[sim.state.mortal.size], Forms.look(sim))
 		return
 	if sim.egg.feeling in ["stir", "afraid"]:
-		at.x += roundf(sin(_clock * 24.0)) * 0.7
+		at.x += roundf(_sway(1.0, 24.0)) * 0.7
 	var stage := clampi(int(sim.egg.wake * 4.0), 0, 3) # which picture
 	_actors.draw_texture_rect_region(Art.EGG, Rect2(at, Vector2(32, 40)), Rect2(stage * 32, 0, 32, 40), Color(0.7, 0.75, 0.95) if sim.egg.cold else Color.WHITE)
 	if sim.egg.lessons.has("winter"):
@@ -414,6 +421,8 @@ func _draw_person(p: Person) -> void:
 
 ## Marks the wounds of person `p`, whose feet are at `at`: red while untreated, white once bound.
 func _draw_wounds(p: Person, at: Vector2) -> void:
+	if not Settings.of("screen", "blood"):
+		return
 	for w in p.wounds:
 		var spot: Vector2 = {"head": Vector2(-2, -16), "torso": Vector2(-2, -8), "arms": Vector2(-5, -8), "hands": Vector2(3, -6), "legs": Vector2(-3, -3), "feet": Vector2(1, -2)}[w.part] # where it shows
 		_actors.draw_rect(Rect2(at + spot, Vector2(4, 2)), Color("a8322d") if w.care == 0.0 else Art.BONE)

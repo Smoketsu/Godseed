@@ -1,0 +1,17 @@
+{
+ "gentle": {
+  "name": "Gentle",
+  "text": "Fewer and smaller raids, less illness, and a hard season only every other year.",
+  "tune": {"raids": 0.5, "raid_strength": 0.6, "wolves": 0.5, "illness_rate": 0.5, "flu_rate": 0.5, "hard_years": 0.5}
+ },
+ "designed": {
+  "name": "As designed",
+  "text": "A well-run village usually lasts. Every year from the second brings a hard season.",
+  "tune": {}
+ },
+ "harsh": {
+  "name": "Harsh",
+  "text": "Larger raids, more illness, and long winters that are colder still. Expect to lose people.",
+  "tune": {"raids": 1.2, "raid_strength": 1.4, "wolves": 1.5, "illness_rate": 1.5, "flu_rate": 1.5, "hard_years": 1.5}
+ }
+}

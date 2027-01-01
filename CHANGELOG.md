@@ -31,6 +31,18 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | It learns less from your hand and more from people, and grows lonely and angry more slowly | "Each learns in its own way" | `hand` 0.7, `copies` 1.5, `lonely` 0.8, `anger` 0.8 |
 | What people believe now changes how the god looks, for the canine too: a broad ruff, a long jaw, pale eyes or a mask. In the slime it is a shape inside its body | Until now the change was only told in words | `BELIEFS` in `view/art.gd`; `art/god_canine.png` (was `art/god.png`), `art/god_slime.png` |
 
+### Title screen, new game and settings (Milestone 7, parts 2 and 3)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| The game opens on a title screen: continue, new game, load, settings, credits | The plan. Before, it opened straight into the last game | `ui/title.gd` (new): `chosen`, `show_start()`, `show_new()`; `Main.title`, `Main.playing` (new) |
+| A new game is one page: land, form of god, how hard, and seed | The choices were spread over the menu | `Title._choices()`; `Windows.land`, `Windows.form` (removed) |
+| Gentle, as designed and harsh change raids, illness and hard years, and nothing else | The plan names these three | `data/difficulties.json` (new), `Data.difficulties` (new), tuning `hard_years` 1 (new: how often a year is hard, times the usual) |
+| A note before the first game says what the game contains | Players should know before they start | `Title.show_note()` |
+| Settings page: sound levels, window, text size, colours, flickering and trembling, keys, and what happens at a serious moment | The plan | `ui/settings.gd` (new): `START`, `KEYS`, `SIZES`, `TEXTS`, `bind()`, `words()`, `serious()`; `Look.text`, `Look.tone()` (new) |
+| One page lists everything that can be turned off: each dark act, the vats, lasting injuries, revolts and blood | The plan | `Settings.ACTS`, `Settings.begin()` |
+| The Esc menu has one window each for loading and for settings | It had grown too long | `Windows` menu, load, settings, contains and credits |
+
 ### Speed (Milestone 7, part 5)
 
 Measured in Chrome with a year-16 village of 80 people and a house-sized god. This computer has no graphics card, so only the game's own work can be judged here, not the drawing of pixels.
@@ -52,6 +64,7 @@ Measured in Chrome with a year-16 village of 80 people and a house-sized god. Th
 |---|---|---|
 | Work, fights, weather, fires, birds, buttons, warnings and great events are heard, fainter the farther they are from the middle of the screen. Blows, songs and work are heard where they happen | The game was silent | `view/sound.gd` (new): `book`, `near()`, `NEAR`, `FAR`, `AT_ONCE`; `data/sounds.json` (new); `sound` in `view/main.gd` (new) |
 | The god has a voice that follows how it feels and deepens as it grows. The slime and the serpent have theirs ready | The plan asks for it, and for showing what it feels without a panel | `voices` in `data/sounds.json`, `CALLS` |
+| Light rain in spring and autumn is heard as well as seen | It fell in silence | `Overlay.rains()` (new) |
 | Three quiet pieces of music with silence between them. In winter and for two days after a death only a thin version of each is played | The plan asks for music that thins out then | `MUSIC`, `SILENCE`, `SPARSE`, `MOURNING`, `FADE` |
 | N turns all sound off and on. Music, sounds and weather each have a level, kept in `user://settings.cfg`, ready for the settings page | Players must be able to turn it down | `KINDS`, `level()`, `set_level()`, `is_off()`, `turn_off()`, `SETTINGS` |
 | `tools/make_sound.py` makes every file from formulas, and `docs/CREDITS.md` lists what comes from others | Any file can be replaced by a better one | each explained in the script |
