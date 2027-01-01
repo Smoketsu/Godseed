@@ -116,9 +116,10 @@ static func update(sim: Sim) -> void:
 	for room in sim.map.all_rooms():
 		rooms[room] = of_room(sim, room)
 	sim.state.comfort.rooms = rooms
+	var common := shared(sim) # what is the same for everyone
 	for p in sim.living():
 		var state := mine(p) # shorthand
-		state.has = lerpf(state.has, around(sim, p), minf(1.0, SETTLES * days))
+		state.has = lerpf(state.has, around(sim, p, common), minf(1.0, SETTLES * days))
 		var aim := maxf(float(step(sim).expects), state.has - USED_TO) * (EASY if Traits.has(p, "sleeps_anywhere") else 1.0) # what they will come to expect
 		state.expects = move_toward(state.expects, aim, (HOPES if aim > state.expects else MAKES_DO) * days)
 		state.short = state.short + days if state.has < state.expects else maxf(0.0, state.short - days * 3.0)
@@ -195,10 +196,15 @@ static func missing(sim: Sim) -> Array:
 	return Data.more.comfort.own.facilities.filter(func(key: String) -> bool: return key not in sim.state.rooms.types.values())
 
 
-## The comfort `p` lives in now, from 0 to 100, before they have got used to it.
-static func around(sim: Sim, p: Person) -> float:
+## The part of everyone's comfort that comes from the table and the workplaces of the village.
+static func shared(sim: Sim) -> float:
 	var all: Array = Data.more.comfort.own.facilities # every kind of workplace
-	return near(sim, bed(sim, p)) * SHARES.bed + near(sim, table(sim)) * SHARES.table + 100.0 * (all.size() - missing(sim).size()) / all.size() * SHARES.facilities
+	return near(sim, table(sim)) * SHARES.table + 100.0 * (all.size() - missing(sim).size()) / all.size() * SHARES.facilities
+
+
+## The comfort `p` lives in now, from 0 to 100, before they have got used to it. `common` is shared(), asked once for everyone.
+static func around(sim: Sim, p: Person, common: float) -> float:
+	return near(sim, bed(sim, p)) * SHARES.bed + common
 
 
 ## What would help `room` most, as [comfort points, words]. `use` is "bed" or "table", or "" for no use in particular.

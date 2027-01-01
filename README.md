@@ -184,6 +184,7 @@ Open the project in Godot once first, so it can import the art. Then, from this 
 godot --headless --script tests/run_tests.gd            # every rule, about a minute
 godot --headless --script tests/run_tests.gd -- egg     # only tests with "egg" in the name
 godot --headless --script tests/bench.gd -- 50          # speed with 50 people
+python3 tests/web_speed.py build/web tests/saves/milestone_6.godseed out   # speed in Chrome, with 80 people and a house-sized god
 godot --headless --script tests/write_docs.gd           # rewrite docs/VARIABLES.md
 ```
 

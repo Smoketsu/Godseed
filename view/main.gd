@@ -17,6 +17,8 @@ var world := WorldView.new()
 var hud := Hud.new()
 ## The larger windows. Unit: none. Range: one. Changed by: never.
 var windows := Windows.new()
+## How fast the game runs here, for the report. Unit: none. Range: one. Changed by: _process(), _tick(), play().
+var pace := Pace.new()
 ## Ticks owed to the simulation. Unit: ticks. Range: 0 upward. Changed by: real time and speed.
 var owed: float = 0.0
 ## Speed now. Unit: multiplier. Range: 0 (paused), 1, 3 or 6. Changed by: set_speed().
@@ -67,6 +69,7 @@ func play(game: Sim) -> void:
 	owed = 0.0
 	checked_day = sim.day
 	ended = false
+	pace.clear()
 	Reports.checkpoint(sim)
 	world.show_game(sim)
 	hud.picked = {}
@@ -96,11 +99,17 @@ func give(order: Dictionary) -> void:
 
 ## Runs as many ticks as `delta` seconds call for at the current speed.
 func _process(delta: float) -> void:
+	pace.frame(Time.get_ticks_usec())
+	if sim.day != checked_day and replay == null:
+		_morning()
+		return # saving takes long enough for one frame
 	owed += delta * speed * Sim.TICKS_PER_SECOND
 	var began := Time.get_ticks_usec() # when this frame's work began
 	while owed >= 1.0:
 		owed -= 1.0
 		_tick()
+		if sim.day != checked_day and replay == null:
+			break # the morning waits for the next frame
 		if Time.get_ticks_usec() - began > BUDGET:
 			owed = minf(owed, 1.0) # too slow to keep up: run slower instead of falling behind
 			break
@@ -115,11 +124,11 @@ func _tick() -> void:
 			play(replay.sim)
 			hud.tell("The replay matches the report exactly. You can play on from here." if same else "The replay ended differently. The game's rules have probably changed since the report.")
 		return
+	var began := Time.get_ticks_usec() # when this tick began
 	sim.step()
+	pace.tick((Time.get_ticks_usec() - began) / 1000.0, sim.tick)
 	if sim.state.squads.alarm == sim.tick and speed > 1: # an attack begins
 		set_speed(1)
-	if sim.day != checked_day:
-		_morning()
 	if sim.state.ruins.over and not ended:
 		ended = true
 		set_speed(0)
@@ -130,13 +139,20 @@ func _tick() -> void:
 ## Autosaves and starts a new stretch for reports. Shows the summary after the first winter.
 func _morning() -> void:
 	checked_day = sim.day
-	Reports.checkpoint(sim)
-	if not Reports.save_game(sim, AUTOSAVE):
-		hud.tell("The autosave failed. Is the disk full?")
+	_autosave(Reports.checkpoint(sim))
 	if sim.day == Sim.DAYS_PER_YEAR and not sim.living().is_empty():
 		set_speed(0)
 		if windows.current != "year":
 			windows.open("year")
+
+
+## Writes the game `data`, a snapshot, as the autosave, a step in each frame so that the picture doesn't stop.
+func _autosave(data: Dictionary) -> void:
+	await get_tree().process_frame
+	var bytes := var_to_bytes(data) # the save, not yet compressed
+	await get_tree().process_frame
+	if not Reports.put(Reports.path_of(AUTOSAVE), bytes):
+		hud.tell("The autosave failed. Is the disk full?")
 
 
 ## A new game from `seed_value`, in the land chosen in the menu or else one that goes with the seed.
@@ -203,7 +219,7 @@ func _replay(name: String) -> void:
 func _report(note: String) -> void:
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	var folder := Reports.write(sim, note, get_viewport().get_texture().get_image()) # where it went
+	var folder := Reports.write(sim, note, get_viewport().get_texture().get_image(), pace.text()) # where it went
 	if folder and OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(Reports.pack(folder), "godseed_%s.zip" % folder.get_file(), "application/zip")
 		hud.tell("Report saved, and downloaded as a zip.")
