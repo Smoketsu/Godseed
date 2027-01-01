@@ -18,6 +18,18 @@ Newest first. Each entry says what changed, why, and which variables it affects.
 | A party that went to fetch an heirloom comes home even if the heirloom was bought or given back while they were away. They find the camp empty | Found in a long scripted game: the camp was forgotten at once, so the party never came back | `Heirlooms.fetched()` |
 | The rows in the list of pages stand one pixel closer | So that the new page fits the smallest screen without scrolling | `_fill_village()` |
 
+### The flesh vats (Milestone 6, part 6)
+
+| Change | Why | Variables affected |
+|---|---|---|
+| Once a child born in the village has grown up, a party that comes back from the husks always finds a husk with a warm room in it, one back from the old battlefield sometimes does, and a cleared ruin seldom does | The plan: "found in a husk, by an expedition or by digging, and never before the first child of the village has grown up" | `sim/systems/vats.gd` (new): `FINDS` 1.0 and 0.35, `DIGS` 0.03; `sim.state.vats.found` |
+| The husk can be **sealed**: rule rises, everyone feels better for 20 days, and the Sealed and the Last Oath think better of the village. Ignoring it costs nothing | Leaving the vats alone must be a good choice too | `RULE.seal` 5, `PLEASED` 15 and 6, `RELIEF` 6 and 3, `sealed` |
+| The idea **The flesh vats** shows on the Study page only while the husk is known and open. It lets you build a **flesh vat**, which takes 5 ichor and a body from the graveyard and grows a **vatborn** in five days. The grave missed least is opened. Nobody who died under 16 is ever used | The plan: "They cost study, ichor and bodies from the graveyard" | `ICHOR` 5, `GROWS` 5 days, `AGES`, `used`; `found` in data/more/research.json (new: the idea is hidden until it is found) |
+| A vatborn can take the victim's place in a harvest, a feeding or a sacrifice. It costs a quarter of the rule at first, people agree to it more easily, and until one has said a name nobody holds it against whoever did it | The plan: they "can take the victim's place in any dark act", and "at first that makes every other dark act easier" | `HARM`, `EASIER` 0.4, `FACES` |
+| People dislike the vats more with each of four things they learn. After the third vatborn one says a name from the graveyard, and the families learn whose graves were opened. From then on any vatborn may **wake** | The plan: "People dislike the vats less than killing, and more with each thing they learn about them" | `DISLIKE` -2 to -9, `NAMED` 3, `WAKES` 20% a day, the day it is grown included, `known`, `grown` |
+| Whoever wakes waits four days. **Take them in**: they become a villager with a heavy Mark, part of the skills, traits and ties of the people they were made from, and their families know them. **Silence them**: a dark act at its full cost. Or **shut the vats**: the sleepers are let go, and the dislike fades over a year | The plan: "The player can take in those who wake, silence them, or shut the vats" | `WAITS` 4 days, `MARK` 60, `LEFT` 0.5, `RULE`, `silence` in data/more/deeds.json (rule -10) |
+| All of it can be turned off | The plan: "Each dark act, and the vats, can be turned off" | `allow_vats` 1 (new, tuning panel, "Dark acts") |
+
 ### Growing up and growing old (Milestone 6, part 1)
 
 | Change | Why | Variables affected |

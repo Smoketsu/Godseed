@@ -1,0 +1,122 @@
+{
+ "own": {
+  "bio": "Woke in a vat, and remembers being {who}.",
+  "taken": "{who} woke in a vat and was given a bed",
+  "known": [
+   "",
+   "The vats are made from our dead",
+   "One of them said a name",
+   "They wake up",
+   "We silenced one who was awake"
+  ],
+  "lines": [
+   "I know this song. I don't know where I'd have heard it.",
+   "Did I always have this scar? I don't have this scar.",
+   "There was a door here. Wasn't there a door?",
+   "My hands already know how to do this."
+  ]
+ },
+ "buildings": {
+  "vat": {
+   "name": "Flesh vat",
+   "cost": {
+    "scrap": 20,
+    "stone": 10
+   },
+   "work": 12,
+   "desc": "Grows an adult body without a mind, from ichor and a grave. The Rule page (V) says how.",
+   "idea": "vats",
+   "pixels": [
+    "...kkkkkkkkkk...",
+    "..kssssssssssk..",
+    "..kspppppppssk..",
+    "..kkkkkkkkkkkk..",
+    "..krrrrrrrrrrk..",
+    "..kruuuuuuuurk..",
+    "..kruruuuuuurk..",
+    "..kruuuuuuuurk..",
+    "..kruuuuuuuurk..",
+    "..kruuuuuruurk..",
+    "..kruuuuuuuurk..",
+    "..krrrrrrrrrrk..",
+    "..kkkkkkkkkkkk..",
+    "..kssssssssssk..",
+    "..kspspspspssk..",
+    "...kkkkkkkkkk..."
+   ]
+  }
+ },
+ "creatures": {
+  "vatborn": {
+   "name": "Vatborn",
+   "one": "a vatborn",
+   "many": "vatborn",
+   "speed": 0.5,
+   "tough": 1.0,
+   "pixels": [
+    "..........",
+    "...bbbb...",
+    "...bkkb...",
+    "...bbbb...",
+    "..uuuuuu..",
+    "..urrrru..",
+    "..uuuuuu..",
+    "...uuuu..."
+   ]
+  }
+ },
+ "events": {
+  "vats_found": {
+   "text": "There was a room in the husk that was still warm. Nobody had kept it warm.",
+   "notable": true
+  },
+  "vats_sealed": {
+   "text": "We put the door back on the husk, and piled stones until nobody could see the door.",
+   "notable": true
+  },
+  "vats_shut": {
+   "text": "We shut the vats, and carried out what was in them, and didn't speak on the way home.",
+   "notable": true
+  },
+  "vat_fed": {
+   "text": "{who}'s grave was opened at night, and filled in again.",
+   "notable": false
+  },
+  "vat_grown": {
+   "text": "There is a body in the vat. It breathes. Nobody is in it.",
+   "notable": true
+  },
+  "vat_name": {
+   "text": "The thing in the vat said a name. It was {what}'s.",
+   "notable": true
+  },
+  "vat_woke": {
+   "text": "The one in the vat sat up and asked what year it was. It remembers being {what}.",
+   "notable": true
+  },
+  "vat_left": {
+   "text": "The one who woke had gone by morning. There were wet footprints as far as the trees.",
+   "notable": true
+  },
+  "vat_taken": {
+   "text": "{who} came out of the vat and was given a blanket, a bowl and a bed. Some mornings {who} answers to {what}.",
+   "notable": true
+  },
+  "deed_silence": {
+   "text": "{whom} went in to the one who was awake. It called {whom} by name.",
+   "notable": true
+  }
+ },
+ "tuning": {
+  "allow_vats": {
+   "group": "Dark acts",
+   "value": 1,
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "unit": "0 or 1",
+   "meaning": "Whether the flesh vats are in the game at all. 0 means they are never found, and any there are stop working.",
+   "changed_by": "Tuning panel only"
+  }
+ }
+}
