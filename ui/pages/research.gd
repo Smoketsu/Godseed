@@ -22,6 +22,8 @@ static func fill(box: VBoxContainer, sim: Sim, send: Callable) -> void:
 	var desks := sim.buildings.values().filter(func(b: Building) -> bool: return b.kind == "desk" and b.built).size() # places to study
 	Look.label(box, "Someone with the Study job works at a desk on one idea at a time. %s" % ("Build a desk first." if desks == 0 else "One person fits at each desk, and you have %d." % desks), Art.SLATE, 13, 620)
 	for key in Data.more.research.own.ideas:
+		if Research.waits_for(sim, key) == key and key not in mine.known:
+			continue
 		var idea: Dictionary = Data.more.research.own.ideas[key] # one idea
 		var line := Look.row(box) # button beside words
 		var share: float = 1.0 if key in mine.known else mine.done.get(key, 0.0) / Research.needs(sim, key) # how much is done

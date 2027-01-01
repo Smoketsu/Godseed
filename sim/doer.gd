@@ -247,6 +247,7 @@ func _do_mine(sim: Sim, p: Person, step: Array) -> int:
 		sim.drop("stone", 2 if ruin else 6, step[1])
 	if ruin:
 		Body.ruins(sim, p)
+		Vats.dug(sim)
 		sim.drop("scrap", 3, step[1])
 		sim.drop("cloth", 1, step[1])
 	Body.risk(sim, p, "mine")
