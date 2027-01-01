@@ -1,0 +1,49 @@
+{
+ "own": {
+  "lines": [
+   "I know every stone here. I've fallen over most of them.",
+   "You all talk about before. This is my before.",
+   "I was born here. You can tell, I don't look at the road.",
+   "They used to lift me over that wall."
+  ],
+  "urgent": {
+   "cold": "I grew up in this cold. I still hate it.",
+   "hungry": "There was always something put by when I was small.",
+   "tired": "Nobody carries me to bed any more."
+  },
+  "trades": {
+   "building": "I held the nails, once. Now I hold the hammer.",
+   "crafting": "My hands knew it before I did.",
+   "farming": "I've had this field under my nails since I was six.",
+   "gathering": "I know which trees will come easy.",
+   "cooking": "I learned it standing on a box.",
+   "medicine": "I used to carry the water for this.",
+   "study": "I asked why until somebody gave up and showed me.",
+   "godcare": "It knew me when I was smaller than its foot.",
+   "speech": "I listened for years. Now it's my turn.",
+   "fighting": "I used to do this with a stick."
+  },
+  "peace": [
+   "I'm too old to keep this up. Aren't you tired of it?",
+   "I don't want this to be what's left of us.",
+   "Sit down. I have something to say, and it's sorry.",
+   "I've carried it long enough. Here."
+  ]
+ },
+ "events": {
+  "took_up": {
+   "text": "{who} takes up {what}, the way {whom} does it.",
+   "notable": true,
+   "recall": "{dead} learned {what} by standing next to {whom}."
+  },
+  "made_peace": {
+   "text": "{who} made peace with {whom}.",
+   "notable": true,
+   "recall": "{dead} made it right with {whom}, in the end."
+  },
+  "heir_named": {
+   "text": "{who} says {whom} will have {what} one day.",
+   "notable": false
+  }
+ }
+}
