@@ -80,10 +80,18 @@ func annex(sim: Sim) -> void:
 		sim.command({"do": "build", "kind": "stove", "cells": [at + Vector3i(1, 3, 0)]})
 
 
+## Top-left tile for a cabin in `sim`: clear ground with a way round to its door, else ground where only trees have to go. Vector3i.MAX if there is neither.
+func site(sim: Sim) -> Vector3i:
+	var out := sim.map.nearest_where(sim.egg.cell, 30, func(at: Vector3i) -> bool: return area(at, size.x, size.y).all(open_tile.bind(sim)) and area(at - Vector3i(1, 0, 0), size.x + 2, size.y + 1).all(sim.map.can_stand)) # the best place
+	if out == Vector3i.MAX:
+		out = sim.map.nearest_where(sim.egg.cell, 30, func(at: Vector3i) -> bool: return area(at, size.x, size.y + 1).all(func(c: Vector3i) -> bool: return WorldMap.distance(c, sim.egg.cell) > 3.0 and sim.why_not_build("wall", c) == ""))
+	return out
+
+
 ## First orders of the game in `sim`: fire, stores, wood, berries, a field and a cabin.
 func open(sim: Sim) -> void:
 	sim.command({"do": "build", "kind": "campfire", "cells": [sim.egg.cell + Vector3i(0, 3, 0)]})
-	cabin = sim.map.nearest_where(sim.egg.cell, 30, func(at: Vector3i) -> bool: return area(at, size.x, size.y).all(open_tile.bind(sim)) and area(at - Vector3i(1, 0, 0), size.x + 2, size.y + 1).all(sim.map.can_stand)) # with a way round to its door
+	cabin = site(sim)
 	var door := cabin + Vector3i(4, size.y - 1, 0) # gap in the south wall
 	if shelter:
 		sim.command({"do": "build", "kind": "wall", "cells": outline(cabin, size.x, size.y).filter(func(c: Vector3i) -> bool: return c != door)})
@@ -204,9 +212,7 @@ func _obey(sim: Sim, id: String) -> void:
 					sim.command({"do": "zone", "zone": WorldMap.Zone.FIELD, "cells": area(at, shape.x, shape.y)})
 					break
 		"walls":
-			cabin = sim.map.nearest_where(sim.egg.cell, 30, func(at: Vector3i) -> bool: return area(at, size.x, size.y).all(open_tile.bind(sim)) and area(at - Vector3i(1, 0, 0), size.x + 2, size.y + 1).all(sim.map.can_stand))
-			if cabin == Vector3i.MAX: # no such place, so some trees have to go first
-				cabin = sim.map.nearest_where(sim.egg.cell, 30, func(at: Vector3i) -> bool: return area(at, size.x, size.y + 1).all(func(c: Vector3i) -> bool: return WorldMap.distance(c, sim.egg.cell) > 3.0 and sim.why_not_build("wall", c) == ""))
+			cabin = site(sim)
 			if cabin == Vector3i.MAX:
 				return
 			var door := cabin + Vector3i(4, size.y - 1, 0) # gap in the south wall
