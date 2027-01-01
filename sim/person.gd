@@ -8,7 +8,7 @@ var id: int = 0
 var name: String = ""
 ## One line about their past. Unit: none. Range: any text. Changed by: set once.
 var bio: String = ""
-## Age. Unit: years. Range: 0 to 100. Changed by: nothing in Milestone 1, which leaves ageing out.
+## Age. Unit: years. Range: 0 to 100. Changed by: each season, by the tuning value ageing; see Families.
 var age_years: int = 30
 ## Look: hair, cloth and skin colours as hex text, and style, the hair shape number. Unit: none. Range: style 0 to 3. Changed by: set once.
 var look: Dictionary = {}

@@ -169,8 +169,7 @@ static func cast(sim: Sim, about: String) -> Dictionary:
 				who = _any(sim, Government.adults(sim))
 				guest = Founding.newcomer(sim)
 				guest.name = back.name
-				@warning_ignore("integer_division")
-				guest.age_years = back.age + (sim.day - back.day) / Sim.DAYS_PER_YEAR
+				guest.age_years = back.age + Families.aged(sim, back.day)
 				guest.look = back.look
 				guest.bio = Data.more.matters.own.bio
 				out.folk = back.from
@@ -415,8 +414,7 @@ static func _do(sim: Sim, matter: Dictionary, effect: String, size: Variant, why
 			var event: Dictionary = sim.events.filter(func(one: Dictionary) -> bool: return one.id == matter.past)[0] # when they left
 			var p: Person = sim.people[event.who] # who is back
 			p.gone = false
-			@warning_ignore("integer_division")
-			p.age_years += (sim.day - event.day) / Sim.DAYS_PER_YEAR
+			p.age_years += Families.aged(sim, event.day)
 			p.hunger = 0.5
 			p.rest = 0.6
 			p.warmth = 1.0
